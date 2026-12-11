@@ -74,7 +74,8 @@ void LogGmlStack() {
 }
 
 LONG CALLBACK OnException(EXCEPTION_POINTERS* info) {
-    const DWORD code = info->ExceptionRecord->ExceptionCode;
+    const EXCEPTION_RECORD& record = *info->ExceptionRecord;
+    const DWORD code = record.ExceptionCode;
     if (code != EXCEPTION_ACCESS_VIOLATION && code != EXCEPTION_ILLEGAL_INSTRUCTION &&
         code != EXCEPTION_STACK_OVERFLOW) {
         return EXCEPTION_CONTINUE_SEARCH;
@@ -83,13 +84,22 @@ LONG CALLBACK OnException(EXCEPTION_POINTERS* info) {
     static thread_local bool busy = false;
     if (busy) return EXCEPTION_CONTINUE_SEARCH;
     busy = true;
-    const auto address = reinterpret_cast<uintptr_t>(info->ExceptionRecord->ExceptionAddress);
+    const auto address = reinterpret_cast<uintptr_t>(record.ExceptionAddress);
     // Playtest 8: two guest crashes outside Forager.exe; the module says whose code it was.
     HMODULE module = nullptr;
     char moduleName[MAX_PATH] = "?";
     if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
                            reinterpret_cast<LPCSTR>(address), &module)) {
         GetModuleFileNameA(module, moduleName, MAX_PATH);
+    }
+    if (code == EXCEPTION_ACCESS_VIOLATION && record.NumberParameters >= 2) {
+        const ULONG_PTR operation = record.ExceptionInformation[0];
+        const char* access = operation == 0 ? "read" : operation == 1 ? "write" : operation == 8 ? "execute" : "?";
+        const auto target = reinterpret_cast<const void*>(record.ExceptionInformation[1]);
+        MEMORY_BASIC_INFORMATION page{};
+        VirtualQuery(target, &page, sizeof(page));
+        Log("crash: %s at %p (allocation %p; state 0x%lX, type 0x%lX, protection 0x%lX)", access, target,
+            page.AllocationBase, page.State, page.Type, page.Protect);
     }
     Log("crash: exception 0x%08lX at VA %08X (%s +0x%X, thread %lu); GML stack:", code,
         static_cast<unsigned>(address - yyc::g_imageDelta), moduleName,

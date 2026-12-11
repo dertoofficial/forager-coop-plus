@@ -25,17 +25,20 @@ struct Message {
 
 // Host: accepts up to `maxGuests` guests at a time; more are turned away.
 void StartHost(uint16_t port, int maxGuests);
+// Guest: retries TCP until a link is established. Ending that link requires a fresh join.
 void StartJoin(const std::string& host, uint16_t port);
 // Host (after StartHost): also takes guests who come through Steam's P2P network - those steam.cpp accepted, the
 // members of our Steam lobby. They count toward maxGuests.
 void HostSteam();
 // Guest: connects to the host's Steam account through Steam's P2P network (no address needed).
 void StartJoinSteam(uint64_t hostSteamId);
-// Drops every link and stops hosting/reconnecting; a later StartHost/StartJoin starts over.
+// Drops every link and stops hosting/connecting; a later StartHost/StartJoin starts over.
 void Stop();
 
 // Any link is up (a guest: to the host; the host: to at least one guest).
 bool IsConnected();
+// On a guest, its established link has ended. Cleared by Stop().
+bool JoinEnded();
 // Host: the game port could not be opened (in use?) - nobody can join over TCP.
 bool ListenFailed();
 // The peers linked right now, in the order they connected.

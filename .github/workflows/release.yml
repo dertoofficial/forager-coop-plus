@@ -45,15 +45,42 @@ jobs:
         shell: pwsh
         run: powershell -NoProfile -ExecutionPolicy Bypass -File mods\ForagerCoop\build.ps1 -Version ${{ github.ref_name }}
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: version.dll
-          path: native/build/version.dll
+      - name: Create release manifest and checksums
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+          SOURCE_REVISION: ${{ github.sha }}
+          SOURCE_REPOSITORY: ${{ github.repository }}
+        run: |
+          $files = @(
+            'native/build/version.dll',
+            (Get-ChildItem 'mods/ForagerCoop/build/ForagerCoop-Workshop-*.zip' | Select-Object -First 1 -ExpandProperty FullName)
+          )
+          $hashes = foreach ($file in $files) {
+            $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $(Split-Path $file -Leaf)"
+          }
+          $hashes | Set-Content SHA256SUMS.txt -Encoding utf8
+          @(
+            "Project: Forager Co-op Plus"
+            "Source repository: https://github.com/$env:SOURCE_REPOSITORY"
+            "Source revision: $env:SOURCE_REVISION"
+            "Release tag: $env:RELEASE_TAG"
+            "Build workflow: $env:GITHUB_WORKFLOW"
+            "Run: https://github.com/$env:SOURCE_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+            "SHA256SUMS.txt contains SHA-256 hashes of the attached DLL and Workshop package."
+          ) | Set-Content RELEASE-PROVENANCE.txt -Encoding utf8
 
       - uses: actions/upload-artifact@v4
         with:
-          name: workshop
-          path: mods/ForagerCoop/build/ForagerCoop-Workshop-*.zip
+          name: ForagerCoopPlus-${{ github.ref_name }}
+          path: |
+            native/build/version.dll
+            mods/ForagerCoop/build/ForagerCoop-Workshop-*.zip
+            SHA256SUMS.txt
+            RELEASE-PROVENANCE.txt
+            NOTICE.md
+            BRANDING.md
 
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -93,4 +120,4 @@ jobs:
           $notes | Set-Content "$env:RUNNER_TEMP/notes.md" -Encoding utf8
           $flags = @('--notes-file', "$env:RUNNER_TEMP/notes.md", '--title', $env:TAG)
           if ($env:TAG.Contains('-')) { $flags += '--prerelease' }
-          gh release create $env:TAG native/build/version.dll "mods/ForagerCoop/build/ForagerCoop-Workshop-$env:TAG.zip" @flags
+          gh release create $env:TAG native/build/version.dll "mods/ForagerCoop/build/ForagerCoop-Workshop-$env:TAG.zip" SHA256SUMS.txt RELEASE-PROVENANCE.txt BRANDING.md NOTICE.md @flags

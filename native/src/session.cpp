@@ -8,6 +8,7 @@
 #pragma comment(lib, "user32.lib")  // MessageBoxW: the version warning
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -124,6 +125,8 @@ struct PeerStateMsg {
 using session::Role;
 
 Role g_role = Role::kNone;
+std::atomic<session::HostProtocol> g_hostProtocol{session::HostProtocol::kWaiting};
+std::atomic<uint64_t> g_joinActivity{0};
 bool g_playedWorld = false;  // this session has been in a world (back in the menu = the session is over)
 unsigned g_steps = 0;
 unsigned g_offlineSteps = 0;
@@ -821,8 +824,23 @@ void Host() {
 void PrepareGuest() {
     g_role = Role::kGuest;
     g_myName = character::OwnName();
+    g_hostProtocol = HostProtocol::kWaiting;
+    g_joinActivity = GetTickCount64();
     net::SetReceiveHandler([](const net::Message& m) {
-        return world::HandleMessage(m) || character::GuestHandleReceive(m);
+        if (m.type == kHello && m.payload.size() == sizeof(HelloMsg)) {
+            if (g_hostProtocol != HostProtocol::kWaiting) return true;
+            HelloMsg hello{};
+            memcpy(&hello, m.payload.data(), sizeof(hello));
+            const uint32_t ours = OurProtocol();
+            Log("session: player %u has protocol %u (ours %u)", m.from, hello.version, ours);
+            g_joinActivity = GetTickCount64();
+            g_hostProtocol = hello.version == ours ? HostProtocol::kCompatible : HostProtocol::kMismatch;
+            return true;
+        }
+        if (g_hostProtocol == HostProtocol::kMismatch) return true;
+        if (!world::HandleMessage(m) && !character::GuestHandleReceive(m)) return false;
+        g_joinActivity = GetTickCount64();
+        return true;
     });
     net::SetConnectHandler(&character::GuestOnConnect);
 }
@@ -834,11 +852,12 @@ void Join(const std::string& address, uint16_t port) {
     net::StartJoin(address, port);
 }
 
-void JoinSteam(uint64_t hostSteamId) {
-    if (g_role != Role::kNone || !steam::Ready()) return;
+bool JoinSteam(uint64_t hostSteamId) {
+    if (g_role != Role::kNone || !steam::Ready()) return false;
     PrepareGuest();
     Log("session: joining Steam account %llu", static_cast<unsigned long long>(hostSteamId));
     net::StartJoinSteam(hostSteamId);
+    return true;
 }
 
 bool HostFarewellDone() {
@@ -932,6 +951,9 @@ std::string TakeNotice() {
 
 Role CurrentRole() { return g_role; }
 bool IsConnected() { return net::IsConnected(); }
+bool GuestLinkEnded() { return net::JoinEnded(); }
+HostProtocol GuestHostProtocol() { return g_hostProtocol.load(); }
+uint64_t GuestJoinActivity() { return g_joinActivity.load(); }
 
 }  // namespace session
 

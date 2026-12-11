@@ -11,7 +11,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/status-alpha-orange">
-  <img src="https://img.shields.io/badge/version-dev.11-blue">
+  <img src="https://img.shields.io/badge/version-dev.13-blue">
   <img src="https://img.shields.io/badge/platform-Windows-0078D6">
   <img src="https://img.shields.io/badge/language-C%2B%2B-00599C">
   <img src="https://img.shields.io/badge/license-MIT-green">
@@ -27,6 +27,10 @@
 
 ## English
 
+Forager Co-op Plus is an unofficial Windows multiplayer mod for Forager, adding cooperative play with an improved interface and English and Russian localization.
+
+This repository is maintained by **dertoofficial**. Forager Co-op Plus is a community fork of [Forager Co-op by melogo5](https://github.com/melogo5/forager-coop). The upstream MIT notice is preserved unchanged in [LICENSE](LICENSE). Project attributions are listed in [NOTICE](NOTICE.md), and Plus branding guidance is in [BRANDING](BRANDING.md).
+
 **Forager Co-op Plus** is a community-developed multiplayer modification for Forager, focused on improving the co-op experience, localization and user interface.
 
 ### Plus features
@@ -37,8 +41,9 @@
 - Improved text alignment
 - Adaptive button text sizing
 - Redesigned co-op menu typography
+- Connection status and errors in English and Russian
 
-### Screenshots
+### Screenshots from dev.11
 
 | English | Russian |
 | :---: | :---: |
@@ -67,7 +72,7 @@ Requires Git and Visual Studio Build Tools with the C++ x86 toolset.
 ```powershell
 git clone --recursive https://github.com/dertoofficial/forager-coop-plus.git
 cd forager-coop-plus
-powershell -File native\build.ps1 -Version "0.1.0-plus-dev.11"
+powershell -File native\build.ps1 -Version "0.1.0-plus-dev.13"
 ```
 
 Output: `native/build/version.dll`
@@ -90,6 +95,8 @@ Output: `native/build/version.dll`
 
 ## Русский
 
+Репозиторий поддерживает **dertoofficial**. Forager Co-op Plus — общественный форк [Forager Co-op автора melogo5](https://github.com/melogo5/forager-coop). Уведомление исходного проекта MIT сохранено без изменений в [LICENSE](LICENSE). Атрибуции собраны в [NOTICE](NOTICE.md), правила использования названия и графики Plus — в [BRANDING](BRANDING.md).
+
 **Forager Co-op Plus** — неофициальная модификация Forager, направленная на улучшение совместной игры, интерфейса и локализации.
 
 ### Особенности Plus
@@ -100,6 +107,7 @@ Output: `native/build/version.dll`
 - Улучшенное выравнивание текста
 - Автоматическая подгонка размеров надписей
 - Обновлённое оформление меню кооператива
+- Статусы и ошибки подключения на русском и английском
 
 ### Требования
 
@@ -123,6 +131,8 @@ Output: `native/build/version.dll`
 
 ---
 
-Forager Co-op Plus is an unofficial community project.
+Forager Co-op Plus is an unofficial community project based on [Forager Co-op by melogo5](https://github.com/melogo5/forager-coop).
 
 [MIT License](LICENSE)
+
+This repository is maintained by **dertoofficial**. The original Forager Co-op by melogo5 remains credited and its MIT license is preserved. See [BRANDING.md](BRANDING.md) for project identity and [NOTICE.md](NOTICE.md) for third-party attributions.

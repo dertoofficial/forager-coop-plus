@@ -7,17 +7,19 @@
 
 namespace coop::pixel {
 
-inline constexpr unsigned char glyphs[33][9] = {
+inline constexpr int kGlyphRows = 10;  // Two rows above the capital height and one below the baseline.
+
+inline constexpr unsigned char glyphs[33][kGlyphRows] = {
     {0,0,62,99,99,127,99,99,99},
     {0,0,127,96,96,126,99,99,126},
     {0,0,126,99,99,126,99,99,126},
     {0,0,127,96,96,96,96,96,96},
-    {0,0,28,54,54,54,54,127,99},
+    {0,0,28,54,54,54,54,54,127,99}, // Д: feet below the baseline
     {0,0,127,96,96,124,96,96,127},
     {0,0,107,107,62,28,62,107,107},
     {0,0,126,3,3,30,3,3,126},
     {0,0,99,99,103,111,123,115,99},
-    {34,0,99,99,103,111,123,115,99},
+    {34,28,99,99,103,111,123,115,99}, // Й: breve
     {0,0,99,102,108,120,108,102,99},
     {0,0,31,27,27,27,27,123,115},
     {0,0,99,119,127,107,99,99,99},
@@ -49,13 +51,13 @@ inline bool Draw(double x, double y,
                  int align, double maxWidth,
                  bool outline) {
 
-    static constexpr unsigned char blank[9] =
+    static constexpr unsigned char blank[kGlyphRows] =
         {0,0,0,0,0,0,0,0,0};
-    static constexpr unsigned char dot[9] =
+    static constexpr unsigned char dot[kGlyphRows] =
         {0,0,0,0,0,0,0,96,96};
-    static constexpr unsigned char colon[9] =
+    static constexpr unsigned char colon[kGlyphRows] =
         {0,0,0,96,96,0,96,96,0};
-    static constexpr unsigned char dash[9] =
+    static constexpr unsigned char dash[kGlyphRows] =
         {0,0,0,0,0,127,0,0,0};
 
     std::vector<const unsigned char*> letters;
@@ -115,7 +117,7 @@ inline bool Draw(double x, double y,
     width -= 2;
 
     const int w = width + pad * 2;
-    const int h = 14;
+    const int h = kGlyphRows + pad * 2;
 
     std::vector<unsigned char> mask(w * h, 0);
     std::vector<unsigned char> pixels(w * h, 0);
@@ -123,7 +125,7 @@ inline bool Draw(double x, double y,
     int pen = pad;
 
     for (const auto* glyph : letters) {
-        for (int row = 0; row < 9; ++row) {
+        for (int row = 0; row < kGlyphRows; ++row) {
             for (int col = 0; col < 7; ++col) {
                 if (glyph[row] & (1 << (6-col))) {
                     const int px = pen + col;
@@ -194,7 +196,7 @@ inline bool Draw(double x, double y,
     // Draw horizontal pixel runs.
     gui::Call("draw_set_alpha", {1});
 
-    for (int layer = 1; layer <= 3; ++layer) {
+    for (int layer = outline ? 1 : 3; layer <= 3; ++layer) {
         gui::Call("draw_set_colour",
                   {double(colors[layer])});
 

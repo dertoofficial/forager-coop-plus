@@ -44,8 +44,10 @@ void Box9(int sprite, int frame, const Rect& r, double corner, double scale, int
 // whole: a button body at any width.
 void Bar3(int sprite, int frame, const Rect& r, double cap, int blend = kWhite);
 void Frame(const Rect& r, int color, double alpha = 1.0);
-// Text in the game's font (always shown in capitals); (x, y) is the anchor for `align`, vertically centred.
-void Text(double x, double y, const std::string& text, double scale, int color, int align = kAlignLeft, bool russian = false, double maxWidth = 0, bool outline = false, bool wide = false);
+// Vertically centred text. `reserveCaret` includes an extra underscore when measuring the game font.
+void Text(double x, double y, const std::string& text, double scale, int color, int align = kAlignLeft,
+          bool russian = false, double maxWidth = 0, bool outline = false, bool wide = false,
+          bool reserveCaret = false);
 // Restores the draw state the game expects (font, colour, alignment).
 void End();
 

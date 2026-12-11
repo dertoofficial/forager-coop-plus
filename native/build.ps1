@@ -33,7 +33,7 @@ $sources = @(
     "$mh\src\hook.c", "$mh\src\buffer.c", "$mh\src\trampoline.c", "$mh\src\hde\hde32.c"
 ) | ForEach-Object { "`"$_`"" }
 
-$cl = "cl /nologo /O2 /MT /W3 /EHsc /std:c++17 /DWIN32_LEAN_AND_MEAN /DNDEBUG /DCOOP_VERSION=\`"$Version\`" " +
+$cl = "cl /nologo /O2 /MT /W3 /EHsc /std:c++17 /utf-8 /DWIN32_LEAN_AND_MEAN /DNDEBUG /DCOOP_VERSION=\`"$Version\`" " +
       "/I`"$mh\include`" /Fo`"$out\\`" " + ($sources -join ' ') +
       " /LD /Fe`"$out\version.dll`" /link /DEF:`"$root\src\version.def`" /SAFESEH:NO"
 cmd /c "`"$vcvars`" >nul && $cl"

@@ -48,6 +48,21 @@ inline const char* Tr(const char* english) {
     if (key == "NAME:") return u8"имя:";
     if (key == "Looking for servers in your network...")
         return u8"поиск серверов в локальной сети...";
+    if (key == "Leave your current session first.") return u8"сначала выйдите из текущей игры.";
+    if (key == "Enter your name first.") return u8"сначала введите имя.";
+    if (key == "Enter a valid IPv4 address.") return u8"проверьте адрес хоста.";
+    if (key == "Port must be between 1 and 65535.") return u8"проверьте номер порта.";
+    if (key == "Connecting to the host...") return u8"подключение к хосту...";
+    if (key == "Joining through Steam...") return u8"подключение через Steam...";
+    if (key == "Steam is unavailable.") return u8"Steam недоступен.";
+    if (key == "Receiving the host's world...") return u8"загрузка мира хоста...";
+    if (key == "Connection lost. Try again.") return u8"связь прервалась. попробуйте ещё раз.";
+    if (key == "Could not load your character. Try again.") return u8"не удалось загрузить персонажа. попробуйте ещё раз.";
+    if (key == "No reply from the host. Try again.") return u8"хост не ответил. попробуйте ещё раз.";
+    if (key == "World transfer timed out. Try again.") return u8"загрузка мира остановилась. попробуйте ещё раз.";
+    if (key == "Could not receive the world. Try again.") return u8"не удалось получить мир. попробуйте ещё раз.";
+    if (key == "Different co-op version. Use the host's build.") return u8"версии мода различаются. установите версию хоста.";
+    if (key == "Coop needs a Classic world") return u8"для кооператива нужен классический мир.";
 
     return english;
 }

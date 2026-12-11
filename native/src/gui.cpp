@@ -31,9 +31,7 @@ double CallWith(const char* builtin, std::vector<yyc::RValue>& args) {
 void Begin(yyc::CInstance* self) { g_self = self; }
 
 double Call(const char* builtin, std::initializer_list<double> args) {
-    std::vector<yyc::RValue> values;
-    for (const double a : args) values.push_back(yyc::Real(a));
-    return CallWith(builtin, values);
+    return yyc::CallReal(g_self, builtin, args);
 }
 
 double GuiWidth() { return Call("display_get_gui_width", {}); }
@@ -93,7 +91,8 @@ void Bar3(int sprite, int frame, const Rect& r, double cap, int blend) {
     SpritePart(sprite, frame, sw - cap, 0, cap, sh, r.x2 - c, r.y1, scale, scale, blend);
 }
 
-void Text(double x, double y, const std::string& mixedCase, double scale, int color, int align, bool russian, double maxWidth, bool outline, bool wide) {
+void Text(double x, double y, const std::string& mixedCase, double scale, int color, int align,
+          bool russian, double maxWidth, bool outline, bool wide, bool reserveCaret) {
     // The game font draws lowercase letters as capitals and uses the capital codes for icons (coins, timers...).
     std::string text = mixedCase;
     for (char& c : text) {
@@ -109,33 +108,27 @@ void Text(double x, double y, const std::string& mixedCase, double scale, int co
     Call("draw_set_valign", {1});  // fa_middle
     Call("draw_set_colour", {static_cast<double>(color)});
     // fa_middle centres the font's full cell; the glyphs sit in its upper part.
-    double sx = scale * (russian ? (outline ? 0.85 : wide ? 0.95 : 1.10) : 1.0);
-    double sy = scale * (russian ? (outline ? 0.85 : wide ? 0.95 : 0.85) : 1.0);
+    double fontScale = scale * (russian ? (wide ? 0.95 : 0.85) : 1.0);
 
     if (maxWidth > 0) {
-        std::vector<yyc::RValue> measure{
-            yyc::String(text.c_str())
-        };
+        const std::string measuredText = reserveCaret ? text + "_" : text;
+        std::vector<yyc::RValue> measure{yyc::String(measuredText.c_str())};
 
         const double width = CallWith("string_width", measure);
         yyc::Free(&measure[0]);
 
-        if (width > 0 && width * sx > maxWidth) {
-            const double factor = maxWidth / (width * sx);
-            sx *= factor;
-            sy *= factor;
-        }
+        if (width > 0 && width * fontScale > maxWidth) fontScale = maxWidth / width;
     }
 
     const double glyphY =
-        y + (russian ? 0.0 : kFontCellOffset * sy);
+        y + (russian ? 0.0 : kFontCellOffset * fontScale);
 
     std::vector<yyc::RValue> args{
         yyc::Real(x),
         yyc::Real(glyphY),
         yyc::String(text.c_str()),
-        yyc::Real(sx),
-        yyc::Real(sy),
+        yyc::Real(fontScale),
+        yyc::Real(fontScale),
         yyc::Real(0)
     };
 

@@ -14,13 +14,14 @@ bool SessionInstall();
 namespace session {
 
 enum class Role { kNone, kHost, kGuest };
+enum class HostProtocol { kWaiting, kCompatible, kMismatch };
 
 // Host: accept a guest and announce this game on the LAN once the player is in a world.
 void Host();
 // Guest: connect to a host; its world arrives in world::kGuestSlot.
 void Join(const std::string& address, uint16_t port);
 // Guest: the same through Steam, to the host's Steam account (after accepting its invite).
-void JoinSteam(uint64_t hostSteamId);
+bool JoinSteam(uint64_t hostSteamId);
 // Back in the main menu after playing: ends the session (the host tells the guest first) and forgets it,
 // so Host/Join work again.
 void Leave();
@@ -34,6 +35,10 @@ std::string TakeNotice();
 
 Role CurrentRole();
 bool IsConnected();
+// The host's reply and last transfer activity, also available while the guest is in the menu.
+HostProtocol GuestHostProtocol();
+bool GuestLinkEnded();
+uint64_t GuestJoinActivity();  // GetTickCount64 milliseconds
 
 }  // namespace session
 

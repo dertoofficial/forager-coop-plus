@@ -60,8 +60,8 @@ yyc::ScriptFn g_origDeserialize = nullptr;
 yyc::ScriptFn g_origGearEdit = nullptr;
 
 // Guest state.
-std::atomic<bool> g_answered{false};
-std::atomic<bool> g_hasStored{false};
+enum class GuestAnswer { kWaiting, kNew, kStored, kFailed };
+std::atomic<GuestAnswer> g_guestAnswer{GuestAnswer::kWaiting};
 bool g_swapDone = false;
 unsigned g_steps = 0;
 unsigned g_settle = 0;
@@ -182,11 +182,11 @@ void RestoreStored(yyc::CInstance* self, yyc::CInstance* other, yyc::RValue* res
 // Guest: while the host's world loads, its character is replaced by ours (or skipped for a new guest).
 yyc::RValue* __cdecl DeserializeHook(yyc::CInstance* self, yyc::CInstance* other, yyc::RValue* result, int argc,
                                      yyc::RValue** args) {
-    if (g_isGuest == nullptr || !g_isGuest() || g_swapDone || !g_answered) {
+    if (g_isGuest == nullptr || !g_isGuest() || g_swapDone || !GuestReady()) {
         return g_origDeserialize(self, other, result, argc, args);
     }
     g_swapDone = true;
-    if (!g_hasStored) {
+    if (g_guestAnswer == GuestAnswer::kNew) {
         Log("character: new guest - starting with a fresh character");
         return result;
     }
@@ -301,18 +301,31 @@ void GuestOnConnect(net::PeerId host) {
 
 bool GuestHandleReceive(const net::Message& message) {
     if (message.type != kCharacter) return false;
-    if (message.payload.empty()) return true;
-    const bool stored = message.payload[0] != 0 && message.payload.size() > 1;
-    if (stored) {
-        WriteFile(SaveArea() / kLocalCharacterFile, message.payload.data() + 1, message.payload.size() - 1);
+    if (g_guestAnswer != GuestAnswer::kWaiting) return true;
+    const auto& payload = message.payload;
+    if (payload.size() == 1 && payload[0] == 0) {
+        g_guestAnswer = GuestAnswer::kNew;
+        Log("character: host answered (new guest)");
+        return true;
     }
-    g_hasStored = stored;
-    g_answered = true;
-    Log("character: host answered (%s)", stored ? "stored character" : "new guest");
+    const fs::path area = SaveArea();
+    if (payload.size() < 2 || payload[0] != 1 || !files::IsCompleteCinder(payload.data() + 1, payload.size() - 1) ||
+        area.empty() || !WriteFile(area / kLocalCharacterFile, payload.data() + 1, payload.size() - 1)) {
+        g_guestAnswer = GuestAnswer::kFailed;
+        Log("character: could not cache the character from the host");
+        return true;
+    }
+    g_guestAnswer = GuestAnswer::kStored;
+    Log("character: host answered (stored character)");
     return true;
 }
 
-bool GuestReady() { return g_answered; }
+bool GuestReady() {
+    const GuestAnswer answer = g_guestAnswer.load();
+    return answer == GuestAnswer::kNew || answer == GuestAnswer::kStored;
+}
+
+bool GuestFailed() { return g_guestAnswer == GuestAnswer::kFailed; }
 
 void GuestUploadNow() {
     const std::vector<uint8_t> data = ReadFile(fs::path(world::GuestSlotPath()) / L"Data.cin");
@@ -484,10 +497,12 @@ bool HostHandle(const net::Message& message, yyc::CInstance* localPlayer, bool* 
 
 bool HostTakeSave(const net::Message& message) {
     if (message.type != kCharacterSave) return false;
-    const std::string name = HostGuestName(message.from);
+    const auto guest = g_guestNames.find(message.from);
+    if (guest == g_guestNames.end()) return true;
+    const std::string& name = guest->second;
     const std::vector<uint8_t>& data = message.payload;
     // An empty or foreign file would replace the stored character and make this guest a new one next time.
-    if (data.size() < 4 || memcmp(data.data(), "cndr", 4) != 0) {
+    if (!files::IsCompleteCinder(data.data(), data.size())) {
         Log("character: guest '%s' sent a broken save (%zu bytes) - the stored one is kept", name.c_str(),
             data.size());
         return true;
@@ -501,8 +516,7 @@ bool HostTakeSave(const net::Message& message) {
 }
 
 void Reset() {
-    g_answered = false;
-    g_hasStored = false;
+    g_guestAnswer = GuestAnswer::kWaiting;
     g_swapDone = false;
     g_settle = 0;
     g_guestNames.clear();

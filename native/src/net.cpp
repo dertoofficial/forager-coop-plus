@@ -23,6 +23,7 @@ namespace coop::net {
 namespace {
 
 constexpr int kRetryMs = 1000;
+constexpr ULONGLONG kDialTimeoutMs = 3000;
 constexpr size_t kMaxBody = 8 * 1024 * 1024;  // a whole late-game save fits; bigger means a broken peer
 constexpr size_t kHeaderSize = 4;              // u32 little-endian body size
 constexpr uint8_t kNetClose = 0;               // a frame of this type: the sender closes the link (Steam P2P has no
@@ -76,6 +77,7 @@ struct Connection {
 using ConnectionPtr = std::shared_ptr<Connection>;
 
 std::mutex g_lock;                         // guards g_connections, g_listener, g_inbox, g_nextGuestId
+std::mutex g_callbackLock;                 // Stop waits for delivery before the game resets the session
 std::vector<ConnectionPtr> g_connections;  // in the order they connected; greeted or not
 std::atomic<unsigned> g_joinGeneration{0};  // Stop() bumps it: older join threads give up
 std::atomic<unsigned> g_hostGeneration{0};  // ... and older host threads
@@ -90,6 +92,7 @@ std::atomic<bool> g_steamHosting{false};      // host: Steam guests are taken to
 std::atomic<unsigned> g_steamGeneration{0};   // Stop() bumps it: the Steam receive thread ends
 std::atomic<unsigned> g_steamThreadGeneration{~0u};  // the generation a Steam receive thread was started for
 std::atomic<bool> g_listenFailed{false};
+std::atomic<bool> g_joinEnded{false};
 
 bool RecvExact(SOCKET s, uint8_t* buffer, size_t size) {
     size_t done = 0;
@@ -172,7 +175,11 @@ bool Write(const Connection& connection, const std::vector<uint8_t>& frame) {
 
 void Forget(const ConnectionPtr& connection) {
     std::lock_guard<std::mutex> guard(g_lock);
-    g_connections.erase(std::remove(g_connections.begin(), g_connections.end(), connection), g_connections.end());
+    connection->dropped = true;
+    const auto item = std::find(g_connections.begin(), g_connections.end(), connection);
+    if (item == g_connections.end()) return;  // Stop() has already retired this link.
+    g_connections.erase(item);
+    if (connection->id == kHostPeer) g_joinEnded = true;
 }
 
 // The writer's last act: the link is over for both directions. A TCP receive loop wakes up from recv() and ends.
@@ -258,6 +265,7 @@ void Greet(const ConnectionPtr& connection, const uint8_t* body, size_t size) {
 
 // A frame's body from `connection`: to the receive handler or into the inbox.
 void Deliver(const ConnectionPtr& connection, const uint8_t* body, size_t size) {
+    std::lock_guard<std::mutex> callbacks(g_callbackLock);
     if (connection->dropped) return;
     if (!connection->greeted) {
         Greet(connection, body, size);
@@ -271,7 +279,13 @@ void Deliver(const ConnectionPtr& connection, const uint8_t* body, size_t size) 
     const ReceiveHandler handler = g_handler.load();
     if (handler != nullptr && handler(message)) return;
     std::lock_guard<std::mutex> guard(g_lock);
-    g_inbox.push_back(std::move(message));
+    if (!connection->dropped) g_inbox.push_back(std::move(message));
+}
+
+void NotifyConnect(const ConnectionPtr& connection) {
+    std::lock_guard<std::mutex> callbacks(g_callbackLock);
+    if (connection->dropped) return;
+    if (const ConnectHandler onConnect = g_onConnect.load()) onConnect(connection->id);
 }
 
 // Receives frames until the peer goes away, then ends the link.
@@ -360,6 +374,33 @@ void HostThread(uint16_t port, unsigned generation) {
     Log("net: stopped hosting");
 }
 
+// Bound each TCP attempt and check for cancellation while Winsock is trying the address.
+bool Dial(SOCKET socket, const addrinfo& endpoint, unsigned generation) {
+    u_long nonblocking = 1;
+    if (ioctlsocket(socket, FIONBIO, &nonblocking) != 0) return false;
+    if (connect(socket, endpoint.ai_addr, static_cast<int>(endpoint.ai_addrlen)) != 0) {
+        if (WSAGetLastError() != WSAEWOULDBLOCK) return false;
+
+        const ULONGLONG started = GetTickCount64();
+        for (;;) {
+            if (g_joinGeneration != generation || GetTickCount64() - started >= kDialTimeoutMs) return false;
+            fd_set writable, failed;
+            FD_ZERO(&writable);
+            FD_ZERO(&failed);
+            FD_SET(socket, &writable);
+            FD_SET(socket, &failed);
+            timeval wait{0, 100000};
+            const int ready = select(0, nullptr, &writable, &failed, &wait);
+            if (ready == SOCKET_ERROR) return false;
+            if (ready == 0) continue;
+            if (FD_ISSET(socket, &failed) || !FD_ISSET(socket, &writable)) return false;
+            break;
+        }
+    }
+    nonblocking = 0;
+    return g_joinGeneration == generation && ioctlsocket(socket, FIONBIO, &nonblocking) == 0;
+}
+
 void JoinThread(std::string host, uint16_t port, unsigned generation) {
     while (g_joinGeneration == generation) {
         addrinfo hints{};
@@ -370,7 +411,7 @@ void JoinThread(std::string host, uint16_t port, unsigned generation) {
         SOCKET s = INVALID_SOCKET;
         if (getaddrinfo(host.c_str(), service.c_str(), &hints, &result) == 0 && result != nullptr) {
             s = socket(result->ai_family, result->ai_socktype, result->ai_protocol);
-            if (s != INVALID_SOCKET && connect(s, result->ai_addr, static_cast<int>(result->ai_addrlen)) != 0) {
+            if (s != INVALID_SOCKET && !Dial(s, *result, generation)) {
                 closesocket(s);
                 s = INVALID_SOCKET;
             }
@@ -390,10 +431,10 @@ void JoinThread(std::string host, uint16_t port, unsigned generation) {
         Log("net: connected to %s:%u", host.c_str(), port);
         Enqueue(*connection, Greeting());
         StartWriter(connection);
-        if (const ConnectHandler onConnect = g_onConnect.load()) onConnect(kHostPeer);
+        NotifyConnect(connection);
         ReceiveLoop(connection);
-        connection.reset();
-        Sleep(kRetryMs);
+        // A new link gets a new snapshot and guest identity. Rejoin through the menu to load them together.
+        return;
     }
 }
 
@@ -539,7 +580,6 @@ void HostSteam() {
 
 void StartJoinSteam(uint64_t hostSteamId) {
     if (!steam::Ready()) return;
-    EnsureSteamThread();
     Log("net: connecting to Steam account %llu", static_cast<unsigned long long>(hostSteamId));
     ConnectionPtr connection = NewConnection(INVALID_SOCKET, hostSteamId, kHostPeer, true);
     {
@@ -548,7 +588,8 @@ void StartJoinSteam(uint64_t hostSteamId) {
     }
     Enqueue(*connection, Greeting());  // its first packet opens the P2P session
     StartWriter(connection);
-    if (const ConnectHandler onConnect = g_onConnect.load()) onConnect(kHostPeer);
+    NotifyConnect(connection);
+    EnsureSteamThread();
 }
 
 void StartJoin(const std::string& host, uint16_t port) {
@@ -562,8 +603,11 @@ void Stop() {
     g_steamHosting = false;
     std::vector<ConnectionPtr> connections;
     {
+        std::lock_guard<std::mutex> callbacks(g_callbackLock);
         std::lock_guard<std::mutex> guard(g_lock);
         connections.swap(g_connections);
+        g_joinEnded = false;
+        for (const auto& connection : connections) connection->dropped = true;
         if (g_listener != INVALID_SOCKET) {
             closesocket(g_listener);  // wakes the host thread up from accept()
             g_listener = INVALID_SOCKET;
@@ -572,13 +616,14 @@ void Stop() {
     }
     // Each writer sends what is queued (the host's goodbye) - for a short while at most - and ends its link.
     for (const auto& connection : connections) {
-        connection->dropped = true;
         if (connection->socket != INVALID_SOCKET) SetTimeout(connection->socket, SO_SNDTIMEO, kCloseSendTimeoutMs);
         Close(*connection, false);
     }
 }
 
 bool IsConnected() { return !Connections().empty(); }
+
+bool JoinEnded() { return g_joinEnded; }
 
 bool ListenFailed() { return g_listenFailed; }
 

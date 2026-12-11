@@ -1,8 +1,11 @@
 #include "menu.h"
 
+#include <winsock2.h>
+#include <ws2tcpip.h>
 #include <windows.h>
 
 #include <algorithm>
+#include <charconv>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -59,6 +62,8 @@ constexpr double kBodyCap = 6;             // ... and at the ends of a button bo
 constexpr int kUiFrames = 4;
 enum UiFrame { kUiGreen = 0, kUiPurple = 1, kUiGrey = 2, kUiPink = 3 };  // native/assets/coop_ui.png
 constexpr size_t kMaxAddressLength = 21;    // "255.255.255.255:65535"
+constexpr uint64_t kHostReplyTimeoutMs = 25000;
+constexpr uint64_t kWorldIdleTimeoutMs = 40000;
 constexpr double kCoopButtonTextScale = 1;  // room pixels; the menu room is 320x180
 
 namespace color {
@@ -294,6 +299,22 @@ void FlatButton(const gui::Rect& r, const std::string& label, int fill, double m
     ButtonText(r, label, (r.y1 + r.y2) / 2, scale);
 }
 
+void FieldValue(const gui::Rect& r, const std::string& text, bool focused, double inset, double textScale) {
+    const bool caret = focused && (GetTickCount() / 500) % 2 == 0;
+    const double maxWidth = r.x2 - r.x1 - 2 * inset;
+    if (maxWidth <= 0) return;
+    gui::Text(r.x1 + inset, (r.y1 + r.y2) / 2, text + (caret ? "_" : ""), textScale, color::kText,
+              gui::kAlignLeft, localization::g_russian, maxWidth, false, false, focused && !caret);
+}
+
+void DrawStatus(const Layout& l, double textScale) {
+    if (g_status.empty()) return;
+    const double width = l.panel.x2 - l.panel.x1 - 40 * l.scale;
+    gui::Text((l.panel.x1 + l.panel.x2) / 2, l.nameBox.y1 - 26 * l.scale,
+              localization::Tr(g_status.c_str()), textScale, color::kBorder,
+              gui::kAlignCenter, localization::g_russian, width);
+}
+
 void DrawFlat(const Layout& l) {
     const double s = l.scale;
     const double mx = gui::MouseX();
@@ -306,7 +327,7 @@ void DrawFlat(const Layout& l) {
     MenuText(l.panel.x1 + 32 * s, l.panel.y1 + 54 * s, "COOP", 3 * s, color::kBorder);
     FlatButton(l.create, localization::Tr("CREATE"), color::kGreen, mx, my, textScale);
 
-    if (g_servers.empty()) {
+    if (g_servers.empty() && session::CurrentRole() != session::Role::kGuest) {
         MenuText((l.panel.x1 + l.panel.x2) / 2, (l.panel.y1 + l.back.y1) / 2,
                   localization::Tr("Looking for servers in your network..."), textScale, color::kDim, gui::kAlignCenter, true);
     }
@@ -319,28 +340,23 @@ void DrawFlat(const Layout& l) {
         MenuText(row.x1 + 20 * s, cy + 16 * s, server.worldName + "   " + server.address, 1.5 * s, color::kDim);
         MenuText(l.joins[i].x1 - 30 * s, cy, std::to_string(server.players) + "/" + std::to_string(server.capacity), textScale, color::kText,
                   gui::kAlignRight);
-        FlatButton(l.joins[i], localization::Tr("JOIN"), server.players < server.capacity ? color::kGreen : color::kGrey, mx, my, textScale);
+        const bool room = server.players < server.capacity;
+        FlatButton(l.joins[i], localization::Tr(room ? "JOIN" : "FULL"), room ? color::kGreen : color::kGrey,
+                   mx, my, textScale);
     }
 
     FlatButton(l.back, localization::Tr("BACK"), color::kPurple, mx, my, textScale);
     MenuText(l.ipBox.x1 - 16 * s, (l.ipBox.y1 + l.ipBox.y2) / 2, "IP:", textScale, color::kDim, gui::kAlignRight);
     gui::Fill(l.ipBox, g_ipFocused ? color::kRowHover : color::kRow);
     gui::Frame(l.ipBox, g_ipFocused ? color::kText : color::kBorder);
-    const bool caret = g_ipFocused && (GetTickCount() / 500) % 2 == 0;
-    MenuText(l.ipBox.x1 + 14 * s, (l.ipBox.y1 + l.ipBox.y2) / 2, g_ipText + (caret ? "_" : ""), textScale,
-              color::kText);
+    FieldValue(l.ipBox, g_ipText, g_ipFocused, 18 * s, textScale);
     FlatButton(l.connect, localization::Tr("CONNECT"), color::kGreen, mx, my, textScale);
     MenuText(l.nameBox.x1 - 16 * s, (l.nameBox.y1 + l.nameBox.y2) / 2, localization::Tr("NAME:"), textScale, color::kDim,
               gui::kAlignRight);
     gui::Fill(l.nameBox, g_nameFocused ? color::kRowHover : color::kRow);
     gui::Frame(l.nameBox, g_nameFocused ? color::kText : color::kBorder);
-    const bool nameCaret = g_nameFocused && (GetTickCount() / 500) % 2 == 0;
-    MenuText(l.nameBox.x1 + 14 * s, (l.nameBox.y1 + l.nameBox.y2) / 2, g_nameText + (nameCaret ? "_" : ""),
-              textScale, color::kText);
-    if (!g_status.empty()) {
-        MenuText((l.panel.x1 + l.panel.x2) / 2, l.nameBox.y1 - 26 * s, g_status, 1.5 * s, color::kBorder,
-                  gui::kAlignCenter);
-    }
+    FieldValue(l.nameBox, g_nameText, g_nameFocused, 18 * s, textScale);
+    DrawStatus(l, textScale);
 }
 
 void SpriteButton(const gui::Rect& r, const std::string& label, int frame, double mx, double my, double textScale) {
@@ -356,8 +372,7 @@ void Field(const gui::Rect& r, const std::string& label, const std::string& text
     MenuText(r.x1 - 16 * s, (r.y1 + r.y2) / 2, label, textScale, color::kDim,
                       gui::kAlignRight);
     gui::Box9(kSprTextBox, focused ? 4 : 5, r, kBoxCorner, k);
-    const bool caret = focused && (GetTickCount() / 500) % 2 == 0;
-    MenuText(r.x1 + 18 * s, (r.y1 + r.y2) / 2, text + (caret ? "_" : ""), textScale, color::kText);
+    FieldValue(r, text, focused, 18 * s, textScale);
 }
 
 // The game's look: its boxes, the main menu's button bodies, the COOP button as the title.
@@ -377,7 +392,7 @@ void DrawSprites(const Layout& l) {
                                   l.create.y1 + kCoopSpriteOriginY * k, k, k, 0, gui::kWhite, 1});
     SpriteButton(l.create, localization::Tr("CREATE"), kUiGreen, mx, my, textScale);
 
-    if (g_servers.empty()) {
+    if (g_servers.empty() && session::CurrentRole() != session::Role::kGuest) {
         MenuText((l.panel.x1 + l.panel.x2) / 2, (l.panel.y1 + l.back.y1) / 2,
                           localization::Tr("Looking for servers in your network..."), textScale, color::kDim,
                           gui::kAlignCenter, true);
@@ -402,10 +417,7 @@ void DrawSprites(const Layout& l) {
     Field(l.nameBox, localization::Tr("NAME:"), g_nameText, g_nameFocused, k, textScale);
     Field(l.ipBox, "IP:", g_ipText, g_ipFocused, k, textScale);
     SpriteButton(l.connect, localization::Tr("CONNECT"), kUiGreen, mx, my, textScale);
-    if (!g_status.empty()) {
-        MenuText((l.panel.x1 + l.panel.x2) / 2, l.nameBox.y1 - 26 * s, g_status, 1.5 * s,
-                          color::kBorder, gui::kAlignCenter);
-    }
+    DrawStatus(l, textScale);
 }
 
 void Draw(yyc::CInstance* self) {
@@ -420,7 +432,7 @@ void Draw(yyc::CInstance* self) {
     gui::End();
 }
 
-// A session that never reached a world - a join still connecting (a mistyped IP retried for good), or CREATE and
+// A session that never reached a world - a join still connecting, or CREATE and
 // then back out of the save screen - ends, so the player can start another one (it took a game restart before).
 // False if a session that did reach a world is still on.
 bool CancelUnplayedSession(const char* why) {
@@ -441,38 +453,43 @@ void StartJoinSteam(uint64_t host) {
         return;
     }
     character::SetGuestName(g_nameText.empty() ? character::SavedGuestName() : g_nameText);
-    session::JoinSteam(host);
     g_open = true;  // the COOP screen tells how the join goes
-    g_status = "Joining your friend through Steam...";
+    g_status = session::JoinSteam(host) ? "Joining through Steam..." : "Steam is unavailable.";
 }
 
 void StartJoin(const std::string& address, uint16_t port) {
     if (!CancelUnplayedSession("another join")) {
-        g_status = "Already in a session - restart the game to join another one";
+        g_status = "Leave your current session first.";
         return;
     }
     if (g_nameText.empty()) {
-        g_status = "Enter your name first - the host keeps your character under it";
+        g_status = "Enter your name first.";
         return;
     }
     character::SetGuestName(g_nameText);
     session::Join(address, port);
-    g_status = "Connecting to " + address + "...";
+    g_status = "Connecting to the host...";
 }
 
 void ConnectByIp() {
-    std::string address = g_ipText;
-    uint16_t port = kGamePort;
-    const size_t colon = address.find(':');
-    if (colon != std::string::npos) {
-        port = static_cast<uint16_t>(atoi(address.c_str() + colon + 1));
-        address.resize(colon);
-    }
-    if (address.empty() || port == 0) {
-        g_status = "Enter the host's IP, e.g. 25.12.34.56";
+    const size_t colon = g_ipText.find(':');
+    const std::string address = g_ipText.substr(0, colon);
+    in_addr parsedAddress{};
+    if (InetPtonA(AF_INET, address.c_str(), &parsedAddress) != 1) {
+        g_status = "Enter a valid IPv4 address.";
         return;
     }
-    StartJoin(address, port);
+
+    unsigned port = kGamePort;
+    if (colon != std::string::npos) {
+        const char* end = g_ipText.data() + g_ipText.size();
+        const auto parsed = std::from_chars(g_ipText.data() + colon + 1, end, port);
+        if (parsed.ec != std::errc{} || parsed.ptr != end || port == 0 || port > 65535) {
+            g_status = "Port must be between 1 and 65535.";
+            return;
+        }
+    }
+    StartJoin(address, static_cast<uint16_t>(port));
 }
 
 // CREATE: host whatever the player picks on the game's own save screen (an existing save or a new world).
@@ -657,16 +674,40 @@ void Step(yyc::CInstance* control) {
         g_status = g_notice;
     }
     if (session::CurrentRole() == session::Role::kGuest && !g_loadingWorld) {
-        if (world::GuestWorldFailed()) {
-            CancelUnplayedSession("invalid world transfer");
-            g_status = "World could not be received. Check your saves and try again.";
+        const auto protocol = session::GuestHostProtocol();
+        if (protocol == session::HostProtocol::kMismatch) {
+            CancelUnplayedSession("incompatible host protocol");
+            g_status = "Different co-op version. Use the host's build.";
             return;
         }
-        if (world::GuestWorldReady() && character::GuestReady()) {
+        if (world::GuestWorldFailed()) {
+            CancelUnplayedSession("invalid world transfer");
+            g_status = "Could not receive the world. Try again.";
+            return;
+        }
+        if (character::GuestFailed()) {
+            CancelUnplayedSession("could not restore the guest character");
+            g_status = "Could not load your character. Try again.";
+            return;
+        }
+        if (session::GuestLinkEnded()) {
+            CancelUnplayedSession("connection closed while joining");
+            g_status = "Connection lost. Try again.";
+            return;
+        }
+        const bool replied = protocol == session::HostProtocol::kCompatible;
+        const bool connected = replied && session::IsConnected();
+        if (connected && world::GuestWorldReady() && character::GuestReady()) {
             LoadGuestWorld(control);
             return;
         }
-        if (session::IsConnected()) g_status = "Connected - receiving the host's world...";
+        const uint64_t lastActivity = session::GuestJoinActivity();
+        if (GetTickCount64() - lastActivity >= (replied ? kWorldIdleTimeoutMs : kHostReplyTimeoutMs)) {
+            CancelUnplayedSession(replied ? "world transfer timed out" : "host reply timed out");
+            g_status = replied ? "World transfer timed out. Try again." : "No reply from the host. Try again.";
+            return;
+        }
+        if (replied) g_status = "Receiving the host's world...";
     }
     if (!g_open) return;
     g_servers = lan::Servers();

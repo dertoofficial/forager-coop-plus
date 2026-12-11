@@ -11,6 +11,7 @@
 #include <set>
 #include <string>
 
+#include "MinHook.h"
 #include "log.h"
 
 namespace coop::steam {
@@ -117,6 +118,28 @@ struct Api {
 Api g_api;
 std::atomic<bool> g_ready{false};
 uint64_t g_self = 0;
+std::mutex g_p2pLock;  // The game's SteamAPI_Shutdown must wait for in-flight network calls.
+using ShutdownFn = void(__cdecl*)();
+ShutdownFn g_origShutdown = nullptr;
+
+void __cdecl ShutdownHook() {
+    {
+        std::lock_guard<std::mutex> guard(g_p2pLock);
+        if (g_ready.exchange(false)) Log("steam: stopped co-op P2P before SteamAPI_Shutdown");
+    }
+    g_origShutdown();
+}
+
+bool HookShutdown(HMODULE module) {
+    auto* target = reinterpret_cast<void*>(GetProcAddress(module, "SteamAPI_Shutdown"));
+    if (target == nullptr ||
+        MH_CreateHook(target, reinterpret_cast<void*>(&ShutdownHook), reinterpret_cast<void**>(&g_origShutdown)) != MH_OK) {
+        return false;
+    }
+    if (MH_EnableHook(target) == MH_OK) return true;
+    MH_RemoveHook(target);
+    return false;
+}
 
 // Game thread.
 uint64_t g_lobby = 0;         // host: our lobby
@@ -335,6 +358,10 @@ bool Connect() {
         Log("steam: an interface is missing - Steam invites off");
         return false;
     }
+    if (!HookShutdown(module)) {
+        Log("steam: cannot monitor SteamAPI_Shutdown - Steam invites off");
+        return false;
+    }
     g_self = a.steamId(a.user);
     a.allowRelay(a.networking, true);
     for (CallbackBase* callback : std::initializer_list<CallbackBase*>{&g_onInvite, &g_onJoinGame, &g_onLobbyEnter,
@@ -401,10 +428,12 @@ uint64_t TakeJoinRequest() {
 }
 
 bool SendP2P(uint64_t peer, const void* data, uint32_t size) {
+    std::lock_guard<std::mutex> guard(g_p2pLock);
     return g_ready && g_api.sendP2P(g_api.networking, peer, data, size, kSendReliable, kChannel);
 }
 
 bool ReadP2P(std::vector<uint8_t>* data, uint64_t* from) {
+    std::lock_guard<std::mutex> guard(g_p2pLock);
     uint32_t size = 0;
     if (!g_ready || !g_api.p2pAvailable(g_api.networking, &size, kChannel)) return false;
     data->resize(size);
@@ -415,6 +444,7 @@ bool ReadP2P(std::vector<uint8_t>* data, uint64_t* from) {
 }
 
 void CloseP2P(uint64_t peer) {
+    std::lock_guard<std::mutex> guard(g_p2pLock);
     if (g_ready) g_api.closeP2P(g_api.networking, peer);
 }
 

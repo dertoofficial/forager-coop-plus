@@ -1,4 +1,4 @@
-// The guest's own character, kept by the host next to its world (saveDataN/coop_guests/<name>.json).
+// The guest's own character, kept by the host next to its world (saveDataN/coop_guests/<name>.cin).
 // On join the guest introduces itself; the host answers with the stored character (or "new") before
 // sending the world. While loading the host's world the guest swaps the host's character for its own;
 // a new guest keeps the fresh player objPlayer starts with. The guest uploads its character periodically.
@@ -37,6 +37,7 @@ void GuestOnConnect(net::PeerId host);
 bool GuestHandleReceive(const net::Message& message);
 // Guest: the host's answer has arrived (the world must not be loaded before).
 bool GuestReady();
+bool GuestFailed();
 // Guest, game thread, every step in the world: periodic upload.
 // Guest: uploads the character the game saved last (e.g. by "save and exit") right away.
 void GuestUploadNow();
