@@ -30,7 +30,7 @@ namespace {
 #ifndef COOP_VERSION
 #define COOP_VERSION "dev"
 #endif
-constexpr char kMultiplayerVersionLabel[] = "Multiplayer Coop " COOP_VERSION;
+constexpr char kMultiplayerVersionLabel[] = "Forager Co-op Plus " COOP_VERSION;
 
 constexpr unsigned kGuestLeaveSettleSteps = 60;  // SaveGame is asynchronous
 unsigned g_guestLeaveSteps = 0;
