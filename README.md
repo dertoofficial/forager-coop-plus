@@ -31,6 +31,8 @@
 
 **Forager Co-op Plus** is an open-source online multiplayer mod for Forager 4.1.9 on Steam for Windows. Plus improves the co-op menus with automatic English and Russian localization, a pixel font with Cyrillic support, and localized connection messages.
 
+Playing with friends? See the [online co-op guide](https://dertoofficial.github.io/forager-coop-plus/#play) for hosting a Classic world, inviting Steam friends, and joining over LAN. The inherited mode is designed for one host and up to three guests and is still being tested in Plus.
+
 This repository is maintained by **dertoofficial**. Forager Co-op Plus is a community fork of [Forager Co-op by melogo5](https://github.com/melogo5/forager-coop). The upstream MIT notice is preserved unchanged in [LICENSE](LICENSE). Project attributions are listed in [NOTICE](NOTICE.md), and Plus branding guidance is in [BRANDING](BRANDING.md).
 
 ### Plus features
@@ -98,6 +100,8 @@ Output: `native/build/version.dll`
 ## Русский
 
 **Forager Co-op Plus** — неофициальный мод для совместной игры по сети в Forager 4.1.9 для Steam на Windows. В Plus обновлено меню кооператива, добавлены русский и английский интерфейс, пиксельный шрифт с кириллицей и переводы сообщений о подключении.
+
+[Как играть в Forager с друзьями](https://dertoofficial.github.io/forager-coop-plus/ru/#play): создание мира Classic, приглашения через Steam и подключение по локальной сети. Унаследованный режим рассчитан на хоста и до трёх гостей и ещё проверяется в Plus.
 
 Репозиторий поддерживает **dertoofficial**. Forager Co-op Plus — общественный форк [Forager Co-op автора melogo5](https://github.com/melogo5/forager-coop). Уведомление исходного проекта MIT сохранено без изменений в [LICENSE](LICENSE). Атрибуции собраны в [NOTICE](NOTICE.md), правила использования названия и графики Plus — в [BRANDING](BRANDING.md).
 

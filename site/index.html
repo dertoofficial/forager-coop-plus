@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Forager Co-op Plus | Online multiplayer mod for Forager</title>
-  <meta name="description" content="Play Forager together on Steam for Windows with Forager Co-op Plus. See the mod's co-op features, compatibility, source code, and installation steps.">
+  <meta name="description" content="Set up online co-op for Forager 4.1.9 on Steam for Windows. Learn how to install Forager Co-op Plus, host a world, and invite friends.">
   <link rel="canonical" href="https://dertoofficial.github.io/forager-coop-plus/">
   <link rel="alternate" hreflang="en" href="https://dertoofficial.github.io/forager-coop-plus/">
   <link rel="alternate" hreflang="ru" href="https://dertoofficial.github.io/forager-coop-plus/ru/">
@@ -15,6 +15,7 @@
   <meta property="og:url" content="https://dertoofficial.github.io/forager-coop-plus/">
   <meta property="og:image" content="https://dertoofficial.github.io/forager-coop-plus/assets/menu-en.png">
   <meta property="og:image:alt" content="Forager Co-op Plus menu in English">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="style.css">
   <script type="application/ld+json">
   {
@@ -41,25 +42,50 @@
   <main>
     <header>
       <h1>Forager Co-op Plus</h1>
-      <p>An unofficial open-source mod that adds online co-op to Forager on Steam for Windows. Plus builds on melogo5’s Forager Co-op with an updated multiplayer menu, automatic English and Russian localization, and a pixel font with Cyrillic support.</p>
+      <p><strong>Forager Co-op Plus</strong> is an unofficial open-source multiplayer mod for Forager 4.1.9 on Steam for Windows. Its online co-op mode is designed for one host and up to three guests. The Plus fork is in alpha.</p>
+      <nav aria-label="On this page">
+        <a href="#install">Install</a>
+        <a href="#play">Play with friends</a>
+        <a href="#troubleshooting">Troubleshoot</a>
+      </nav>
     </header>
     <section>
       <h2>What Plus adds</h2>
-      <p>Plus updates the co-op menu with pixel icons, text that fits the buttons, and translated connection statuses and errors. The inherited multiplayer mode is still being tested in Plus.</p>
+      <p>The multiplayer mode comes from <a href="https://github.com/melogo5/forager-coop">Forager Co-op by melogo5</a>. Plus adds automatic English and Russian menus, a Cyrillic pixel font, icons and text that fits the buttons. The dev.13 source also adds localized connection statuses and error messages. <a href="https://github.com/dertoofficial/forager-coop-plus/commit/2b9c792">See the dev.13 changes</a>.</p>
       <figure>
-        <img src="assets/menu-en.png" alt="Forager Co-op Plus multiplayer menu with English text and pixel icons">
+        <img src="assets/menu-en.png" width="2510" height="1405" loading="lazy" decoding="async" alt="Forager Co-op Plus multiplayer menu with English text and pixel icons">
         <figcaption>English menu from dev.11.</figcaption>
       </figure>
     </section>
-    <section>
+    <section id="install">
       <h2>How to install the Forager multiplayer mod</h2>
       <p>Each player needs Forager 4.1.9 on Steam for Windows. Use Classic mode and back up your saves before testing.</p>
       <ol>
-        <li>Check <a href="https://github.com/dertoofficial/forager-coop-plus/releases">GitHub Releases</a> for a published Plus build or <a href="https://github.com/dertoofficial/forager-coop-plus#building-from-source">build the mod from source</a>.</li>
-        <li>Close Forager and put <code>version.dll</code> next to <code>Forager.exe</code>.</li>
+        <li>Check <a href="https://github.com/dertoofficial/forager-coop-plus/releases">Plus releases on GitHub</a> for a package. If no package is listed, <a href="https://github.com/dertoofficial/forager-coop-plus#building-from-source">build the development version from source</a>.</li>
+        <li>Close Forager. In Steam, open Forager’s <strong>Manage → Browse local files</strong> menu and put <code>version.dll</code> next to <code>Forager.exe</code>.</li>
         <li>Start Forager and select <strong>COOP</strong> in the main menu.</li>
       </ol>
-      <p>For recent changes, see the <a href="https://github.com/dertoofficial/forager-coop-plus/blob/main/CHANGELOG.md">changelog</a>. For project status and troubleshooting, start with the <a href="https://github.com/dertoofficial/forager-coop-plus#english">README</a>.</p>
+    </section>
+    <section id="play">
+      <h2>How to play Forager with friends</h2>
+      <ol>
+        <li>Use the same Plus build on every PC. The host opens <strong>COOP → CREATE</strong> and selects a Classic save or starts a new world.</li>
+        <li>For a Steam invite, the host presses <kbd>F2</kbd> in the world and picks a friend. The guest accepts the invitation in Steam.</li>
+        <li>On a local network, guests can use the server list in <strong>COOP</strong>. If the host is missing from the list, enter the host’s LAN IP and select <strong>CONNECT</strong>.</li>
+      </ol>
+      <p>Steam invites and LAN connections are inherited from Forager Co-op. End-to-end multiplayer testing of Plus is still pending. <a href="https://github.com/dertoofficial/forager-coop-plus/blob/main/docs/coop/STEAM.md">Upstream Steam invite notes</a>.</p>
+    </section>
+    <section id="troubleshooting">
+      <h2>Troubleshooting Forager Co-op Plus</h2>
+      <dl>
+        <dt>Why is COOP missing from the menu?</dt>
+        <dd>Check that Steam is running Forager 4.1.9 for Windows and that <code>version.dll</code> is in the same folder as <code>Forager.exe</code>. Restart the game after copying the file.</dd>
+        <dt>Why can’t my friend join?</dt>
+        <dd>Confirm both PCs use the same Plus build and that the host has loaded into a Classic world. For Steam invites, confirm the Steam overlay is enabled. If it still fails, look for <code>coop_native_&lt;pid&gt;.log</code> beside <code>Forager.exe</code>.</dd>
+        <dt>How do I uninstall a manually installed copy?</dt>
+        <dd>Close the game and remove the <code>version.dll</code> you added during installation.</dd>
+      </dl>
+      <p><a href="https://github.com/dertoofficial/forager-coop-plus/issues">Known issues and bug reports</a> · <a href="https://github.com/dertoofficial/forager-coop-plus#roadmap">Plus development roadmap</a></p>
     </section>
   </main>
   <footer>
