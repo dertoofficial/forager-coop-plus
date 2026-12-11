@@ -1,4 +1,5 @@
 #include "gui.h"
+#include "pixel_font.h"
 
 #include <vector>
 
@@ -92,12 +93,14 @@ void Bar3(int sprite, int frame, const Rect& r, double cap, int blend) {
     SpritePart(sprite, frame, sw - cap, 0, cap, sh, r.x2 - c, r.y1, scale, scale, blend);
 }
 
-void Text(double x, double y, const std::string& mixedCase, double scale, int color, int align) {
+void Text(double x, double y, const std::string& mixedCase, double scale, int color, int align, bool russian, double maxWidth, bool outline, bool wide) {
     // The game font draws lowercase letters as capitals and uses the capital codes for icons (coins, timers...).
     std::string text = mixedCase;
     for (char& c : text) {
         if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
     }
+    if (russian && coop::pixel::Draw(x, y, text, scale, color, align, maxWidth, outline)) return;
+
     yyc::RValue font{};
     CallScript(kScriptGetFont, &font);
     std::vector<yyc::RValue> fontArg{font};
@@ -106,10 +109,56 @@ void Text(double x, double y, const std::string& mixedCase, double scale, int co
     Call("draw_set_valign", {1});  // fa_middle
     Call("draw_set_colour", {static_cast<double>(color)});
     // fa_middle centres the font's full cell; the glyphs sit in its upper part.
-    const double glyphY = y + kFontCellOffset * scale;
-    std::vector<yyc::RValue> args{yyc::Real(x), yyc::Real(glyphY), yyc::String(text.c_str()), yyc::Real(scale),
-                                  yyc::Real(scale), yyc::Real(0)};
-    CallWith("draw_text_transformed", args);
+    double sx = scale * (russian ? (outline ? 0.85 : wide ? 0.95 : 1.10) : 1.0);
+    double sy = scale * (russian ? (outline ? 0.85 : wide ? 0.95 : 0.85) : 1.0);
+
+    if (maxWidth > 0) {
+        std::vector<yyc::RValue> measure{
+            yyc::String(text.c_str())
+        };
+
+        const double width = CallWith("string_width", measure);
+        yyc::Free(&measure[0]);
+
+        if (width > 0 && width * sx > maxWidth) {
+            const double factor = maxWidth / (width * sx);
+            sx *= factor;
+            sy *= factor;
+        }
+    }
+
+    const double glyphY =
+        y + (russian ? 0.0 : kFontCellOffset * sy);
+
+    std::vector<yyc::RValue> args{
+        yyc::Real(x),
+        yyc::Real(glyphY),
+        yyc::String(text.c_str()),
+        yyc::Real(sx),
+        yyc::Real(sy),
+        yyc::Real(0)
+    };
+
+    auto drawAt = [&](double dx, double dy) {
+        args[0] = yyc::Real(x + dx);
+        args[1] = yyc::Real(glyphY + dy);
+        CallWith("draw_text_transformed", args);
+    };
+
+    if (russian && outline) {
+        const double d = scale * 1.25;
+        Call("draw_set_colour", {double(Rgb(48, 43, 38))}); drawAt(0, scale * 2.5); Call("draw_set_colour", {double(Rgb(30, 22, 25))});
+
+        for (int dy = -1; dy <= 1; ++dy) {
+            for (int dx = -1; dx <= 1; ++dx) {
+                if (dx || dy)
+                    drawAt(dx * d, dy * d);
+            }
+        }
+    }
+
+    Call("draw_set_colour", {double(color)});
+    drawAt(0, 0);
     yyc::Free(&args[2]);
 }
 
