@@ -22,7 +22,8 @@
   <a href="#english">English</a> •
   <a href="#русский">Русский</a> •
   <a href="https://dertoofficial.github.io/forager-coop-plus/">Project site</a> •
-  <a href="https://github.com/dertoofficial/forager-coop-plus/releases">Releases</a>
+  <a href="https://github.com/dertoofficial/forager-coop-plus/releases">Releases</a> •
+  <a href="https://discord.gg/v2qHvSBtUx">Discord</a>
 </p>
 
 ---
@@ -34,6 +35,10 @@
 Playing with friends? See the [online co-op guide](https://dertoofficial.github.io/forager-coop-plus/#play) for hosting a Classic world, inviting Steam friends, and joining over LAN. The inherited mode is designed for one host and up to three guests and is still being tested in Plus.
 
 This repository is maintained by **dertoofficial**. Forager Co-op Plus is a community fork of [Forager Co-op by melogo5](https://github.com/melogo5/forager-coop). The upstream MIT notice is preserved unchanged in [LICENSE](LICENSE). Project attributions are listed in [NOTICE](NOTICE.md), and Plus branding guidance is in [BRANDING](BRANDING.md).
+
+### Community
+
+Join the [Forager Co-op Plus Discord](https://discord.gg/v2qHvSBtUx) to ask questions, get help, report bugs, share ideas, and find people to play with.
 
 ### Plus features
 
@@ -104,6 +109,10 @@ Output: `native/build/version.dll`
 [Как играть в Forager с друзьями](https://dertoofficial.github.io/forager-coop-plus/ru/#play): создание мира Classic, приглашения через Steam и подключение по локальной сети. Унаследованный режим рассчитан на хоста и до трёх гостей и ещё проверяется в Plus.
 
 Репозиторий поддерживает **dertoofficial**. Forager Co-op Plus — общественный форк [Forager Co-op автора melogo5](https://github.com/melogo5/forager-coop). Уведомление исходного проекта MIT сохранено без изменений в [LICENSE](LICENSE). Атрибуции собраны в [NOTICE](NOTICE.md), правила использования названия и графики Plus — в [BRANDING](BRANDING.md).
+
+### Сообщество
+
+Заходите на [Discord-сервер Forager Co-op Plus](https://discord.gg/v2qHvSBtUx), чтобы задать вопрос, получить помощь, сообщить об ошибке, предложить идею или найти компанию для игры.
 
 ### Особенности Plus
 
