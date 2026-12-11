@@ -10,6 +10,16 @@
 </p>
 
 <p align="center">
+  <a href="https://discord.gg/v2qHvSBtUx"><img src="https://img.shields.io/badge/Discord-Join%20our%20community-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Forager Co-op Plus Discord"></a>
+</p>
+
+<p align="center">
+  <b>Questions, ideas, bug reports or looking for players?</b><br>
+  <b>Вопросы, идеи, ошибки или ищешь игроков?</b><br>
+  <a href="https://discord.gg/v2qHvSBtUx"><b>Join our Discord · Присоединиться к Discord</b></a>
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/status-alpha-orange">
   <img src="https://img.shields.io/badge/version-dev.13-blue">
   <img src="https://img.shields.io/badge/platform-Windows-0078D6">
@@ -108,7 +118,7 @@ Output: `native/build/version.dll`
 
 [Как играть в Forager с друзьями](https://dertoofficial.github.io/forager-coop-plus/ru/#play): создание мира Classic, приглашения через Steam и подключение по локальной сети. Унаследованный режим рассчитан на хоста и до трёх гостей и ещё проверяется в Plus.
 
-Репозиторий поддерживает **dertoofficial**. Forager Co-op Plus — общественный форк [Forager Co-op автора melogo5](https://github.com/melogo5/forager-coop). Уведомление исходного проекта MIT сохранено без изменений в [LICENSE](LICENSE). Атрибуции собраны в [NOTICE](NOTICE.md), правила использования названия и графики Plus — в [BRANDING](BRANDING.md).
+Репозиторий поддерживает **dertoofficial**. Forager Co-op Plus — самостоятельная версия мода, созданная на основе [Forager Co-op автора melogo5](https://github.com/melogo5/forager-coop) и развиваемая сообществом. Уведомление исходного проекта MIT сохранено без изменений в [LICENSE](LICENSE). Атрибуции собраны в [NOTICE](NOTICE.md), правила использования названия и графики Plus — в [BRANDING](BRANDING.md).
 
 ### Сообщество
 
