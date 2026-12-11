@@ -28,6 +28,13 @@ jobs:
         run: |
           mkdir -p site/assets
           cp assets/screenshots/menu-en.png assets/screenshots/menu-ru.png site/assets/
+      - name: Add IndexNow verification file
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_VERIFICATION_KEY }}
+        run: |
+          if [[ -n "$INDEXNOW_KEY" ]]; then
+            printf '%s' "$INDEXNOW_KEY" > "site/$INDEXNOW_KEY.txt"
+          fi
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
           path: site
@@ -44,3 +51,28 @@ jobs:
     steps:
       - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
         id: deployment
+      - name: Notify IndexNow
+        continue-on-error: true
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_VERIFICATION_KEY }}
+        run: |
+          if [[ -z "$INDEXNOW_KEY" ]]; then
+            echo "No IndexNow verification key configured."
+            exit 0
+          fi
+
+          host=dertoofficial.github.io
+          site_url="https://$host/forager-coop-plus/"
+          key_url="$site_url$INDEXNOW_KEY.txt"
+          published_key=$(curl --fail --silent --show-error --retry 4 --max-time 15 "$key_url")
+          if [[ "$published_key" != "$INDEXNOW_KEY" ]]; then
+            echo "The deployed IndexNow verification file did not match."
+            exit 1
+          fi
+
+          body=$(jq -n --arg host "$host" --arg key "$INDEXNOW_KEY" --arg location "$key_url" --arg url "$site_url" \
+            '{host: $host, key: $key, keyLocation: $location, urlList: [$url, ($url + "ru/")]}')
+          status=$(curl --silent --show-error --max-time 20 --output /dev/null --write-out '%{http_code}' \
+            --header 'Content-Type: application/json' --data "$body" https://api.indexnow.org/indexnow)
+          echo "IndexNow returned HTTP $status."
+          [[ "$status" == 200 || "$status" == 202 ]]
