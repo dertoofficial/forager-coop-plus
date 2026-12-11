@@ -6,7 +6,7 @@
 <h1 align="center">Forager Co-op Plus</h1>
 
 <p align="center">
-  An enhanced multiplayer experience for Forager.
+  An unofficial online co-op mod for Forager on Steam (Windows).
 </p>
 
 <p align="center">
@@ -20,18 +20,18 @@
 
 <p align="center">
   <a href="#english">English</a> •
-  <a href="#русский">Русский</a>
+  <a href="#русский">Русский</a> •
+  <a href="https://dertoofficial.github.io/forager-coop-plus/">Project site</a> •
+  <a href="https://github.com/dertoofficial/forager-coop-plus/releases">Releases</a>
 </p>
 
 ---
 
 ## English
 
-Forager Co-op Plus is an unofficial Windows multiplayer mod for Forager, adding cooperative play with an improved interface and English and Russian localization.
+**Forager Co-op Plus** is an open-source online multiplayer mod for Forager 4.1.9 on Steam for Windows. Plus improves the co-op menus with automatic English and Russian localization, a pixel font with Cyrillic support, and localized connection messages.
 
 This repository is maintained by **dertoofficial**. Forager Co-op Plus is a community fork of [Forager Co-op by melogo5](https://github.com/melogo5/forager-coop). The upstream MIT notice is preserved unchanged in [LICENSE](LICENSE). Project attributions are listed in [NOTICE](NOTICE.md), and Plus branding guidance is in [BRANDING](BRANDING.md).
-
-**Forager Co-op Plus** is a community-developed multiplayer modification for Forager, focused on improving the co-op experience, localization and user interface.
 
 ### Plus features
 
@@ -57,6 +57,8 @@ This repository is maintained by **dertoofficial**. Forager Co-op Plus is a comm
 - Classic game mode
 
 ### Installation
+
+Check [GitHub Releases](https://github.com/dertoofficial/forager-coop-plus/releases) for published Plus builds. To try the development version, follow the build instructions below.
 
 1. Build the mod from source.
 2. Close Forager.
@@ -95,9 +97,9 @@ Output: `native/build/version.dll`
 
 ## Русский
 
-Репозиторий поддерживает **dertoofficial**. Forager Co-op Plus — общественный форк [Forager Co-op автора melogo5](https://github.com/melogo5/forager-coop). Уведомление исходного проекта MIT сохранено без изменений в [LICENSE](LICENSE). Атрибуции собраны в [NOTICE](NOTICE.md), правила использования названия и графики Plus — в [BRANDING](BRANDING.md).
+**Forager Co-op Plus** — неофициальный мод для совместной игры по сети в Forager 4.1.9 для Steam на Windows. В Plus обновлено меню кооператива, добавлены русский и английский интерфейс, пиксельный шрифт с кириллицей и переводы сообщений о подключении.
 
-**Forager Co-op Plus** — неофициальная модификация Forager, направленная на улучшение совместной игры, интерфейса и локализации.
+Репозиторий поддерживает **dertoofficial**. Forager Co-op Plus — общественный форк [Forager Co-op автора melogo5](https://github.com/melogo5/forager-coop). Уведомление исходного проекта MIT сохранено без изменений в [LICENSE](LICENSE). Атрибуции собраны в [NOTICE](NOTICE.md), правила использования названия и графики Plus — в [BRANDING](BRANDING.md).
 
 ### Особенности Plus
 
@@ -117,6 +119,8 @@ Output: `native/build/version.dll`
 - Классический режим игры
 
 ### Установка
+
+Опубликованные сборки Plus ищите в [релизах GitHub](https://github.com/dertoofficial/forager-coop-plus/releases). Для тестирования версии в разработке используйте инструкцию по сборке. [Страница проекта на русском](https://dertoofficial.github.io/forager-coop-plus/ru/).
 
 1. Соберите мод из исходного кода.
 2. Закройте Forager.
