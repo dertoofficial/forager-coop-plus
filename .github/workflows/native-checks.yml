@@ -1,0 +1,26 @@
+name: Native build and offline tests
+
+on:
+  push:
+    branches: [main]
+    paths: ['native/**', 'tools/gametest/dev14.ps1', '.github/workflows/native-checks.yml']
+  pull_request:
+    paths: ['native/**', 'tools/gametest/dev14.ps1', '.github/workflows/native-checks.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Build x86 DLL
+        run: ./native/build.ps1 -Version ci
+      - name: Test progression, inventory, network and UI
+        run: ./tools/gametest/dev14.ps1

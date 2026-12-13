@@ -6,6 +6,14 @@ GitHub release, and the same text goes into the Steam Workshop changenote (see `
 Write it for players: what they can do now and what works that did not, not which commits or PRs did it.
 One line per change; group related fixes into one line.
 
+## Plus dev.14-alpha.4 (unreleased)
+
+- Choose shared or personal progression, skills, coins and resource drops before guests join. Returning players can catch up on shared levels and missed chest rewards.
+- Click a nearby player to give items. Select an amount or the entire stack and choose Drop to leave items on the ground. Delete requires a second click during the three-second countdown.
+- In-world controls use Forager's language font. Notices fade on a small translucent background. The drop controls capture clicks through release, including when the stack disappears.
+- Hold Tab to check latency or enable overhead ping in settings. Keep the selected stack after using food while items remain.
+- Use matching builds with protocol 25 and back up the world before testing. See the [test matrix](docs/coop/DEV14-TESTS.md) for outstanding in-game checks.
+
 ## v0.1.6
 
 All players need v0.1.6: it does not play with v0.1.5.

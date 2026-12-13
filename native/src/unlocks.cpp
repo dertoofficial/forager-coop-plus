@@ -1,4 +1,5 @@
 #include "unlocks.h"
+#include "party.h"
 
 #include <windows.h>
 
@@ -95,6 +96,7 @@ void Share(yyc::CInstance* localPlayer, const Kind& kind, std::vector<uint16_t>*
 }  // namespace
 
 void Tick(yyc::CInstance* localPlayer) {
+    if (!party::Shared(rules::Tree)) return;
     if (++g_steps % kEverySteps != 0) return;
     for (size_t k = 0; k < std::size(kKinds); ++k) Share(localPlayer, kKinds[k], &g_lastSent[k]);
 }
@@ -105,6 +107,7 @@ bool Handle(const net::Message& message, yyc::CInstance* localPlayer) {
         if (candidate.message == message.type) kind = &candidate;
     }
     if (kind == nullptr) return false;
+    if (!party::Shared(rules::Tree)) return true;
     const size_t n = message.payload.size() / sizeof(uint16_t);
     const int count = EntryCount(localPlayer, *kind);
     size_t added = 0;

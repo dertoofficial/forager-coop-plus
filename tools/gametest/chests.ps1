@@ -1,4 +1,4 @@
-# Playtest 5 #3: a key chest opens once every player has put a key in, and then everyone gets the same reward; a
+# A key chest opens with one key from its opener, and everyone gets the same reward. A
 # keyless chest opened by one player opens for everyone. Mutant twin: -Mutant chests (the game's own: one key opens it
 # for its opener only) must FAIL.
 # Usage: chests.ps1 [-Mutant chests]
@@ -42,25 +42,25 @@ if ($reached) {
   Check '... the guest opened it - it opened at the host too' (WaitFor { -not (Closed $h 151 $x $y) })
 }
 
-# Key chest: a key each; the guest's key alone does not open it, the host's second one opens it for both.
-$y2 = $y + 96  # far enough not to land on the first one
+# Key chest: a guest opens it with one key; the host keeps theirs.
+$guestPosition = (Ask $g 'player') -split ' '
+$x = [double]$guestPosition[1] + 24
+$y2 = [double]$guestPosition[2]  # stay inside the host's chest interaction radius
 Ask $h "call instance_create_depth $x $y2 0 150" | Out-Null
 $reached = WaitFor { [bool](ChestAt $g 150 $x $y2) }
 Check 'a key chest the host spawned reached the guest' $reached
 if ($reached) {
-  $keysBefore = "$(Ask $h "script $itemCount $key")/$(Ask $g "script $itemCount $key")"  # earlier runs may have left some
   Ask $h "script $gainItem $key" | Out-Null
   Ask $g "script $gainItem $key" | Out-Null
   Start-Sleep 1
+  $hostKeys = [int](Ask $h "script $itemCount $key")
+  $guestKeys = [int](Ask $g "script $itemCount $key")
   Ask $g "event $(ChestAt $g 150 $x $y2) 7 11" | Out-Null
-  Start-Sleep 3
-  Check "after the guest's key it is still closed at both (keys 1/2)" ((Closed $h 150 $x $y2) -and (Closed $g 150 $x $y2))
-  Ask $h "event $(ChestAt $h 150 $x $y2) 7 11" | Out-Null
-  Check "after the host's key it opened at both" (WaitFor { -not (Closed $h 150 $x $y2) -and -not (Closed $g 150 $x $y2) })
+  Check "the guest's key opened the chest for both" (WaitFor { -not (Closed $h 150 $x $y2) -and -not (Closed $g 150 $x $y2) })
   $hostReward = [regex]::Match((Get-Content "$GameDir\coop_native_$h.log" -Raw), 'opened for everyone, reward item (-?\d+)').Groups[1].Value
   $guestReward = [regex]::Match((Get-Content "$GameDir\coop_native_$g.log" -Raw), 'opened for everyone - reward item (-?\d+)').Groups[1].Value
   Check "both got the same reward (host $hostReward, guest $guestReward)" ($hostReward -and $hostReward -ne '-1' -and $hostReward -eq $guestReward)
-  $keysAfter = "$(Ask $h "script $itemCount $key")/$(Ask $g "script $itemCount $key")"
-  Check "both keys are used up (keys before $keysBefore, after $keysAfter)" ($keysAfter -eq $keysBefore)
+  Check "the host kept their key" ([int](Ask $h "script $itemCount $key") -eq $hostKeys)
+  Check "the guest used one key" ([int](Ask $g "script $itemCount $key") -eq ($guestKeys - 1))
 }
 Done

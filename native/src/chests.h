@@ -1,5 +1,5 @@
-// Treasure chests in a session. A key chest (objTreasureChest) opens once every player has put a key in it (pressing E
-// with one), and then all of them get the same reward at once; a keyless one opened by anyone opens for everyone, each
+// Treasure chests in a session. One player opens a key chest (objTreasureChest) with one key, and every connected
+// player gets the same artifact; a keyless one opened by anyone opens for everyone, each
 // with their own loot (playtest 5: with each player's own chest, a rejoin brought back the host's world, where the
 // host had opened it). Their spawns are the host's, and so is where a new one comes to rest.
 #pragma once
@@ -25,8 +25,8 @@ void DebugTick(yyc::CInstance* localPlayer);
 // Game thread: handles a chest message; false if `message` is not one.
 bool Handle(const net::Message& message, yyc::CInstance* localPlayer);
 
-// Host, game thread: `peer` left the session - its key no longer counts, and a chest that now has enough opens.
-void OnPeerLeft(yyc::CInstance* localPlayer, net::PeerId peer);
+// Used by the existing RemoveItem hook while running the native opening on behalf of the player who paid.
+bool IsFreeChestKey(int argc, yyc::RValue** args);
 
 void Reset();
 

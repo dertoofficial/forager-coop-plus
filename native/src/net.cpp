@@ -1,4 +1,5 @@
 #include "net.h"
+#include "cooprules.h"
 
 #include <winsock2.h>
 #include <ws2tcpip.h>
@@ -40,6 +41,8 @@ constexpr DWORD kSteamSilentMs = 10000;
 // takes nothing from it; a link that does not greet within kGreetMs (anything that is not our patch: a port scan,
 // a stuck client) is closed, so it cannot hold a guest slot. Never handed up.
 constexpr uint8_t kNetHello = 0xFE;
+constexpr uint8_t kProbe = 0xFD, kReply = 0xFC;
+std::atomic<uint32_t> g_protocol{rules::kProtocol};
 constexpr char kGreeting[] = "FCOOP1";
 constexpr size_t kGreetingSize = sizeof(kGreeting) - 1;
 constexpr DWORD kGreetMs = 10000;
@@ -58,6 +61,10 @@ struct Connection {
     uint64_t steamId = 0;            // a Steam link (then no socket)
     PeerId id = kHostPeer;
     std::atomic<bool> greeted{false};  // host: the guest's greeting came (always true on a guest)
+    bool waitingVersion = false;  // under g_callbackLock
+    bool refused = false;  // terminal even if the same read contains more frames
+    std::atomic<DWORD> probe{0};
+    std::atomic<int> ping{-1};
     std::atomic<bool> dropped{false};  // Stop() let go of it: whatever still arrives is not queued
     std::vector<uint8_t> pending;      // Steam: bytes of a frame still coming (Steam receive thread only)
     DWORD since = GetTickCount();
@@ -252,26 +259,52 @@ FramePtr Greeting() { return Frame(kNetHello, kGreeting, kGreetingSize); }
 
 // Host: the first frame of a guest's link must be its greeting; anything else ends the link.
 void Greet(const ConnectionPtr& connection, const uint8_t* body, size_t size) {
+    const uint32_t protocol = g_protocol.load();
+    if (connection->waitingVersion) {
+        if (!rules::Compatible(body, size, protocol)) {
+            connection->refused = true;
+            Log("net: guest %u did not confirm protocol %u; no world or character sent", connection->id, protocol);
+            Close(*connection, false);  // flush our version so the guest can explain the refusal
+            return;
+        }
+        if (connection->socket != INVALID_SOCKET) SetTimeout(connection->socket, SO_RCVTIMEO, 0);
+        connection->greeted = true;
+        Log("net: guest %u greeted, protocol %u", connection->id, protocol);
+        return;
+    }
     if (body[0] != kNetHello || size != 1 + kGreetingSize || memcmp(body + 1, kGreeting, kGreetingSize) != 0) {
         Log("net: guest %u did not greet (first frame type %u, %zu bytes) - not our patch? dropping it",
             connection->id, body[0], size);
         Close(*connection, true);
         return;
     }
-    if (connection->socket != INVALID_SOCKET) SetTimeout(connection->socket, SO_RCVTIMEO, 0);
-    connection->greeted = true;
-    Log("net: guest %u greeted", connection->id);
+    connection->waitingVersion = true;
+    Enqueue(*connection, Frame(rules::kVersionFrame, &protocol, sizeof(protocol)));
 }
 
 // A frame's body from `connection`: to the receive handler or into the inbox.
 void Deliver(const ConnectionPtr& connection, const uint8_t* body, size_t size) {
     std::lock_guard<std::mutex> callbacks(g_callbackLock);
-    if (connection->dropped) return;
+    if (connection->dropped || connection->refused) return;
     if (!connection->greeted) {
         Greet(connection, body, size);
         return;
     }
     if (body[0] == kNetHello) return;
+    if (body[0] == kProbe || body[0] == kReply) {
+        if (size != 1 + sizeof(DWORD)) return;
+        if (body[0] == kProbe && connection->id == kHostPeer) {
+            Enqueue(*connection, Frame(kReply, body + 1, sizeof(DWORD)));
+        } else if (body[0] == kReply && connection->id != kHostPeer) {
+            DWORD stamp;
+            memcpy(&stamp, body + 1, sizeof(stamp));
+            if (stamp && connection->probe.compare_exchange_strong(stamp, 0)) {
+                const DWORD elapsed = GetTickCount() - stamp;
+                connection->ping = elapsed <= 10000 ? static_cast<int>(elapsed) : -1;
+            }
+        }
+        return;
+    }
     Message message;
     message.type = body[0];
     message.from = connection->id;
@@ -302,6 +335,7 @@ void ReceiveLoop(ConnectionPtr connection) {
         body.resize(size);
         if (!RecvExact(s, body.data(), size)) break;
         Deliver(connection, body.data(), size);
+        if (connection->refused) return;  // let the writer finish sending the version
     }
     Log("net: connection to peer %u closed", connection->id);
     Close(*connection, true);
@@ -622,6 +656,26 @@ void Stop() {
 }
 
 bool IsConnected() { return !Connections().empty(); }
+
+void SetProtocol(uint32_t protocol) { g_protocol = protocol; }
+
+int PingMs(PeerId peer) {
+    for (const auto& link : Connections()) {
+        if (link->id == peer) return link->ping.load();
+    }
+    return -1;
+}
+
+void Probe() {
+    const DWORD now = GetTickCount();
+    for (const auto& link : Connections()) {
+        const DWORD prev = link->probe.load();
+        if (prev && now - prev < 10000) continue;
+        if (prev) link->ping = -1;
+        link->probe = now;
+        Enqueue(*link, Frame(kProbe, &now, sizeof(now)));
+    }
+}
 
 bool JoinEnded() { return g_joinEnded; }
 

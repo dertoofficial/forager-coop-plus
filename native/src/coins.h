@@ -7,6 +7,9 @@
 
 namespace coop::coins {
 
+double Get(yyc::CInstance* player);
+void Set(yyc::CInstance* player, double amount);
+
 // Game thread, every local player step while connected.
 void HostTick(yyc::CInstance* localPlayer);
 void GuestTick(yyc::CInstance* localPlayer);

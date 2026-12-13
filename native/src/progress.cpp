@@ -1,6 +1,10 @@
 #include "progress.h"
+#include "inventory.h"
+#include <intrin.h>
 
 #include <windows.h>
+
+#include "chests.h"
 
 #include <algorithm>
 #include <cmath>
@@ -178,6 +182,8 @@ void __cdecl SocketStepHook(yyc::CInstance* self, yyc::CInstance* other) {
 
 yyc::RValue* __cdecl RemoveItemHook(yyc::CInstance* self, yyc::CInstance* other, yyc::RValue* result, int argc,
                                     yyc::RValue** args) {
+    if (chests::IsFreeChestKey(argc, args)) return result;
+    if (inventory::InterceptDiscard(_ReturnAddress(),argc,args)) return result;
     yyc::RValue* r = g_origRemoveItem(self, other, result, argc, args);
     if (g_doubleRemove > 0) {
         yyc::Free(r);

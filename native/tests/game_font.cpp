@@ -1,0 +1,73 @@
+// Exercise gui.cpp itself. Only engine calls are replaced in this executable.
+#include "../src/gui.h"
+#include <cassert>
+#include <cstring>
+
+namespace {
+int draws=0, fontCalls=0, backgrounds=0, sprites=0;
+double opacity=1;
+}
+namespace yyc {
+bool GetBuiltinVar(CInstance*,uint32_t,RValue*) { return false; }
+void SetBuiltinVar(CInstance*,uint32_t,RValue*) {}
+std::string ToString(const RValue&) { return {}; }
+RValue Real(double n) { RValue v{}; v.real=n; return v; }
+double ToReal(const RValue& v) { return v.real; }
+RValue String(const char* s) {
+    RValue v{};
+    v.kind=kString;
+    v.ptr=_strdup(s);
+    return v;
+}
+void Free(RValue* v) { if (v->kind==kString) std::free(v->ptr); *v={}; }
+RValue* __cdecl Font(CInstance*,CInstance*,RValue* out,int,RValue**) {
+    ++fontCalls;
+    *out=Real(17);
+    return out;
+}
+template<> ScriptFn At<ScriptFn>(uint32_t va) {
+    assert(va==0x007F9E00);
+    return &Font;
+}
+double CallReal(CInstance*,const char* name,std::initializer_list<double> args) {
+    if (!std::strcmp(name,"draw_set_alpha")) opacity=*args.begin();
+    if (!std::strcmp(name,"draw_rectangle")) {
+        ++backgrounds;
+        const auto a=args.begin();
+        assert(a[0]>=0 && a[1]>=0 && a[2]<=220 && a[3]<=20);
+        assert(opacity>0 && opacity<.5);
+    }
+    if (!std::strcmp(name,"draw_sprite_part_ext")) ++sprites;
+    return 0;
+}
+bool CallBuiltin(const char* name,CInstance*,int n,RValue* args,RValue* out) {
+    if (!std::strcmp(name,"draw_set_font")) assert(args[0].real==17);
+    else if (!std::strcmp(name,"string_width")) *out=Real(520);
+    else if (!std::strcmp(name,"string_height")) *out=Real(30);
+    else if (!std::strcmp(name,"draw_text_transformed")) {
+        ++draws;
+        assert(n==6 && args[2].kind==kString && args[0].real==110);
+        const double s=args[3].real;
+        assert(s>0 && s==args[4].real && 520*s<=200.001 && 30*s<=10.001);
+        assert(args[1].real-15*s>=5 && args[1].real+15*s<=15);
+        assert(opacity==.5);
+    } else assert(false);
+    return true;
+}
+}
+#include "../src/gui.cpp"
+namespace coop::assets {
+int AddSprite(yyc::CInstance*,const unsigned char*,size_t,const char*,int,double,double) { return 1; }
+}
+int main() {
+    using namespace coop;
+    for (bool ru : {true,false}) {
+        gui::GameTextBox({10,5,210,15},ru?u8"Всё":"All",1,gui::kWhite,gui::kAlignCenter,ru,.5);
+        gui::GameTextBox({10,5,210,15},ru?u8"Кто-то открыл сундук без вас…":"Someone opened a chest without you...",
+                         .8,gui::kWhite,gui::kAlignCenter,ru,.5,4);
+    }
+    assert(draws==4 && fontCalls==4 && backgrounds==2 && opacity==1 && sprites==0);
+    gui::TextBox({10,5,210,25},u8"Играть",1,gui::kWhite,gui::kAlignCenter,true);
+    assert(sprites>0 && fontCalls==4);
+    std::puts("PASS native game font, fitting, notice alpha, separate lobby font");
+}

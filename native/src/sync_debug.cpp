@@ -190,8 +190,8 @@ void WriteCensus(yyc::CInstance* self, const CensusMsg& census) {
     char* slash = strrchr(path, '\\');
     if (slash == nullptr) return;
     snprintf(slash + 1, MAX_PATH - (slash + 1 - path), "coop_census_%lu_%d.txt", GetCurrentProcessId(), number);
-    FILE* file = fopen(path, "w");
-    if (file == nullptr) return;
+    FILE* file = nullptr;
+    if (fopen_s(&file, path, "w") != 0 || !file) return;
     size_t written = 0;
     for (const int parent : {80, 81}) {  // parObject, parHerb
         const int count = static_cast<int>(CallReal(self, "instance_number", {double(parent)}));

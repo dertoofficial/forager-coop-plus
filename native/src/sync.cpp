@@ -1,4 +1,5 @@
 #include "sync.h"
+#include "party.h"
 #include "sync_internal.h"
 
 #include <windows.h>
@@ -251,6 +252,7 @@ std::vector<int> g_pendingSpawns;
 // copy of the structure, and its crafted drops are collected here at its next step (DropItem sets `item`
 // after the drop is created).
 int g_crafting = 0;               // inside HandleCrafting
+std::unordered_set<int> g_hostCrafts; // shared resource drops never include the host's completed recipes
 std::vector<int> g_craftedDrops;  // guest
 std::unordered_set<int> g_localDrops;  // guest: crafted here, the host never knew them - their end is no news
 
@@ -258,6 +260,7 @@ void DestroySilently(yyc::CInstance* self, int id);
 
 void FlushSpawns(yyc::CInstance* self) {
     for (const int id : g_pendingSpawns) {
+        const bool crafted = g_hostCrafts.erase(id) != 0;
         // Whatever it turns out to be, its entry goes now: one kept for anything but a delivered drop (a guest's
         // build, a drop gone within the step) stayed for the whole session.
         const auto guestDrop = g_guestDrops.find(id);
@@ -275,6 +278,14 @@ void FlushSpawns(yyc::CInstance* self) {
             item = static_cast<int32_t>(yyc::ToReal(value));
             yyc::Free(&value);
             owner = byGuest ? kOwnerGuest : kOwnerHost;
+        }
+        if (!crafted && owner != kOwnerAnyone && party::Shared(rules::Loot)) {
+            const double stack = ReadVar(id,kSlotStack);
+            if (stack >= 1 && stack <= rules::kMaxAmount && std::floor(stack) == stack &&
+                party::PublicDrop(item, static_cast<int>(stack), static_cast<float>(info.x), static_cast<float>(info.y))) {
+                DestroySilently(self,id);
+                continue;
+            }
         }
         if (owner == kOwnerHost) {
             CollectNow(instance, self);  // the host's loot goes straight into its inventory
@@ -478,6 +489,7 @@ void __cdecl CreateHook(yyc::RValue* result, yyc::CInstance* self, yyc::CInstanc
     }
     if (IsHost()) {
         g_pendingSpawns.push_back(id);
+        if (g_crafting > 0) g_hostCrafts.insert(id);
         if (puppet::IsActing()) g_guestDrops[id] = puppet::ActingPlayer();
     } else if (IsGuest() && g_suppressing > 0) {
         g_suppressed.push_back(id);
@@ -523,6 +535,7 @@ void __cdecl DestroyHook(yyc::CInstance* self, yyc::CInstance* other, int id, in
         const auto pending = std::find(g_pendingSpawns.begin(), g_pendingSpawns.end(), info.id);
         if (pending != g_pendingSpawns.end()) {
             g_pendingSpawns.erase(pending);
+            g_hostCrafts.erase(info.id);
             g_guestDrops.erase(info.id);
         } else {
             Send(kDestroy, info, info.id);
@@ -1046,6 +1059,7 @@ void Reset() {
     g_suppressed.clear();
     g_replayLost.clear();
     g_guestDrops.clear();
+    g_hostCrafts.clear();
     g_hostOwnedDrops.clear();
     g_pendingSpawns.clear();
     g_pendingDestroys.clear();

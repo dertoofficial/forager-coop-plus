@@ -17,6 +17,7 @@
 #include "files.h"
 #include "log.h"
 #include "puppet.h"
+#include "party.h"
 #include "world.h"
 
 namespace coop::character {
@@ -28,7 +29,7 @@ namespace {
 enum MessageType : uint8_t {
     kGuestHello = 30,     // guest -> host: name
     kCharacter = 31,      // host -> guest: u8 hasData, stored Data.cin
-    kCharacterSave = 32,  // guest -> host: the guest's Data.cin
+    kCharacterSave = 32,  // guest -> host: Data.cin followed by a uint32 receipt (wire only)
     kGearState = 33,      // guest -> host: the guest's owned gear, a float per category (gearCurrent)
     kBuffState = 37,      // guest -> host: the guest's buff[type, k] (ReadBuffs)
 };
@@ -123,7 +124,10 @@ std::string FreeName(const std::string& name, net::PeerId peer) {
         return false;
     };
     std::string candidate = name;
-    for (int n = 2; taken(candidate); ++n) candidate = name + "_" + std::to_string(n);
+    for (int n = 2; taken(candidate); ++n) {
+        const auto suffix = "_" + std::to_string(n);
+        candidate = name.substr(0,kMaxName-suffix.size()) + suffix;
+    }
     return candidate;
 }
 
@@ -309,7 +313,7 @@ bool GuestHandleReceive(const net::Message& message) {
         return true;
     }
     const fs::path area = SaveArea();
-    if (payload.size() < 2 || payload[0] != 1 || !files::IsCompleteCinder(payload.data() + 1, payload.size() - 1) ||
+    if (payload.size() < 2 || payload[0] != 1 || !files::HasCharacter(payload.data() + 1, payload.size() - 1) ||
         area.empty() || !WriteFile(area / kLocalCharacterFile, payload.data() + 1, payload.size() - 1)) {
         g_guestAnswer = GuestAnswer::kFailed;
         Log("character: could not cache the character from the host");
@@ -328,10 +332,20 @@ bool GuestReady() {
 bool GuestFailed() { return g_guestAnswer == GuestAnswer::kFailed; }
 
 void GuestUploadNow() {
-    const std::vector<uint8_t> data = ReadFile(fs::path(world::GuestSlotPath()) / L"Data.cin");
-    if (data.empty()) {
-        Log("character: save produced no Data.cin");
-    } else if (!net::Send(kCharacterSave, data.data(), data.size())) {
+    uint32_t receipt;
+    if (!party::UploadReceipt(&receipt)) {
+        Log("character: waiting for a fresh completed save before uploading");
+        return;
+    }
+    auto data = ReadFile(fs::path(world::GuestSlotPath()) / L"Data.cin");
+    if (!files::HasCharacter(data.data(), data.size())) {
+        Log("character: save produced no complete Data.cin");
+        return;
+    }
+    const size_t n = data.size();
+    data.resize(n + sizeof(receipt));
+    memcpy(data.data()+n, &receipt, sizeof(receipt));
+    if (!net::Send(kCharacterSave, data.data(), data.size())) {
         Log("character: upload of %zu bytes failed", data.size());
     }
 }
@@ -348,6 +362,14 @@ int GearCount(yyc::CInstance* player, int playerId) {
     }
     yyc::Free(&gear);
     return (std::min)(count, static_cast<int>(kMaxGearCategories));
+}
+
+int OwnsGear(yyc::CInstance* player, int item) {
+    const int id = static_cast<int>(yyc::GetBuiltinReal(player, yyc::va::YYVar_id));
+    const int count = GearCount(player,id);
+    if (count <= 0) return -1;
+    for (int index = 0; index < count; ++index) if (OwnedGear(id,index) == item) return 1;
+    return 0;
 }
 
 // Playtest 8 #15: amulets did nothing for the guest. Its drops are made by the host, which asks the gear of
@@ -476,6 +498,7 @@ bool HostHandle(const net::Message& message, yyc::CInstance* localPlayer, bool* 
         return true;
     }
     if (message.type == kGuestHello) {
+        if (g_guestNames.count(message.from)) return true;
         const std::string asked = SafeName(std::string(message.payload.begin(), message.payload.end()));
         const std::string name = FreeName(asked, message.from);
         if (name != asked) {
@@ -483,7 +506,18 @@ bool HostHandle(const net::Message& message, yyc::CInstance* localPlayer, bool* 
                 name.c_str());
         }
         g_guestNames[message.from] = name;
-        const std::vector<uint8_t> stored = ReadFile(GuestFile(name));
+        const auto path = GuestFile(name);
+        std::error_code ec;
+        const bool present = fs::exists(path,ec);
+        const auto stored = ReadFile(path);
+        if (path.empty() || ec || (present && !files::HasCharacter(stored.data(),stored.size())) ||
+            !party::OnGuest(message.from,stored)) {
+            Log("character: cannot safely load '%s'; refusing the join",name.c_str());
+            const uint8_t failed = 2;
+            net::SendTo(message.from,kCharacter,&failed,sizeof(failed));
+            g_guestNames.erase(message.from);
+            return true;
+        }
         std::vector<uint8_t> payload{static_cast<uint8_t>(stored.empty() ? 0 : 1)};
         payload.insert(payload.end(), stored.begin(), stored.end());
         net::SendTo(message.from, kCharacter, payload.data(), payload.size());
@@ -500,14 +534,23 @@ bool HostTakeSave(const net::Message& message) {
     const auto guest = g_guestNames.find(message.from);
     if (guest == g_guestNames.end()) return true;
     const std::string& name = guest->second;
-    const std::vector<uint8_t>& data = message.payload;
+    uint32_t receipt = 0;
+    if (message.payload.size() <= sizeof(receipt)) return true;
+    const std::vector<uint8_t> data(message.payload.begin(), message.payload.end()-sizeof(receipt));
+    memcpy(&receipt, message.payload.data()+data.size(), sizeof(receipt));
     // An empty or foreign file would replace the stored character and make this guest a new one next time.
-    if (!files::IsCompleteCinder(data.data(), data.size())) {
+    if (!files::HasCharacter(data.data(), data.size())) {
         Log("character: guest '%s' sent a broken save (%zu bytes) - the stored one is kept", name.c_str(),
             data.size());
         return true;
     }
-    if (!WriteFile(GuestFile(name), data.data(), data.size())) {
+    if (!party::BeforeGuestWrite(message.from, data, receipt)) {
+        Log("character: could not prepare item receipt for '%s'; previous save retained", name.c_str());
+        return true;
+    }
+    const bool written = WriteFile(GuestFile(name), data.data(), data.size());
+    party::AfterGuestWrite(message.from, written);
+    if (!written) {
         Log("character: cannot save guest '%s'", name.c_str());
         return true;
     }
@@ -518,6 +561,7 @@ bool HostTakeSave(const net::Message& message) {
 void Reset() {
     g_guestAnswer = GuestAnswer::kWaiting;
     g_swapDone = false;
+    g_steps = 0;
     g_settle = 0;
     g_guestNames.clear();
 }

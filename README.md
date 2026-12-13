@@ -21,7 +21,8 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/status-alpha-orange">
-  <img src="https://img.shields.io/badge/version-dev.13-blue">
+  <img src="https://img.shields.io/badge/release-dev.13-blue" alt="Release dev.13">
+  <img src="https://img.shields.io/badge/main-dev.14--alpha.4-orange" alt="Development dev.14-alpha.4">
   <img src="https://img.shields.io/badge/platform-Windows-0078D6">
   <img src="https://img.shields.io/badge/language-C%2B%2B-00599C">
   <img src="https://img.shields.io/badge/license-MIT-green">
@@ -86,15 +87,18 @@ Back up your saves before testing.
 
 ### Building from source
 
+The `main` branch builds **dev.14-alpha.4** (protocol 25). Use the same build for everyone and a copy of your world. Downgrading an updated save to dev.13 has not been verified. See the [test matrix](docs/coop/DEV14-TESTS.md).
+
 Requires Git and Visual Studio Build Tools with the C++ x86 toolset.
 
 ```powershell
 git clone --recursive https://github.com/dertoofficial/forager-coop-plus.git
 cd forager-coop-plus
-powershell -File native\build.ps1 -Version "0.1.0-plus-dev.13"
+powershell -File native\build.ps1 -Version dev.14-alpha.4
+powershell -File tools\gametest\dev14.ps1
 ```
 
-Output: `native/build/version.dll`
+The DLL is written to `native/build/version.dll`. The second command runs offline tests without launching Forager.
 
 ### Roadmap
 
@@ -154,7 +158,9 @@ Output: `native/build/version.dll`
 
 ### Статус разработки
 
-Проект находится на стадии альфа-тестирования. Возможны ошибки, вылеты и проблемы синхронизации.
+Ветка `main` содержит **dev.14-alpha.4** с протоколом 25. В ней есть выброс и передача предметов, настройки общего прогресса, пинг по Tab и выдача пропущенных наград из сундуков. В игре используется штатный шрифт Forager. Нажатие «Всё» выбирает стопку, «Выбросить» кладёт её в мир. Для удаления нажмите «Удалить» повторно до конца отсчёта.
+
+Поставьте одинаковую сборку всем игрокам и используйте копию мира. Возврат обновлённого сохранения на dev.13 пока не проверен. [Сборка и автономные тесты](#building-from-source) · [Результаты и сценарии](docs/coop/DEV14-TESTS.md) · [План разработки](docs/coop/GDD.md)
 
 ---
 

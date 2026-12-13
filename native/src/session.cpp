@@ -29,8 +29,12 @@
 #include "chests.h"
 #include "clock.h"
 #include "coins.h"
+#include "cooprules.h"
 #include "debugport.h"
 #include "interiors.h"
+#include "itempreview.h"
+#include "inventory.h"
+#include "party.h"
 #include "look.h"
 #include "traps.h"
 #include "bombs.h"
@@ -67,9 +71,7 @@ namespace coop {
 
 namespace {
 
-constexpr uint32_t kProtocolVersion = 22;  // 22: bonk and friendly fire (114), dancing in the state; 21: the Void together (places, seed, level state: 112, 113); 20: world puzzles, ice bolts, signs (105, 108-111), gem sockets no longer shared; 19: the player's aim (mouse) in its state; 18: floor/road tiles, structure variants, everyone's familiars; 17: puzzle pieces by the host's
-                                           // id and spot; 16: item unlocks; 15: a guest greets first (net.cpp); 14: the
-                                           // tool swing
+constexpr uint32_t kProtocolVersion = rules::kProtocol;
 constexpr uint32_t kYYVarImageBlend = 0x01AD8768;  // decompiled/code/yyvar_map.tsv
 constexpr unsigned kSendEverySteps = 3;       // 60 fps game step -> 20 updates/s
 constexpr unsigned kAnnounceEverySteps = 30;  // refresh the LAN announcement twice a second
@@ -92,7 +94,7 @@ constexpr int kMaxObjects = 512;
 constexpr int kMaxGuests = 3;  // 4 players (docs/coop/MULTIPLAYER.md)
 
 enum MessageType : uint8_t {
-    kHello = 1,
+    kHello = rules::kVersionFrame,
     kPlayerState = 2,
     kBye = 7,        // host -> guest: the host left its world; the guest sends its last save, the session is over
     kPeerState = 8,  // host -> guests: another guest's PlayerStateMsg (PeerStateMsg)
@@ -104,6 +106,7 @@ struct HelloMsg {
     uint32_t version;
 };
 struct PlayerStateMsg {
+    int32_t place;  // world, dungeon or Void level. -1 while away from the shared room
     float x, y;
     float imageIndex, xscale, yscale, depth;
     int32_t sprite;
@@ -175,6 +178,7 @@ bool ParseArgs(Role* role, std::string* address, uint16_t* port) {
 
 PlayerStateMsg CaptureState(yyc::CInstance* player) {
     PlayerStateMsg s{};
+    s.place = interiors::IsInside() ? -1 : voidzone::Place(player);
     s.x = static_cast<float>(yyc::GetBuiltinReal(player, yyc::va::YYVar_x));
     s.y = static_cast<float>(yyc::GetBuiltinReal(player, yyc::va::YYVar_y));
     s.imageIndex = static_cast<float>(yyc::GetBuiltinReal(player, yyc::va::YYVar_image_index));
@@ -281,16 +285,6 @@ void WarnIfPortClosed() {
                 L"Friends cannot join over LAN, Hamachi or Radmin until it is free. Steam invites still work.");
 }
 
-void WarnVersion(uint32_t theirs) {
-    Log("session: the other player has protocol %u, ours is %u - playing on, with a warning", theirs, OurProtocol());
-    wchar_t text[256];
-    swprintf(text, 256,
-             L"The other player has a different version of the coop patch (theirs %u, yours %u).\n\n"
-             L"You can play, but things may go out of sync. Best to use the same version.",
-             theirs, OurProtocol());
-    ShowWarning(text);
-}
-
 // The protocol version this side speaks. Testing aid: COOP_DEBUG_PROTOCOL=<n> pretends to be another build.
 uint32_t OurProtocol() {
     static const uint32_t version = [] {
@@ -339,12 +333,13 @@ constexpr uint8_t kHostOnlyTypes[] = {
     80,                  // coins: the total
     95,                  // stations: denied
     96,                  // traps: what a trap holds (a guest asks with 101)
-    97, 99, 100,         // chests: moved, keys so far, reward
+    97, 100,             // chests: moved, reward
     102,                 // banks: what a bank holds (a guest asks with 103)
     105,                 // puzzles: /puzzlereset (the host's only: commands.h)
     106, 107,            // familiars: a guest's own, kept by the host; a player's own
     108,                 // commands: /chestremove (the host's only)
     112, 113,            // the Void: a level's seed, its timer and end
+    120, 121, 122, 123, 124, 125,  // party: settings, artifacts, receipts, drops, roster latency
 };
 
 bool FromGuestButHostOnly(const net::Message& message) {
@@ -405,6 +400,8 @@ void HandleMessages(yyc::CInstance* localPlayer) {
             continue;
         }
         if (IsStaleClaim(message) || FromGuestButHostOnly(message)) continue;
+        if (party::Handle(message,localPlayer)) continue;
+        if (message.type == 70 && !party::Shared(rules::Tree)) continue;
         if (g_role == Role::kHost && message.from != net::kHostPeer) Relay(message);
         if (sync::Handle(message, localPlayer) || mobs::Handle(message, localPlayer) ||
             storage::Handle(message, localPlayer) || land::Handle(message, localPlayer) ||
@@ -433,12 +430,7 @@ void HandleMessages(yyc::CInstance* localPlayer) {
             GuestOnBye(localPlayer);
             return;  // the room is going away; the rest does not matter any more
         }
-        if (message.type == kHello && message.payload.size() == sizeof(HelloMsg)) {
-            HelloMsg hello{};
-            memcpy(&hello, message.payload.data(), sizeof(hello));
-            Log("session: player %u has protocol %u (ours %u)", message.from, hello.version, OurProtocol());
-            if (hello.version != OurProtocol()) WarnVersion(hello.version);
-        } else if (message.type == kPlayerState && message.payload.size() == sizeof(PlayerStateMsg)) {
+        if (message.type == kPlayerState && message.payload.size() == sizeof(PlayerStateMsg)) {
             PlayerStateMsg state{};
             memcpy(&state, message.payload.data(), sizeof(state));
             OnPlayerState(message.from, state);
@@ -449,6 +441,7 @@ void HandleMessages(yyc::CInstance* localPlayer) {
             g_remotes[peer.player] = peer.state;
         } else if (message.type == kPeerGone && message.payload.size() == 1 && g_role == Role::kGuest) {
             g_remotes.erase(message.payload[0]);
+            party::Left(message.payload[0]);
             puppet::Destroy(localPlayer, message.payload[0]);
             familiars::OnPeerLeft(localPlayer, message.payload[0], false);
         }
@@ -473,8 +466,6 @@ void TrackPeers(yyc::CInstance* localPlayer, const std::vector<net::PeerId>& pee
     for (const net::PeerId peer : peers) {
         if (known(g_peers, peer)) continue;
         Log("session: player %u joined", peer);
-        const HelloMsg hello{OurProtocol()};
-        net::SendTo(peer, kHello, &hello, sizeof(hello));
         if (g_role == Role::kHost) {
             stations::OnPeerJoined(peer);
             storage::OnPeerJoined(peer);
@@ -483,6 +474,7 @@ void TrackPeers(yyc::CInstance* localPlayer, const std::vector<net::PeerId>& pee
     for (const net::PeerId peer : g_peers) {
         if (known(peers, peer)) continue;
         Log("session: player %u left", peer);
+        party::Left(peer);
         g_remotes.erase(peer);
         puppet::Destroy(localPlayer, peer);
         familiars::OnPeerLeft(localPlayer, peer, g_role == Role::kHost);
@@ -491,7 +483,6 @@ void TrackPeers(yyc::CInstance* localPlayer, const std::vector<net::PeerId>& pee
         storage::OnPeerLeft(localPlayer, peer);
         stations::OnPeerLeft(peer);
         puzzles::OnPeerLeft();
-        chests::OnPeerLeft(localPlayer, peer);
     }
     g_peers = peers;
 }
@@ -612,6 +603,56 @@ yyc::RValue* __cdecl IsMenuOpenHook(yyc::CInstance* self, yyc::CInstance* other,
     return result;
 }
 
+bool CaptureItemPreviewInput(yyc::CInstance* localPlayer) {
+    if (g_role == Role::kNone || g_leaving || !g_wasInWorld || skilltab::IsOpen() || interiors::IsInside() ||
+        (g_role == Role::kGuest && !net::IsConnected()) || voidzone::Place(localPlayer) != yyc::kRoomGame) {
+        party::Close();
+        if (itempreview::IsOpen()) itempreview::Close();
+        return false;
+    }
+    using yyc::GetBuiltinReal;
+    using namespace yyc::va;
+    const double x = GetBuiltinReal(localPlayer, YYVar_x), y = GetBuiltinReal(localPlayer, YYVar_y);
+    const auto nearby = [&](yyc::CInstance* player) {
+        return player != nullptr && std::hypot(GetBuiltinReal(player, YYVar_x) - x,
+                                              GetBuiltinReal(player, YYVar_y) - y) <= 42;
+    };
+    const bool captured = inventory::BlocksPointer(localPlayer);
+    if (itempreview::IsOpen()) {
+        if (itempreview::Recipient() < 0 || nearby(puppet::Instance(static_cast<net::PeerId>(itempreview::Recipient())))) {
+            return itempreview::Step(localPlayer);
+        }
+        itempreview::Close();
+        return captured;
+    }
+
+    if (captured && !party::IsOpen()) return true;
+    gui::Begin(localPlayer);
+    if (!gui::MousePressed() && !party::IsOpen()) return false;
+    yyc::RValue menu{};
+    g_origIsMenuOpen(localPlayer, localPlayer, &menu, 0, nullptr);
+    const bool menuOpen = yyc::ToReal(menu) != 0;
+    yyc::Free(&menu);
+    if (party::Input(localPlayer,menuOpen)) return true;
+    if (menuOpen || !gui::MousePressed()) return false;
+
+    const double mx = GetBuiltinReal(localPlayer, YYVar_mouse_x), my = GetBuiltinReal(localPlayer, YYVar_mouse_y);
+    int recipient = -1;
+    double closest = 43;
+    for (const auto& remote : g_remotes) {
+        yyc::CInstance* player = puppet::Instance(remote.first);
+        if (!nearby(player)) continue;
+        if (mx < GetBuiltinReal(player, YYVar_bbox_left) || mx > GetBuiltinReal(player, YYVar_bbox_right) ||
+            my < GetBuiltinReal(player, YYVar_bbox_top) || my > GetBuiltinReal(player, YYVar_bbox_bottom)) continue;
+        const double distance = std::hypot(GetBuiltinReal(player, YYVar_x) - mx, GetBuiltinReal(player, YYVar_y) - my);
+        if (distance < closest) {
+            recipient = remote.first;
+            closest = distance;
+        }
+    }
+    return recipient >= 0 && itempreview::Open(localPlayer, recipient);
+}
+
 // Host with a Steam lobby: F2 opens Steam's "invite friends" dialog; said once per world.
 void SteamInvites(yyc::CInstance* localPlayer) {
     if (!steam::HasLobby()) return;
@@ -632,8 +673,11 @@ void DebugVisitRoom(yyc::CInstance* localPlayer, bool inWorld) {
     static const std::vector<int> rooms = [] {
         char value[64] = {};
         std::vector<int> list;
-        if (GetEnvironmentVariableA("COOP_DEBUG_ROOM", value, sizeof(value)) == 0) return list;
-        for (char* part = strtok(value, ","); part != nullptr; part = strtok(nullptr, ",")) list.push_back(atoi(part));
+        const auto length = GetEnvironmentVariableA("COOP_DEBUG_ROOM", value, sizeof(value));
+        if (!length || length >= sizeof(value)) return list;
+        char* state = nullptr;
+        for (char* part = strtok_s(value, ",", &state); part; part = strtok_s(nullptr, ",", &state))
+            list.push_back(atoi(part));
         return list;
     }();
     static const unsigned at = [] {
@@ -686,6 +730,7 @@ void Tick(yyc::CInstance* localPlayer) {
     stations::DebugTick(localPlayer);
     const std::vector<net::PeerId> peers = net::Peers();
     const bool connected = !peers.empty();
+    party::Tick(localPlayer, static_cast<int>(yyc::GetBuiltinReal(localPlayer,yyc::va::YYVar_room)) == kRoomWorld);
     if (g_role == Role::kHost && g_steps % kAnnounceEverySteps == 0) Announce(peers.size());
     TrackPeers(localPlayer, peers);
     if (g_role == Role::kHost) {
@@ -730,7 +775,17 @@ void Tick(yyc::CInstance* localPlayer) {
     const int room = static_cast<int>(yyc::GetBuiltinReal(localPlayer, yyc::va::YYVar_room));
     const int place = voidzone::Place(localPlayer);
     const bool inWorld = room == kRoomGame;
+    // The in-world interiors are built off-map. Keep processing the host's world there,
+    // but don't display its interior coordinates on a peer's outdoor map.
     const bool inShared = place == dungeons::SharedRoom(localPlayer);
+    if (!inShared && g_wasInWorld) {
+        // Previously peers kept the last position and could interact with a player who had left.
+        PlayerStateMsg away{};
+        away.place = -1;
+        memcpy(away.name,g_myName.data(),(std::min)(g_myName.size(),sizeof(away.name)));
+        net::Send(kPlayerState,&away,sizeof(away));
+        g_swing = {};
+    }
     if (inShared != g_wasInWorld) Log("session: %s the shared room (%d)", inShared ? "in" : "left", place);
     if (inShared && place != g_lastSharedRoom) {
         if (g_lastSharedRoom != -1) {
@@ -788,6 +843,11 @@ void Tick(yyc::CInstance* localPlayer) {
         g_swing.toolSwing = 0;  // the next step's swing replaces it
     }
     for (const auto& [player, remote] : g_remotes) {
+        party::Name(player, std::string(remote.name,strnlen_s(remote.name,sizeof(remote.name))));
+        if (remote.place != place) {
+            if (puppet::Instance(player)) puppet::Destroy(localPlayer,player);
+            continue;
+        }
         puppet::State target{remote.x,      remote.y,     remote.imageIndex, remote.xscale, remote.yscale,
                              remote.depth,  remote.sprite, remote.tool,       remote.hp,     remote.hpMax};
         memcpy(target.name, remote.name, sizeof(target.name));
@@ -811,6 +871,7 @@ void Host() {
     g_myName = character::OwnName();
     net::SetReceiveHandler(nullptr);
     net::SetConnectHandler(nullptr);
+    net::SetProtocol(OurProtocol());
     net::StartHost(kGamePort, MaxGuests());
     lan::StartAnnouncing(kGamePort);
     if (steam::Ready()) {
@@ -835,14 +896,18 @@ void PrepareGuest() {
             Log("session: player %u has protocol %u (ours %u)", m.from, hello.version, ours);
             g_joinActivity = GetTickCount64();
             g_hostProtocol = hello.version == ours ? HostProtocol::kCompatible : HostProtocol::kMismatch;
+            if (hello.version == ours) character::GuestOnConnect(m.from);
             return true;
         }
-        if (g_hostProtocol == HostProtocol::kMismatch) return true;
+        if (g_hostProtocol != HostProtocol::kCompatible) return true;
         if (!world::HandleMessage(m) && !character::GuestHandleReceive(m)) return false;
         g_joinActivity = GetTickCount64();
         return true;
     });
-    net::SetConnectHandler(&character::GuestOnConnect);
+    net::SetConnectHandler([](net::PeerId peer) {
+        const HelloMsg hello{OurProtocol()};
+        net::SendTo(peer, kHello, &hello, sizeof(hello));
+    });
 }
 
 void Join(const std::string& address, uint16_t port) {
@@ -897,6 +962,9 @@ void Leave() {
     net::SetConnectHandler(nullptr);
     steam::LeaveLobby();
     skilltab::Reset();
+    itempreview::Close();
+    party::Reset();
+    inventory::Reset();
     puppet::HoldLocalPlayer(false);
     g_inviteHinted = false;
     g_role = Role::kNone;
@@ -959,7 +1027,9 @@ uint64_t GuestJoinActivity() { return g_joinActivity.load(); }
 
 bool SessionInstall() {
     debugport::Start();
-    if (!puppet::InstallHooks(&Tick, &RespawnIfDead)) return false;
+    if (!inventory::InstallHooks() || !puppet::InstallHooks(&Tick, &RespawnIfDead, &CaptureItemPreviewInput)) {
+        return false;
+    }
     if (MH_CreateHook(yyc::At<void*>(kScriptIsMenuOpen), reinterpret_cast<void*>(&IsMenuOpenHook),
                       reinterpret_cast<void**>(&g_origIsMenuOpen)) != MH_OK) {
         Log("session: hook IsMenuOpen failed");

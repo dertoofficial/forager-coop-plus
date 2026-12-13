@@ -7,6 +7,7 @@
 
 #include "log.h"
 #include "puppet.h"
+#include "party.h"
 
 namespace coop::sync {
 
@@ -49,6 +50,14 @@ yyc::RValue* __cdecl GainXpHook(yyc::CInstance* self, yyc::CInstance* other, yyc
     // The guest's own run of world code (SpawnLand for an island someone bought, dirt growing) earns nothing: it
     // gave ~45 XP per island bought (playtest 4, bug 8).
     if (IsGuest() && g_suppressing > 0) return result;
+    if (!party::Shared(rules::Level)) {
+        if (IsHost() && puppet::IsActing() && argc >= 1) {
+            const XpMsg xp{static_cast<float>(yyc::ToReal(*args[0]))};
+            net::SendTo(puppet::ActingPlayer(), kXp, &xp, sizeof(xp));
+            return result;
+        }
+        return g_origGainXp(self, other, result, argc, args);
+    }
     if (argc >= 1 && IsGuest() && Connected() && g_applyingRemote == 0) {
         const XpMsg msg{static_cast<float>(yyc::ToReal(*args[0]))};
         net::Send(kXp, &msg, sizeof(msg));
@@ -137,7 +146,7 @@ bool InstallProgressHooks() {
 }
 
 void SendProgress(yyc::CInstance* localPlayer, unsigned steps) {
-    if (steps % kProgressEverySteps != 0) return;
+    if (!party::Shared(rules::Level) || steps % kProgressEverySteps != 0) return;
     const int id = static_cast<int>(yyc::GetBuiltinReal(localPlayer, yyc::va::YYVar_id));
     float values[4] = {};
     for (int i = 0; i < 4; ++i) values[i] = ReadVar(id, kProgressSlots[i]);
@@ -148,7 +157,7 @@ void SendProgress(yyc::CInstance* localPlayer, unsigned steps) {
 bool HandleProgress(const net::Message& message, yyc::CInstance* localPlayer) {
     const size_t size = message.payload.size();
     if (message.type == kProgress) {
-        if (size == sizeof(ProgressMsg) && IsGuest()) {
+        if (size == sizeof(ProgressMsg) && IsGuest() && party::Shared(rules::Level)) {
             ProgressMsg msg{};
             memcpy(&msg, message.payload.data(), sizeof(msg));
             ApplyProgress(localPlayer, msg);
@@ -156,7 +165,12 @@ bool HandleProgress(const net::Message& message, yyc::CInstance* localPlayer) {
         return true;
     }
     if (message.type != kXp) return false;
-    if (size == sizeof(XpMsg) && IsHost()) {
+    if (size == sizeof(XpMsg) && IsGuest() && !party::Shared(rules::Level)) {
+        XpMsg msg{};
+        memcpy(&msg, message.payload.data(),sizeof(msg));
+        if (msg.amount >= 0 && msg.amount <= 1e6f) GiveXp(localPlayer,msg.amount);
+    }
+    if (size == sizeof(XpMsg) && IsHost() && party::Shared(rules::Level)) {
         XpMsg msg{};
         memcpy(&msg, message.payload.data(), sizeof(msg));
         ApplyXp(localPlayer, msg);

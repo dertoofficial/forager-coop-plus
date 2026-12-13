@@ -42,6 +42,8 @@ bool GuestFailed();
 // Guest: uploads the character the game saved last (e.g. by "save and exit") right away.
 void GuestUploadNow();
 void GuestTick(yyc::CInstance* localPlayer);
+// -1 if the gear array is not ready yet, otherwise 0 or 1.
+int OwnsGear(yyc::CInstance* player, int item);
 
 // Host, game thread: handles guest introductions and character uploads; false for other messages.
 // Sets *guestIntroduced after answering an introduction: that is the moment to send the world.

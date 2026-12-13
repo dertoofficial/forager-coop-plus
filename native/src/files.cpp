@@ -28,6 +28,20 @@ bool IsCompleteCinder(const uint8_t* data, size_t size) {
     return true;
 }
 
+bool HasCharacter(const uint8_t* data, size_t size) {
+    if (!IsCompleteCinder(data,size)) return false;
+    const size_t count = data[6] | (static_cast<size_t>(data[7]) << 8);
+    bool found = false;
+    for (size_t i=0; i<count; ++i) {
+        const uint8_t* entry = data + 10 + 12*i;
+        // The high bit of the last tag byte marks compression.
+        if (memcmp(entry,"CHA",3) != 0 || (entry[3] & 0x7F) != 'R') continue;
+        if (found || !(entry[4] | entry[5] | entry[6] | entry[7])) return false;
+        found = true;
+    }
+    return found;
+}
+
 bool WriteAtomic(const fs::path& path, const uint8_t* data, size_t size) {
     std::error_code error;
     fs::create_directories(path.parent_path(), error);

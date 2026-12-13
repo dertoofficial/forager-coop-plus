@@ -16,6 +16,11 @@ namespace coop::net {
 // reused while the host keeps running, so a late message from a guest that left is not taken for a newcomer's).
 using PeerId = uint8_t;
 constexpr PeerId kHostPeer = 0;
+// Set before accepting a link. The host sends its version immediately after FCOOP1 and
+// only publishes a connection after receiving the guest's matching version in return.
+void SetProtocol(uint32_t protocol);
+int PingMs(PeerId peer);  // host, -1 before first reply
+void Probe();             // host, game thread, once a second
 
 struct Message {
     uint8_t type = 0;

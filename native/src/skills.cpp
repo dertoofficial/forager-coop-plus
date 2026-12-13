@@ -1,4 +1,5 @@
 #include "skills.h"
+#include "cooprules.h"
 
 #include <windows.h>
 
@@ -17,6 +18,7 @@
 #include "interiors.h"
 #include "log.h"
 #include "mutant.h"
+#include "party.h"
 #include "skilltab.h"
 
 namespace coop::skills {
@@ -26,6 +28,7 @@ namespace {
 // Payload: u8 kind, then
 //   kNothingStored: nothing;
 //   kStored, kUpload: State - u32 earned, u32 learned, u16 count, i8 skills[count];
+//   optional personal progress (four doubles), stored separately to preserve the old .skills format.
 //   kTree: u16 count, i8 skills[count], u16 effects, then each: u8 script (kItemEdit/kStructureEdit), u8 argc,
 //          f64 args[argc].
 constexpr uint8_t kSkills = 71;
@@ -67,11 +70,25 @@ constexpr int kSlotPetType = 0x6E8;        // global.petType: which pet (1-5), 0
 constexpr double kPetTypes = 5;
 constexpr int kSlotOwner = yyc::slot::owner;
 
+struct PersonalXp {
+    double level=0, xp=0, cap=0, pending=0;
+    bool Valid() const {
+        return level>=1 && level<=1000000 && std::floor(level)==level &&
+               xp>=0 && xp<=1e12 && cap>0 && cap<=1e12 && pending>=0 && pending<=1e12;
+    }
+    bool operator==(const PersonalXp& o) const {
+        return level==o.level && xp==o.xp && cap==o.cap && pending==o.pending;
+    }
+};
+constexpr int kXp=0x90E, kXpCap=0x910, kXpPending=0x912;
 struct State {
     uint32_t earned = 0;   // skill points ever got: one per shared level-up
     uint32_t learned = 0;  // skills bought with them
     std::vector<int8_t> skills;  // global.skillUnlocked as it is, one value per skill
-    bool operator==(const State& o) const { return earned == o.earned && learned == o.learned && skills == o.skills; }
+    PersonalXp personal;
+    bool operator==(const State& o) const {
+        return earned == o.earned && learned == o.learned && skills == o.skills && personal==o.personal;
+    }
 };
 
 // A call a purchase made: ItemEdit or StructureEdit with number arguments.
@@ -226,6 +243,7 @@ std::vector<uint8_t> Encode(uint8_t kind, const State& state) {
     Put(&out, &state.learned, 4);
     Put(&out, &count, 2);
     Put(&out, state.skills.data(), count);
+    if (state.personal.Valid()) Put(&out,&state.personal,sizeof(PersonalXp));
     return out;
 }
 
@@ -235,7 +253,13 @@ bool Decode(const uint8_t* data, size_t size, State* state) {
     memcpy(&state->earned, data, 4);
     memcpy(&state->learned, data + 4, 4);
     memcpy(&count, data + 8, 2);
-    if (size != 10 + static_cast<size_t>(count)) return false;
+    if (count > kMaxSkills || state->earned > 1000000 || state->learned > kMaxSkills) return false;
+    state->personal = {};
+    const size_t base=10+static_cast<size_t>(count);
+    if (size==base+sizeof(PersonalXp)) {
+        memcpy(&state->personal,data+base,sizeof(PersonalXp));
+        if (!state->personal.Valid() || rules::PointsEarned(state->personal.level)>state->earned) return false;
+    } else if (size!=base) return false;
     state->skills.assign(data + 10, data + 10 + count);
     return true;
 }
@@ -290,7 +314,7 @@ bool DecodeTree(const uint8_t* data, size_t size, std::vector<int8_t>* tree, std
 }
 
 void Record(uint8_t script, int argc, yyc::RValue** args) {
-    if (!g_recording || g_effects.size() >= kMaxEffects || argc > kMaxEffectArgs) return;
+    if (!g_recording || !party::Shared(rules::Tree) || g_effects.size() >= kMaxEffects || argc > kMaxEffectArgs) return;
     Effect effect{script, {}};
     for (int i = 0; i < argc; ++i) {
         if (args[i] == nullptr || !yyc::IsNumber(*args[i])) {
@@ -384,11 +408,26 @@ void Apply(yyc::CInstance* localPlayer) {
     const int player = static_cast<int>(yyc::GetBuiltinReal(localPlayer, yyc::va::YYVar_id));
     const double level = ReadNumber(player, kSlotLevel);
     State own = g_stored;
-    if (g_newGuest) own = State{level > 1 ? static_cast<uint32_t>(level - 1) : 0, 0, {}};
+    if (g_newGuest) own = State{rules::PointsEarned(level), 0, {}};
     WriteGlobal(kSlotLearnedSkills, own.learned);
     g_earned = own.earned;
     g_lastSent = {};
     g_tree = ReadSkills(localPlayer);
+    if (!party::Shared(rules::Tree) && !own.skills.empty() && g_tree.size() == own.skills.size()) {
+        g_tree = own.skills;
+        WriteSkills(g_tree);
+        skilltab::RefreshStates(localPlayer);
+    }
+    if (!party::Shared(rules::Level) && !g_newGuest) {
+        if (own.personal.Valid()) {
+            WriteNumber(player,kSlotLevel,own.personal.level);
+            WriteNumber(player,kXp,own.personal.xp);
+            WriteNumber(player,kXpCap,own.personal.cap);
+            WriteNumber(player,kXpPending,own.personal.pending);
+        } else {
+            WriteNumber(player,kSlotLevel,own.earned+1);
+        }
+    }
     g_effects.clear();
     Log("skills: in the shared tree (%d learned); own points: %u earned, %u spent, level %.0f", Learned(g_tree),
         own.earned, own.learned, level);
@@ -406,11 +445,12 @@ void Apply(yyc::CInstance* localPlayer) {
 void KeepPoints(yyc::CInstance* localPlayer) {
     const int player = static_cast<int>(yyc::GetBuiltinReal(localPlayer, yyc::va::YYVar_id));
     const double level = ReadNumber(player, kSlotLevel);
-    const uint32_t earned = level > 1 ? static_cast<uint32_t>(level - 1) : 0;
+    // Switching back from a higher personal level must not take away previously earned points.
+    const uint32_t earned = rules::KeepEarned(level, g_earned);
     if (earned != g_earned) Log("skills: level %.0f - %u points earned", level, earned);
     g_earned = earned;
     const double learned = ReadGlobal(kSlotLearnedSkills);
-    const double points = g_earned > learned ? g_earned - learned : 0;
+    const double points = rules::FreePoints(g_earned, learned);
     if (ReadNumber(player, kSlotSkillPoints) != points) {
         Log("skills: %g points to spend (were %g here)", points, ReadNumber(player, kSlotSkillPoints));
         WriteNumber(player, kSlotSkillPoints, points);
@@ -418,7 +458,11 @@ void KeepPoints(yyc::CInstance* localPlayer) {
 }
 
 void Upload(yyc::CInstance* localPlayer) {
-    const State now{g_earned, static_cast<uint32_t>(ReadGlobal(kSlotLearnedSkills)), ReadSkills(localPlayer)};
+    State now{g_earned, static_cast<uint32_t>(ReadGlobal(kSlotLearnedSkills)), ReadSkills(localPlayer)};
+    if (!party::Shared(rules::Level)) {
+        const int id=static_cast<int>(yyc::GetBuiltinReal(localPlayer,yyc::va::YYVar_id));
+        now.personal={ReadNumber(id,kSlotLevel),ReadNumber(id,kXp),ReadNumber(id,kXpCap),ReadNumber(id,kXpPending)};
+    }
     if (now == g_lastSent) return;
     const std::vector<uint8_t> payload = Encode(kUpload, now);
     if (net::Send(kSkills, payload.data(), payload.size())) {
@@ -476,10 +520,16 @@ void HostOnGuest(const std::string& name, net::PeerId peer, yyc::CInstance* loca
     const std::vector<uint8_t> stored((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     State state;
     const bool ok = !stored.empty() && Decode(stored.data(), stored.size(), &state);
+    if (ok && !party::Shared(rules::Level)) {
+        std::ifstream xp(character::GuestDataFile(name,".xp").c_str(),std::ios::binary);
+        PersonalXp saved;
+        if (xp.read(reinterpret_cast<char*>(&saved),sizeof(saved)) && xp.peek()==EOF && saved.Valid() &&
+            rules::PointsEarned(saved.level)<=state.earned) state.personal=saved;
+    }
     // A guest from before the tree was shared kept a tree of its own: what it learned there joins the shared tree
     // (the snapshot sent next carries it), without what those skills unlocked on the guest's side back then.
     const std::vector<int8_t> here = ok ? ReadSkills(localPlayer) : std::vector<int8_t>{};
-    if (ok && !here.empty() && here.size() == state.skills.size()) {
+    if (party::Shared(rules::Tree) && ok && !here.empty() && here.size() == state.skills.size()) {
         const std::vector<int8_t> merged = Merge(here, state.skills);
         if (merged != here) {
             WriteSkills(merged);
@@ -504,11 +554,12 @@ void Tick(yyc::CInstance* localPlayer, bool host) {
         }
         KeepPoints(localPlayer);
         // A purchase goes up at once: a guest that crashed right after one came back with the point unspent.
-        if (g_steps % kUploadEverySteps == 0 || ReadGlobal(kSlotLearnedSkills) != g_lastSent.learned) {
+        if (g_steps % kUploadEverySteps == 0 || g_lastSent.skills.empty() || g_earned != g_lastSent.earned ||
+            ReadGlobal(kSlotLearnedSkills) != g_lastSent.learned) {
             Upload(localPlayer);
         }
     }
-    ShareTree(localPlayer);
+    if (party::Shared(rules::Tree)) ShareTree(localPlayer);
 }
 
 bool Handle(const net::Message& message, yyc::CInstance* localPlayer) {
@@ -516,6 +567,7 @@ bool Handle(const net::Message& message, yyc::CInstance* localPlayer) {
     const auto& p = message.payload;
     if (p.empty()) return true;
     if (p[0] == kTree) {
+        if (!party::Shared(rules::Tree)) return true;
         // Messages from the host come only to guests: one not in the world yet takes the tree once it is.
         if (message.from == net::kHostPeer && !g_applied) {
             g_early.push_back(p);
@@ -527,15 +579,20 @@ bool Handle(const net::Message& message, yyc::CInstance* localPlayer) {
     }
     if ((p[0] == kNothingStored || p[0] == kStored) && message.from != net::kHostPeer) return true;  // host's say
     if (p[0] == kUpload) {  // host
+        if (message.from == net::kHostPeer) return true;
         State state;
         if (!Decode(p.data() + 1, p.size() - 1, &state)) return true;
         const std::string name = character::HostGuestName(message.from);
         const std::wstring path = character::GuestDataFile(name, ".skills");
         // coop_guests may not exist yet (the first character save comes later); WriteAtomic makes it.
-        if (!coop::files::WriteAtomic(path, p.data() + 1, p.size() - 1)) {
+        if (!coop::files::WriteAtomic(path, p.data() + 1, 10+state.skills.size())) {
             Log("skills: cannot keep guest '%s' points", name.c_str());
             return true;
         }
+        if (!party::Shared(rules::Level) && state.personal.Valid() &&
+            !coop::files::WriteAtomic(character::GuestDataFile(name,".xp"),
+                reinterpret_cast<const uint8_t*>(&state.personal),sizeof(state.personal)))
+            Log("skills: cannot keep guest '%s' personal XP",name.c_str());
         Log("skills: kept guest '%s' points (%u earned, %u spent)", name.c_str(), state.earned, state.learned);
         return true;
     }

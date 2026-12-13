@@ -42,10 +42,11 @@ struct State {
 };
 
 using LocalStepFn = void (*)(yyc::CInstance* localPlayer);
+using LocalInputFn = bool (*)(yyc::CInstance* localPlayer);
 
 // Creates the hooks (enabled by the caller). `onLocalStep` runs after the local player's Step_0,
 // `beforeLocalStep1` before its Step_1 (the begin step that turns hp < 1 into a game over).
-bool InstallHooks(LocalStepFn onLocalStep, LocalStepFn beforeLocalStep1);
+bool InstallHooks(LocalStepFn onLocalStep, LocalStepFn beforeLocalStep1, LocalInputFn captureInput);
 
 // After every builtin variable read (skilltab.cpp's Variable_GetBuiltin hook, hot: one branch when idle): while a
 // puppet is drawn, mouse_x and mouse_y are its player's mouse. objPlayer's Draw_0 turns the tool in hand toward

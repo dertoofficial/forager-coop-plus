@@ -1,0 +1,308 @@
+// Link the production party logic against deterministic game and transport adapters.
+#include "party_internal.h"
+#include "inventory.h"
+#include "session.h"
+#include "character.h"
+#include "puppet.h"
+#include "coins.h"
+#include "world.h"
+#include <iostream>
+#include <stdexcept>
+namespace fs = std::filesystem;
+using namespace coop;
+namespace yyc {
+struct CInstance { double x=0, y=0; int size=3; std::map<int,int> items; };
+double GetBuiltinReal(CInstance* p,uint32_t f) {return f==va::YYVar_x?p->x:p->y;}
+int granted = -1;
+CInstance award;
+double CallReal(CInstance*,const char* name,std::initializer_list<double>) {
+    return std::string(name)=="instance_create_depth"?12345:0;
+}
+CInstance* FindInstance(int id) {return id==12345?&award:nullptr;}
+RValue Real(double n) {RValue v{};v.real=n;return v;}
+void SetVar(int id,int slot,RValue* v) {if (id==12345 && slot==0x5B8) granted=int(v->real);}
+}
+namespace {
+using yyc::CInstance;
+std::vector<net::PeerId> peers;
+std::vector<net::Message> packets;
+CInstance host, guest, other;
+session::Role role = session::Role::kHost;
+std::string notice;
+std::set<int> owned;
+int checks=0;
+void Check(bool ok,const std::string& what) {
+    if (!ok) throw std::runtime_error(what);
+    ++checks;
+    std::cout<<"PASS "<<what<<"\n";
+}
+void Steps(CInstance& p,int n=1) {while(n--) party::Tick(&p,true);}
+void Join(net::PeerId n,const std::vector<uint8_t>& file={}) {
+    peers.push_back(n);
+    party::OnGuest(n,file);
+}
+void Restart() {
+    party::Reset();
+    peers.clear(); packets.clear();
+    role=session::Role::kHost;
+    Steps(host);
+}
+std::vector<net::Message> Incoming(int who) {
+    std::vector<net::Message> msgs;
+    for(auto m:packets) if(m.from==who) {m.from=0; msgs.push_back(m);}
+    return msgs;
+}
+void Receive(const std::vector<net::Message>& msgs) {for(auto& m:msgs) party::Handle(m,&guest);}
+void Client() {
+    party::Reset(); role=session::Role::kGuest;
+    peers={0}; packets.clear();
+}
+template<class T>
+net::Message Msg(uint8_t type,uint8_t peer,const T& pod) {
+    auto bytes=reinterpret_cast<const uint8_t*>(&pod);
+    return {type,peer,{bytes,bytes+sizeof(pod)}};
+}
+void Bag(uint8_t peer,int slots,int item,int count) {
+    int data[]={-1,slots,item,count};
+    party::Handle(Msg(126,peer,data),&host);
+}
+std::vector<uint8_t> Bytes(const fs::path& path) {
+    std::ifstream in(path,std::ios::binary);
+    return std::vector<uint8_t>(std::istreambuf_iterator<char>(in),{});
+}
+}
+namespace coop {
+void Log(const char*,...) {}
+namespace net {
+bool IsConnected() {return !peers.empty();}
+std::vector<PeerId> Peers() {return peers;}
+int PingMs(PeerId) {return 65;}
+void Probe() {}
+bool SendTo(PeerId p,uint8_t type,const void* payload,size_t n) {
+    const auto b=static_cast<const uint8_t*>(payload);
+    packets.push_back({type,p,{b,b+n}}); return true;
+}
+bool Send(uint8_t type,const void* payload,size_t n) {
+    for(auto p:peers) SendTo(p,type,payload,n);
+    return IsConnected();
+}
+}
+namespace character {
+std::wstring WorldNoteFile(const char* name) {return (fs::path(L"slot/coop_guests")/name).wstring();}
+std::string HostGuestName(net::PeerId id) {return id==1?"first":id==2?"second":"new";}
+std::wstring GuestDataFile(const std::string& name,const char* ext) {return WorldNoteFile((name+ext).c_str());}
+int OwnsGear(CInstance*,int item) {return int(owned.count(item));}
+}
+namespace inventory {
+std::vector<Entry> Read(CInstance* p) {
+    std::vector<Entry> result;
+    for(auto [item,n]:p->items) if(n) result.push_back({int(result.size()),item,n});
+    return result;
+}
+int Capacity(CInstance* p) {return p->size;}
+int Count(CInstance* p,int item) {return p->items[item];}
+bool Exists(CInstance*,int item) {return item>=0 && item<500;}
+bool CanChange(CInstance* p,int item,int delta) {
+    return Exists(p,item) && (delta<0?p->items[item]>=-delta:p->items[item]>0 || int(Read(p).size())<p->size);
+}
+bool Change(CInstance* p,int item,int delta) {
+    if(!CanChange(p,item,delta)) return false;
+    p->items[item]+=delta; return true;
+}
+std::string Name(CInstance*,int item) {return std::to_string(item);}
+}
+namespace puppet { CInstance* Instance(net::PeerId who) {return who==1?&guest:&other;} }
+namespace world { std::wstring GuestSlotPath() {return L"guest";} }
+namespace coins { void Reset() {} double Get(CInstance*) {return 0;} void Set(CInstance*,double) {} }
+namespace interiors { bool IsInside() {return false;} }
+namespace voidzone { int Place(CInstance*) {return yyc::kRoomGame;} }
+namespace session { Role CurrentRole() {return role;} }
+namespace party {
+void ResetGui() {notice.clear();}
+void UpdateGui() {}
+void Notice(const std::string& text) {notice=text;}
+void MissedChest() {notice="missed chest";}
+}
+}
+void TestProgress() {
+    Check(rules::FreePoints(rules::PointsEarned(10),3)==6,"three personal purchases at level 10");
+    for(int i=0;i<2;++i) Check(rules::FreePoints(rules::PointsEarned(13),3)==9,"offline catch-up and repeated join at 13");
+    Check(rules::FreePoints(rules::PointsEarned(1),9)==0,"points never negative");
+    Check(rules::KeepEarned(8,11)==11 && rules::KeepEarned(15,11)==14,"mode switch retains points and catch-up");
+    Check(rules::Digit(100000000,9,100000000)==100000000 && rules::Digit(1,5,14)==14,"bounded numeric input");
+    Check(!rules::ValidStack(5,-1) && !rules::ValidStack(5,0) && !rules::ValidStack(1024,7),"invalid amounts and IDs rejected");
+    Check(!rules::InReach(NAN,0,0,0,48) && rules::InReach(0,0,3,4,5),"finite range checks");
+}
+void TestWorld() {
+    fs::create_directories("slot/coop_guests");
+    std::ofstream("slot/coop_guests/first.skills")<<"existing guest";
+    Restart();
+    Check(party::options==rules::kDefaults && party::store.Get().players.count("first"),"legacy defaults and guest import");
+    Check(party::Toggle(rules::Money) && party::Toggle(rules::Loot),"host changes rules alone");
+    Restart();
+    Check(!party::Shared(rules::Money) && party::Shared(rules::Loot),"world rules survive restart");
+    Join(2);
+    Bag(2,3,110,1);
+    Check(!party::Toggle(rules::Tree),"cannot switch while guests play");
+    peers.clear();
+    Check(party::PrepareChest(0) && party::RecordArtifact(183,0,0) && party::RecordArtifact(183,0,0),
+          "host alone opens chest for absent guests");
+    Restart(); Join(1); Join(2); Join(3);
+    const auto& players=party::store.Get().players;
+    Check(players.at("first").artifacts.size()==1 && players.at("second").artifacts.count(183) &&
+          players.at("new").artifacts.empty(),"two returnees, no retroactive award for new guest");
+    auto msgs=Incoming(1);
+    Client(); Receive(msgs); Receive(msgs); Steps(guest,105);
+    Check(yyc::granted==183 && notice.empty(),"no notification before gear is actually granted");
+    owned.insert(183); Steps(guest);
+    Check(notice=="missed chest","notice after confirmed grant on rejoin");
+    yyc::granted=-1;
+    Client(); Receive(msgs); Steps(guest,105);
+    Check(yyc::granted==-1 && notice.empty(),"saved gear prevents second grant");
+    Restart(); Join(1); Join(2);
+    Bag(1,3,110,1);
+    Check(party::AcceptPayment(1,1,110,1) && !party::AcceptPayment(1,1,110,1) &&
+          !party::AcceptPayment(1,2,110,1),"one key reservation, replay refused");
+    Check(party::RecordArtifact(184,1,1),"record winning guest key charge");
+    Check(party::store.Get().players.at("first").missed.empty() &&
+          !party::store.Get().players.at("second").missed.count(184),"live chest is not an offline notice");
+    const auto keyid=party::store.Get().serial;
+    Check(party::store.Get().players.at("first").pending.back().delta==-1 &&
+          party::store.Get().players.at("second").pending.empty(),"only opener is debited");
+    const std::vector<uint8_t> file{1,2,3,4};
+    Check(party::BeforeGuestWrite(1,file,keyid),"prepare save receipt");
+    Restart(); Join(1,{1,2,3});
+    Check(party::store.Get().players.at("first").pending.size()==1,"failed character replacement keeps pending change");
+    const auto replay=Incoming(1);
+    Client(); Receive(replay); Steps(guest,30);
+    guest.items[110]=1;
+    uint32_t keyRequest=0;
+    Check(party::Prepay(&guest,110,1,keyRequest) && !guest.items[110],"unsaved key does not become new debt");
+    party::Reject(0,keyRequest);
+    party::Reject(0,keyRequest);
+    Steps(guest,30);
+    Check(guest.items[110]==1,"losing the chest race refunds once");
+    Restart(); Join(1,{1,2,3});
+    Check(party::BeforeGuestWrite(1,file,keyid),"prepare again");
+    Restart(); Join(1,file);
+    Check(party::store.Get().players.at("first").pending.empty(),"restart after replacement confirms receipt");
+}
+void TestTrade() {
+    Restart(); Join(1); Join(2);
+    host.items={{5,20}};
+    Bag(1,1,8,9);
+    Check(!party::Offer(&host,1,5,4) && host.items[5]==20,"full recipient keeps sender's stack");
+    Bag(1,2,8,9);
+    guest.x=90;
+    Check(!party::Offer(&host,1,5,4) && host.items[5]==20,"out-of-range rejected");
+    guest.x=0;
+    Check(party::Offer(&host,1,5,4) && host.items[5]==16,"host to guest transfer");
+    const auto tx=party::store.Get().serial;
+    auto msgs=Incoming(1);
+    Client(); Receive(msgs); Receive(msgs); Steps(guest,30);
+    Check(guest.items[5]==4,"duplicate delivery does not duplicate inventory");
+    fs::create_directories("guest");
+    uint32_t receipt=0;
+    party::OnSave();
+    Check(!party::UploadReceipt(&receipt),"stale save cannot acknowledge delivery");
+    std::ofstream("guest/Data.cin")<<"test";
+    Check(party::UploadReceipt(&receipt) && receipt==tx,"fresh save carries receipt");
+    Restart(); Join(1);
+    Check(party::BeforeGuestWrite(1,{5,6},tx),"prepare completed transfer");
+    party::AfterGuestWrite(1,true);
+    Check(!party::BeforeGuestWrite(1,{1,2},0),"stale upload cannot undo confirmed delivery");
+    Restart(); Join(1); Join(2);
+    Check(party::store.Get().players.at("first").pending.empty(),"successful save clears delivery");
+    Bag(1,2,5,4); Bag(2,2,7,1);
+    const int offer[]={1,2,5,3};
+    const auto m=Msg(127,1,offer);
+    party::Handle(m,&host); party::Handle(m,&host);
+    const auto& p=party::store.Get().players;
+    Check(p.at("first").pending.size()==1 && p.at("first").pending.front().delta==-3 &&
+          p.at("second").pending.size()==1 && p.at("second").pending.front().delta==3,"guest to guest request replay");
+    Check(party::Offer(&host,-1,5,6) && host.items[5]==10 && party::ground.size()==1,"drop moves six into one stack");
+    auto drop=party::ground.begin()->first;
+    Restart(); Join(1); Join(2); Steps(host,90);
+    Check(party::ground.count(drop)!=0,"ground stack survives restart");
+    Bag(1,3,5,1); Bag(2,3,5,1);
+    const auto before=party::store.Get().serial;
+    party::Handle(Msg(128,1,drop),&host); party::Handle(Msg(128,2,drop),&host);
+    Check(party::ground.empty() && party::store.Get().serial==before+1,"two simultaneous pickups, exactly one winner");
+    Check(party::PublicDrop(5,2,0,0),"shared resources enter same pickup path");
+    Steps(host,30);
+    Check(host.items[5]==12 && party::ground.empty(),"nearby player picks up resource once");
+    Check(!party::PublicDrop(5,1,NAN,0),"invalid drop ignored");
+    Restart(); Join(2);
+    const auto pending=Incoming(2);
+    Client(); Receive(pending); other.items.clear();
+    guest.size=1;
+    guest.items={{8,1}};
+    Steps(guest,30);
+    Check(!guest.items[5],"recipient fills last slot before delivery");
+    guest.items.erase(8);
+    Steps(guest,30);
+    Check(guest.items[5]==3,"queued delivery after space becomes available");
+    guest.size=3;
+    uint32_t request=0;
+    Check(party::Prepay(&guest,5,1,request),"reserve a guest stack");
+    party::OnSave();
+    Check(!party::UploadReceipt(&request),"an unconfirmed payment cannot replace a character");
+    Restart();
+}
+void TestFiles(int argc,char** argv) {
+    std::vector<uint8_t> sample{'c','n','d','r',3,0,1,0,0,0,'C','H','A',0xD2,1,0,0,0,22,0,0,0,1};
+    Check(files::HasCharacter(sample.data(),sample.size()),"compressed CHAR tag recognized");
+    sample[14] = 0;
+    Check(!files::HasCharacter(sample.data(),sample.size()),"empty CHAR rejected");
+    sample[14]=1; sample[10]='Z';
+    Check(files::IsCompleteCinder(sample.data(),sample.size()) && !files::HasCharacter(sample.data(),sample.size()),
+          "valid container without character cannot overwrite a guest");
+    if (argc==2) {
+        int slots=0, filesChecked=0, characters=0;
+        const fs::path copy = "world-copy";
+        for (const auto& entry:fs::recursive_directory_iterator(argv[1])) {
+            if (entry.path().extension()!=".cin") continue;
+            const auto file=Bytes(entry.path());
+            if (!files::IsCompleteCinder(file.data(),file.size())) throw std::runtime_error("backup integrity: "+entry.path().string());
+            const auto dest = copy / entry.path().lexically_relative(argv[1]);
+            fs::create_directories(dest.parent_path());
+            fs::copy_file(entry.path(),dest);
+            if (entry.path().filename()=="Data.cin") {
+                ++slots;
+                if (files::HasCharacter(file.data(),file.size())) ++characters;
+                else std::cout<<"INFO no character chunk in "<<entry.path().parent_path().filename()<<"\n";
+                const auto note=dest.parent_path()/"coop_guests"/"world.dev14";
+                book::Store side;
+                if(!side.Load(note) || !side.Commit(side.Get()) || !side.Load(note))
+                    throw std::runtime_error("failed to stage rules on copy");
+            }
+            ++filesChecked;
+        }
+        Check(slots>0,"backup headers and chunk boundaries, "+std::to_string(slots)+" slots, "+std::to_string(filesChecked)+" files");
+        std::cout<<"INFO "<<characters<<" of "<<slots<<" world files have a nonempty CHAR chunk\n";
+        for (const auto& f:fs::recursive_directory_iterator(copy)) {
+            if(f.path().extension()==".cin" && Bytes(f.path())!=Bytes(fs::path(argv[1])/f.path().lexically_relative(copy)))
+                throw std::runtime_error("staging changed original bytes");
+        }
+        Check(true,"sidecars on isolated copies leave the game files byte-identical");
+    }
+    auto original=party::store.Get();
+    auto text=original.Encode();
+    book::State state;
+    std::istringstream good(text);
+    Check(book::State::Decode(good,state) && state.Encode()==text,"sidecar lossless round trip");
+    for(size_t i=0;i+4<text.size();++i) {
+        std::istringstream bad(text.substr(0,i));
+        if (book::State::Decode(bad,state) || state.Encode()!=text) throw std::runtime_error("truncated input");
+    }
+    Check(true,"every truncated prefix rejected without losing last good state");
+    std::ofstream("broken")<<"FCP14 99 corrupt";
+    book::Store bad;
+    Check(!bad.Load("broken") && !bad.Commit(original) && Bytes("broken").size()==16,"unrecognized sidecar remains untouched");
+}
+int main(int argc,char** argv) {
+    try {
+        TestProgress(); TestWorld(); TestTrade(); TestFiles(argc,argv);
+        std::cout<<checks<<" checks passed\n";
+    } catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<"\n";return 1;}
+}

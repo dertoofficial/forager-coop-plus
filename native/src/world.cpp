@@ -1,4 +1,5 @@
 #include "world.h"
+#include "party.h"
 
 #include <windows.h>
 
@@ -222,6 +223,7 @@ void RemoveGuestSlot() {
 // rooms) saves, and coming back reloads the world from that save. Marked so a later start cleans it up.
 yyc::RValue* Save(yyc::CInstance* self, yyc::CInstance* other, yyc::RValue* result, int argc, yyc::RValue** args) {
     if (g_isGuest != nullptr && g_isGuest() && g_slotOwned) {
+        party::OnSave();
         std::error_code error;
         fs::create_directories(GuestSlotDir(), error);
         std::ofstream(GuestSlotDir() / kMarkerName) << "Forager coop: the guest's working copy. Removed automatically.\n";

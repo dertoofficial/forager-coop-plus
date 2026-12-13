@@ -9,6 +9,9 @@
 
 #include "MinHook.h"
 #include "gui.h"
+#include "itempreview.h"
+#include "inventory.h"
+#include "party.h"
 #include "log.h"
 #include "puppet.h"
 #include "skills.h"
@@ -294,8 +297,12 @@ void DrawOpenTree(yyc::CInstance* control) {
 // room would. WorldControl's own Draw GUI End comes after the tree: it draws the mouse cursor (sprMouseCursor) and
 // the chat, which the tree's opaque backdrop would hide.
 void __cdecl WorldGuiEndHook(yyc::CInstance* self, yyc::CInstance* other) {
+    inventory::BeginOverlayFrame(!g_open && (party::IsOpen() || itempreview::IsOpen()));
     yyc::CInstance* control = g_open ? yyc::FindInstance(g_control) : nullptr;
     if (control != nullptr) DrawOpenTree(control);
+    if (!g_open) party::Draw(self);
+    if (!g_open) inventory::DrawDrop(self);
+    if (!g_open && itempreview::IsOpen()) itempreview::Draw(self);
     g_origWorldGuiEnd(self, other);
 }
 

@@ -1,3 +1,4 @@
+#define NOMINMAX
 #include "gui.h"
 #include "pixel_font.h"
 
@@ -56,10 +57,10 @@ void Frame(const Rect& r, int color, double alpha) {
 }
 
 void SpritePart(int sprite, int frame, double left, double top, double w, double h, double x, double y,
-                double xscale, double yscale, int blend) {
+                double xscale, double yscale, int blend, double alpha) {
     if (w <= 0 || h <= 0 || xscale <= 0 || yscale <= 0) return;
     Call("draw_sprite_part_ext", {double(sprite), double(frame), left, top, w, h, x, y, xscale, yscale,
-                                  double(blend), 1});
+                                  double(blend), alpha});
 }
 
 void Box9(int sprite, int frame, const Rect& r, double corner, double scale, int blend) {
@@ -92,32 +93,44 @@ void Bar3(int sprite, int frame, const Rect& r, double cap, int blend) {
 }
 
 void Text(double x, double y, const std::string& mixedCase, double scale, int color, int align,
-          bool russian, double maxWidth, bool outline, bool wide, bool reserveCaret) {
+          bool russian, double maxWidth, bool outline, bool wide, bool reserveCaret, double maxHeight, double alpha,
+          double noticePadding) {
+    if (mixedCase.empty() || scale <= 0) return;
+    if (outline && pixel::Draw(g_self, x, y, mixedCase, scale * 1.5, color, align,
+                                            maxWidth, maxHeight, reserveCaret, alpha)) return;
     // The game font draws lowercase letters as capitals and uses the capital codes for icons (coins, timers...).
     std::string text = mixedCase;
     for (char& c : text) {
         if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
     }
-    if (russian && coop::pixel::Draw(x, y, text, scale, color, align, maxWidth, outline)) return;
 
     yyc::RValue font{};
     CallScript(kScriptGetFont, &font);
     std::vector<yyc::RValue> fontArg{font};
     CallWith("draw_set_font", fontArg);
+    yyc::Free(&font);
     Call("draw_set_halign", {static_cast<double>(align)});
     Call("draw_set_valign", {1});  // fa_middle
     Call("draw_set_colour", {static_cast<double>(color)});
     // fa_middle centres the font's full cell; the glyphs sit in its upper part.
     double fontScale = scale * (russian ? (wide ? 0.95 : 0.85) : 1.0);
 
-    if (maxWidth > 0) {
+    if (maxWidth > 0 || maxHeight > 0) {
         const std::string measuredText = reserveCaret ? text + "_" : text;
         std::vector<yyc::RValue> measure{yyc::String(measuredText.c_str())};
 
-        const double width = CallWith("string_width", measure);
+        const double width = CallWith("string_width", measure) + (outline ? 3 : 0);
+        const double height = maxHeight > 0 ? CallWith("string_height", measure) +
+                              (russian ? 0 : 2*kFontCellOffset) + (outline ? 5 : 0) : 0;
         yyc::Free(&measure[0]);
 
-        if (width > 0 && width * fontScale > maxWidth) fontScale = maxWidth / width;
+        fontScale = FitScale(fontScale,width,height,maxWidth,maxHeight);
+        if (noticePadding > 0) {
+            const double half = width * fontScale * .5 + noticePadding;
+            const double dy = height * fontScale * .5 + noticePadding * .5;
+            Fill({x-half,y-dy,x+half,y+dy},Rgb(0,0,0),.64*alpha);
+        }
+        if (outline && align != kAlignCenter) x += (align == kAlignLeft ? 1.5 : -1.5) * fontScale;
     }
 
     const double glyphY =
@@ -138,9 +151,12 @@ void Text(double x, double y, const std::string& mixedCase, double scale, int co
         CallWith("draw_text_transformed", args);
     };
 
-    if (russian && outline) {
-        const double d = scale * 1.25;
-        Call("draw_set_colour", {double(Rgb(48, 43, 38))}); drawAt(0, scale * 2.5); Call("draw_set_colour", {double(Rgb(30, 22, 25))});
+    if (alpha != 1) Call("draw_set_alpha",{alpha});
+    if (outline) {
+        const double d = fontScale * 1.25;
+        Call("draw_set_colour", {double(Rgb(48, 43, 38))});
+        drawAt(0, 2*d);
+        Call("draw_set_colour", {double(Rgb(30, 22, 25))});
 
         for (int dy = -1; dy <= 1; ++dy) {
             for (int dx = -1; dx <= 1; ++dx) {
@@ -152,6 +168,7 @@ void Text(double x, double y, const std::string& mixedCase, double scale, int co
 
     Call("draw_set_colour", {double(color)});
     drawAt(0, 0);
+    if (alpha != 1) Call("draw_set_alpha",{1});
     yyc::Free(&args[2]);
 }
 

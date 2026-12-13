@@ -1,4 +1,5 @@
 #include "coins.h"
+#include "party.h"
 
 #include <windows.h>
 
@@ -54,7 +55,14 @@ void DebugEarn(yyc::CInstance* player) {
 
 }  // namespace
 
+double Get(yyc::CInstance* player) {
+    double amount = -1;
+    return ReadCoins(player,&amount) ? amount : -1;
+}
+void Set(yyc::CInstance* player, double amount) { WriteCoins(player, amount); }
+
 void HostTick(yyc::CInstance* localPlayer) {
+    if (!party::Shared(rules::Money)) return;
     DebugEarn(localPlayer);
     if (++g_steps % kEverySteps != 0) return;
     double total = 0;
@@ -62,6 +70,7 @@ void HostTick(yyc::CInstance* localPlayer) {
 }
 
 void GuestTick(yyc::CInstance* localPlayer) {
+    if (!party::Shared(rules::Money)) return;
     DebugEarn(localPlayer);
     double now = 0;
     if (!g_known || !ReadCoins(localPlayer, &now) || now == g_lastSeen) return;
@@ -72,6 +81,7 @@ void GuestTick(yyc::CInstance* localPlayer) {
 
 bool Handle(const net::Message& message, yyc::CInstance* localPlayer) {
     if (message.type != kCoinsTotal && message.type != kCoinsChange) return false;
+    if (!party::Shared(rules::Money) || (message.type == kCoinsTotal) != (message.from == net::kHostPeer)) return true;
     double value = 0;
     if (message.payload.size() != sizeof(value)) return true;
     memcpy(&value, message.payload.data(), sizeof(value));

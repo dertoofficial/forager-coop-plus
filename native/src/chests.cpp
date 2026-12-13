@@ -6,14 +6,13 @@
 #include <cmath>
 #include <cstring>
 #include <map>
-#include <set>
-#include <string>
-#include <vector>
 
 #include "MinHook.h"
 #include "log.h"
 #include "mutant.h"
-#include "stations.h"
+#include "party.h"
+#include "puppet.h"
+#include "inventory.h"
 #include "sync.h"
 
 namespace coop::chests {
@@ -22,9 +21,8 @@ namespace {
 
 constexpr uint8_t kChestOpened = 93;   // ChestMsg, any -> host -> the rest: a keyless chest opened; open yours
 constexpr uint8_t kChestMoved = 97;    // host -> guest: ChestMoveMsg, where a new chest came to rest
-constexpr uint8_t kChestKey = 98;      // guest -> host: ChestMsg, the guest put a key in this chest
-constexpr uint8_t kChestKeys = 99;     // host -> guests: KeysMsg, keys in it so far
-constexpr uint8_t kChestReward = 100;  // host -> guests: RewardMsg, every key is in: open it, the reward is this item
+constexpr uint8_t kChestKey = 98;      // guest -> host: ChestMsg, a guest with a key wants to open it
+constexpr uint8_t kChestReward = 100;  // host -> each guest: RewardMsg, shared artifact and who pays
 // The chests' Other_11 (opening: loot, animation; the chest destroys itself afterwards).
 constexpr uint32_t kOpenEvents[] = {
     0x00C3CC20,  // objTreasureChest: needs a key (item 110), gives a gear item (objItemGet)
@@ -41,8 +39,6 @@ constexpr double kSprKeylessChest = 1090;
 constexpr int kObjItemGet = 289;      // the reward the key chest makes: its `item` is what the player gets
 constexpr double kKeyItem = 110;      // what objTreasureChest Other_11 counts and removes (ItemCount/RemoveItem)
 constexpr uint32_t kScriptItemCount = 0x006AB090;
-constexpr uint32_t kScriptRemoveItem = yyc::script::RemoveItem;
-constexpr uint32_t kScriptGainItem = 0x006AC690;
 constexpr int kSlotUsable = 0x8CA;    // decompiled/code/var_slots.tsv: false once the chest has opened
 constexpr int kSlotGrounded = 0x54D;  // true once the chest has stopped sliding off what it landed on
 constexpr int kSlotItem = 0x5B8;
@@ -61,9 +57,9 @@ struct ChestMoveMsg {
     float fromX, fromY;  // where the guest's copy was spawned
     float x, y;
 };
-struct KeysMsg {
+struct RequestMsg {
     ChestMsg chest;
-    uint8_t have, need;
+    uint32_t request;
 };
 struct RewardMsg {
     ChestMsg chest;
@@ -75,9 +71,8 @@ yyc::EventFn g_orig[kOpenEventCount] = {};
 bool (*g_isHost)() = nullptr;
 unsigned g_steps = 0;
 bool g_opening = false;                          // we run a chest's own opening: not news
-std::set<int> g_keyGiven;                        // chests (local ids) this player put a key in
-std::map<int, std::set<net::PeerId>> g_keys;     // host: chest -> the players whose key is in it
-std::map<int, ChestMsg> g_keyChests;             // host: the same chests as the guests know them
+bool g_openingForFree = false;
+yyc::ScriptFn g_origItemCount = nullptr;
 // Host: where each treasure chest was when the guests last heard of it.
 struct Spot {
     double x, y;
@@ -122,6 +117,16 @@ bool NeedsKeys(yyc::CInstance* chest) {
 
 bool Opened(int id) { return yyc::FindInstance(id) == nullptr || ReadNumber(id, kSlotUsable) == 0; }
 
+yyc::RValue* __cdecl ItemCountHook(yyc::CInstance* self, yyc::CInstance* other, yyc::RValue* result, int argc,
+                                   yyc::RValue** args) {
+    if (IsFreeChestKey(argc, args)) {
+        yyc::Free(result);
+        *result = yyc::Real(1);
+        return result;
+    }
+    return g_origItemCount(self, other, result, argc, args);
+}
+
 // The chest's own opening, run here for `player` (as if it pressed E).
 void OpenHere(yyc::CInstance* chest, yyc::CInstance* player) {
     const int object = static_cast<int>(yyc::GetBuiltinReal(chest, yyc::va::YYVar_object_index));
@@ -141,74 +146,61 @@ int NewestReward(yyc::CInstance* self) {
 }
 
 // The key chest's opening for `player`, and the reward it made (0 if none).
-int OpenForReward(yyc::CInstance* chest, yyc::CInstance* player) {
+int OpenForReward(yyc::CInstance* chest, yyc::CInstance* player, bool payKey) {
     const int before = NewestReward(player);
+    // For a copy being opened on behalf of the opener, authorize the key check inside the event and
+    // skip its RemoveItem call. A temporary physical key can overflow into the world if the inventory is full.
+    g_openingForFree = !payKey;
     OpenHere(chest, player);
+    g_openingForFree = false;
     const int after = NewestReward(player);
     return after > before ? after : 0;
 }
 
-void SayKeys(yyc::CInstance* player, int have, int need) {
-    const std::string text = "keys in the chest: " + std::to_string(have) + "/" + std::to_string(need);
-    stations::Say(player, text.c_str());
-}
-
-// Host: every player's key is in - the host's chest opens with the game's own code (for that it gets back the key
-// it put in), and the guests open theirs with the same reward.
-void OpenForEveryone(yyc::CInstance* localPlayer, int chestId, const ChestMsg& msg) {
+// The host serializes openings. A guest has already reserved its key, before making the request.
+bool OpenForEveryone(yyc::CInstance* localPlayer, int chestId, net::PeerId opener, uint32_t request = 0) {
     yyc::CInstance* chest = yyc::FindInstance(chestId);
-    g_keys.erase(chestId);
-    g_keyChests.erase(chestId);
-    g_keyGiven.erase(chestId);
-    if (chest == nullptr) return;
-    CallScript(kScriptGainItem, localPlayer, kKeyItem);
-    const int reward = OpenForReward(chest, localPlayer);
-    const RewardMsg out{msg, static_cast<float>(reward != 0 ? ReadNumber(reward, kSlotItem) : -1)};
-    net::Send(kChestReward, &out, sizeof(out));
-    Log("chests: every key is in chest %d at (%.0f, %.0f) - opened for everyone, reward item %.0f", msg.object, msg.x,
-        msg.y, out.item);
+    if (chest == nullptr || Opened(chestId) || !NeedsKeys(chest)) return false;
+    const ChestMsg msg = Describe(chest, chestId);
+    if (opener) {
+        auto who = puppet::Instance(opener);
+        if (!who || !rules::InReach(yyc::GetBuiltinReal(who,yyc::va::YYVar_x),
+            yyc::GetBuiltinReal(who,yyc::va::YYVar_y), msg.x, msg.y, 64)) return false;
+    }
+    if (!party::PrepareChest(opener)) return false;
+    const int reward = OpenForReward(chest, localPlayer, opener == net::kHostPeer);
+    if (reward == 0 || !Opened(chestId)) return false;
+    const float item = static_cast<float>(ReadNumber(reward, kSlotItem));
+    if (!(item >= 0 && item < rules::kMaxItems) || item != std::floor(item)) return false;
+    const bool recorded = party::RecordArtifact(static_cast<int>(item), opener, request);
+    if (!recorded) Log("chests: failed to record artifact %.0f",item);
+    for (const net::PeerId peer : net::Peers()) {
+        const RewardMsg out{msg, item};
+        net::SendTo(peer, kChestReward, &out, sizeof(out));
+    }
+    Log("chests: player %u opened chest %d at (%.0f, %.0f) - opened for everyone, reward item %.0f",
+        opener, msg.object, msg.x, msg.y, item);
+    return recorded;
 }
 
-// Host: `from` put a key in the chest.
-void AddKey(yyc::CInstance* localPlayer, int chestId, const ChestMsg& msg, net::PeerId from) {
-    std::set<net::PeerId>& keys = g_keys[chestId];
-    keys.insert(from);
-    g_keyChests[chestId] = msg;
-    const int need = 1 + static_cast<int>(net::Peers().size());
-    const int have = static_cast<int>(keys.size());
-    const KeysMsg out{msg, static_cast<uint8_t>(have), static_cast<uint8_t>(need)};
-    net::Send(kChestKeys, &out, sizeof(out));
-    SayKeys(localPlayer, have, need);
-    Log("chests: player %u put a key in chest %d at (%.0f, %.0f): %d/%d", from, msg.object, msg.x, msg.y, have, need);
-    if (have >= need) OpenForEveryone(localPlayer, chestId, msg);
-}
-
-// A key chest: every player puts a key in, and then all get the same reward at once (playtest 5: with each player's
-// own chest, a rejoin brought back the host's world, where the host had opened it). Without a session the game's own.
 void OpenKeyChest(yyc::CInstance* self, yyc::CInstance* player, int id) {
     if (Opened(id)) return;
-    if (g_keyGiven.count(id) > 0) {
-        stations::Say(player, "waiting for the other players' keys");
-        return;
-    }
     if (CallScript(kScriptItemCount, player, kKeyItem) < 1) {
         g_orig[0](self, player);  // the game says a key is needed
         return;
     }
-    CallScript(kScriptRemoveItem, player, kKeyItem);
-    g_keyGiven.insert(id);
-    const ChestMsg msg = Describe(self, id);
     if (IsHost()) {
-        AddKey(player, id, msg, net::kHostPeer);
+        OpenForEveryone(player, id, net::kHostPeer);
     } else {
-        net::Send(kChestKey, &msg, sizeof(msg));
-        Log("chests: put a key in chest %d at (%.0f, %.0f)", msg.object, msg.x, msg.y);
+        RequestMsg msg{Describe(self, id),0};
+        if (!party::Prepay(player, static_cast<int>(kKeyItem),1,msg.request)) return;
+        if (!net::Send(kChestKey, &msg, sizeof(msg))) party::Reject(0,msg.request);
     }
 }
 
 template <int N>
 void __cdecl OpenHook(yyc::CInstance* self, yyc::CInstance* other) {
-    if (!net::IsConnected() || self == nullptr || g_opening || Mutant("chests")) {
+    if ((!net::IsConnected() && !(N == 0 && IsHost())) || self == nullptr || g_opening || Mutant("chests")) {
         g_orig[N](self, other);
         return;
     }
@@ -239,6 +231,7 @@ void WithChest(yyc::CInstance* self, const ChestMsg& msg, Action action, bool wo
     }
     if (local == 0) {
         Log("chests: chest %d at (%.0f, %.0f) is not here", msg.object, msg.x, msg.y);
+        action(0);
         return;
     }
     action(local);
@@ -306,6 +299,10 @@ bool Read(const net::Message& message, T* out) {
 
 bool IsTreasureChest(int object) { return object >= kFirstChest && object <= kLastChest; }
 
+bool IsFreeChestKey(int argc, yyc::RValue** args) {
+    return g_openingForFree && argc >= 1 && yyc::IsNumber(*args[0]) && yyc::ToReal(*args[0]) == kKeyItem;
+}
+
 void Tick(yyc::CInstance* localPlayer) {
     if (!net::IsConnected() || ++g_steps % kEverySteps != 0) return;
     if (IsHost()) SendRestingPlaces(localPlayer);
@@ -331,7 +328,8 @@ void DebugTick(yyc::CInstance* localPlayer) {
 
 bool InstallHooks(bool (*isHost)()) {
     g_isHost = isHost;
-    bool ok = true;
+    bool ok = MH_CreateHook(yyc::At<void*>(kScriptItemCount), reinterpret_cast<void*>(&ItemCountHook),
+                           reinterpret_cast<void**>(&g_origItemCount)) == MH_OK;
     for (int i = 0; i < kOpenEventCount; ++i) {
         ok = MH_CreateHook(yyc::At<void*>(kOpenEvents[i]), reinterpret_cast<void*>(kHooks[i]),
                            reinterpret_cast<void**>(&g_orig[i])) == MH_OK &&
@@ -350,39 +348,45 @@ bool Handle(const net::Message& message, yyc::CInstance* localPlayer) {
         }
         case kChestOpened: {  // a keyless chest someone opened: ours opens too
             ChestMsg msg{};
-            // A key chest opens only when every key is in; the session already passes this on to the others.
+            // The session already passes this on to the others.
             if (!Read(message, &msg) || !IsTreasureChest(msg.object)) return true;
             WithChest(localPlayer, msg, [localPlayer, msg](int local) {
-                if (Opened(local) || NeedsKeys(yyc::FindInstance(local))) return;
+                if (!local || Opened(local) || NeedsKeys(yyc::FindInstance(local))) return;
                 OpenHere(yyc::FindInstance(local), localPlayer);
                 Log("chests: the other player opened chest %d at (%.0f, %.0f) - opened here too", msg.object, msg.x,
                     msg.y);
             });
             return true;
         }
-        case kChestKey: {  // host: a guest's key
-            ChestMsg msg{};
-            if (!Read(message, &msg) || !IsHost() || msg.object != kObjKeyChest) return true;
+        case kChestKey: {
+            RequestMsg msg{};
+            if (!Read(message, &msg) || !IsHost() || msg.chest.object != kObjKeyChest ||
+                !std::isfinite(msg.chest.x) || !std::isfinite(msg.chest.y)) return true;
             const net::PeerId from = message.from;
-            WithChest(localPlayer, msg, [localPlayer, msg, from](int local) { AddKey(localPlayer, local, msg, from); });
+            if (!party::AcceptPayment(from,msg.request,110,1)) {
+                party::Reject(from,msg.request);
+                return true;
+            }
+            WithChest(localPlayer, msg.chest, [localPlayer, from, msg](int local) {
+                if (!local || !OpenForEveryone(localPlayer, local, from,msg.request)) party::Reject(from,msg.request);
+            });
             return true;
         }
-        case kChestKeys: {
-            KeysMsg msg{};
-            if (Read(message, &msg)) SayKeys(localPlayer, msg.have, msg.need);
-            return true;
-        }
-        case kChestReward: {  // every key is in: open ours, and its reward is the host's
+        case kChestReward: {  // open this copy and show the same artifact the host rolled
             RewardMsg msg{};
-            if (!Read(message, &msg)) return true;
+            if (IsHost() || !Read(message, &msg) || msg.chest.object != kObjKeyChest ||
+                !(msg.item >= 0 && msg.item < rules::kMaxItems) || msg.item != std::floor(msg.item) ||
+                !std::isfinite(msg.chest.x) || !std::isfinite(msg.chest.y) ||
+                !inventory::Exists(localPlayer,static_cast<int>(msg.item))) return true;
             WithChest(localPlayer, msg.chest, [localPlayer, msg](int local) {
-                g_keyGiven.erase(local);
-                if (Opened(local)) return;
-                CallScript(kScriptGainItem, localPlayer, kKeyItem);  // the key its opening takes
-                const int reward = OpenForReward(yyc::FindInstance(local), localPlayer);
-                if (reward != 0 && msg.item >= 0) {
+                auto chest = local ? yyc::FindInstance(local) : nullptr;
+                const int reward = chest && !Opened(local) && NeedsKeys(chest) ?
+                    OpenForReward(chest, localPlayer, false) : 0;
+                if (reward != 0) {
                     yyc::RValue item = yyc::Real(msg.item);
                     yyc::SetVar(reward, kSlotItem, &item);
+                } else {
+                    party::QueueArtifact(static_cast<int>(msg.item),false);
                 }
                 Log("chests: chest %d at (%.0f, %.0f) opened for everyone - reward item %.0f", msg.chest.object,
                     msg.chest.x, msg.chest.y, msg.item);
@@ -394,29 +398,11 @@ bool Handle(const net::Message& message, yyc::CInstance* localPlayer) {
     }
 }
 
-void OnPeerLeft(yyc::CInstance* localPlayer, net::PeerId peer) {
-    // Fewer players now need fewer keys: a chest that waited only for the one who left opens (and a key the host
-    // put in is not stuck there when the last guest goes).
-    const int need = 1 + static_cast<int>(net::Peers().size());
-    std::vector<int> ready;
-    for (auto& [chestId, keys] : g_keys) {
-        keys.erase(peer);
-        if (!keys.empty() && static_cast<int>(keys.size()) >= need) ready.push_back(chestId);
-    }
-    for (const int chestId : ready) {
-        const ChestMsg msg = g_keyChests[chestId];
-        Log("chests: player %u left - the keys in chest %d are enough now", peer, chestId);
-        OpenForEveryone(localPlayer, chestId, msg);
-    }
-}
-
 void Reset() {
-    g_keyGiven.clear();
-    g_keys.clear();
-    g_keyChests.clear();
     g_spots.clear();
     g_steps = 0;
     g_opening = false;
+    g_openingForFree = false;
 }
 
 }  // namespace coop::chests

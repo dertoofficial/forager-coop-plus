@@ -12,6 +12,8 @@
 #include "MinHook.h"
 #include "familiars.h"
 #include "gui.h"
+#include "localization.h"
+#include "party.h"
 #include "log.h"
 
 namespace coop::puppet {
@@ -78,6 +80,7 @@ struct Puppet {
 };
 
 LocalStepFn g_onLocalStep = nullptr;
+LocalInputFn g_captureInput = nullptr;
 bool g_holdLocal = false;
 // objPlayers whose events do not run (SetInert), with their ids: a pointer alone outlives its instance - the next
 // objPlayer made in a new room (a dungeon) can get the same address and was taken for a puppet (no events: frozen).
@@ -256,9 +259,19 @@ yyc::RValue* __cdecl PlayerFindHook(yyc::CInstance* self, yyc::CInstance* other,
     return result;
 }
 
+bool CaptureInput(yyc::CInstance* player) {
+    if (g_captureInput == nullptr) return false;
+    __try {
+        return g_captureInput(player);
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        Log("puppet: local input callback crashed (code 0x%08lX)", GetExceptionCode());
+        return false;
+    }
+}
+
 void __cdecl StepHook(yyc::CInstance* self, yyc::CInstance* other) {
     if (IsPuppetInstance(self)) return;
-    if (!g_holdLocal) g_origStep(self, other);
+    if (!g_holdLocal && !CaptureInput(self)) g_origStep(self, other);
     if (g_onLocalStep == nullptr) return;
     __try {
         g_onLocalStep(self);
@@ -366,14 +379,15 @@ constexpr double kHeartScale = 0.22;   // 36 px -> ~8 room px
 constexpr double kHeartStep = 8;       // room px between hearts
 constexpr double kHeartsAbove = 21;    // room px above the puppet's origin (its feet): just over the head
 constexpr double kNameAbove = 30;
-constexpr double kNameScale = 0.35;
 constexpr int kMaxHearts = 20;
 constexpr int kNameColor = gui::Rgb(255, 255, 255);
 
 void DrawLabel(const Puppet& puppet) {
     const double x = yyc::GetBuiltinReal(puppet.instance, yyc::va::YYVar_x);
     const double y = yyc::GetBuiltinReal(puppet.instance, yyc::va::YYVar_y);
-    if (!puppet.name.empty()) gui::Text(x, y - kNameAbove, puppet.name, kNameScale, kNameColor, gui::kAlignCenter);
+    if (!puppet.name.empty()) gui::GameTextBox({x-54,y-kNameAbove-3.5,x+54,y-kNameAbove+3.5},
+                                           puppet.name,.53,kNameColor,gui::kAlignCenter,localization::g_russian);
+    party::DrawPing(puppet.player,x,y-kNameAbove-8);
     const int hearts = static_cast<int>((std::min)(std::ceil(puppet.hpMax - 0.01), double(kMaxHearts)));
     if (hearts <= 0) return;
     const double size = 36 * kHeartScale;
@@ -394,9 +408,9 @@ void DrawLabel(const Puppet& puppet) {
 void __cdecl DrawEndHook(yyc::CInstance* self, yyc::CInstance* other) {
     if (IsPuppetInstance(self)) return;
     g_origDrawEnd(self, other);
-    if (g_puppets.empty() && g_draw.overlay == nullptr) return;
     __try {
         gui::Begin(self);
+        party::DrawWorld(self);
         if (g_draw.overlay != nullptr) g_draw.overlay(self, kLocalPlayer);
         for (const auto& puppet : g_puppets) {
             if (yyc::FindInstance(puppet.id) != puppet.instance) continue;
@@ -551,9 +565,10 @@ void DestroyInstance(yyc::CInstance* localPlayer, const Puppet& puppet) {
 
 }  // namespace
 
-bool InstallHooks(LocalStepFn onLocalStep, LocalStepFn beforeLocalStep1) {
+bool InstallHooks(LocalStepFn onLocalStep, LocalStepFn beforeLocalStep1, LocalInputFn captureInput) {
     g_onLocalStep = onLocalStep;
     g_beforeLocalStep1 = beforeLocalStep1;
+    g_captureInput = captureInput;
     bool ok = Hook(yyc::va::Script_PlayerFind, reinterpret_cast<void*>(&PlayerFindHook), &g_origPlayerFind);
     ok = Hook(ev::Step_0, reinterpret_cast<void*>(&StepHook), &g_origStep) && ok;
     ok = Hook(ev::Step_1, reinterpret_cast<void*>(&Step1Hook), &g_origStep1) && ok;

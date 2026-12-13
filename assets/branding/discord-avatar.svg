@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 128 128" shape-rendering="crispEdges">
+<rect width="128" height="128" fill="#1e2d31"/>
+<path fill="#29423c" d="M0 96h128v32H0z"/>
+<path fill="#375d49" d="M0 103h128v25H0z"/>
+<!-- Two adventurers: dark outlines and simple pixel silhouettes -->
+<path fill="#101f22" d="M24 40h8V30h25v-7h18v7h7v10h7v15h-4v9h7v28h-8v10H25V92h-7V64h7v-9h-4V40z"/>
+<path fill="#e9bd85" d="M32 40h25v15H32z"/>
+<path fill="#805942" d="M32 31h25v9H32z"/>
+<path fill="#f0d39f" d="M32 40h25v5H32z"/>
+<path fill="#182a2a" d="M37 46h4v4h-4zm12 0h4v4h-4z"/>
+<path fill="#d17c49" d="M25 64h7v-8h25v8h7v24h-7v8H32v-8h-7z"/>
+<path fill="#b05e39" d="M32 80h25v16H32z"/>
+<path fill="#101f22" d="M71 40h6V29h25v11h7v15h-4v9h7v28h-7v10H78V92h-7V64h7v-9h-7z"/>
+<path fill="#ecbf8c" d="M78 40h24v15H78z"/>
+<path fill="#d9aa67" d="M78 31h24v9H78z"/>
+<path fill="#f3d8a4" d="M78 40h24v5H78z"/>
+<path fill="#182a2a" d="M82 46h4v4h-4zm12 0h4v4h-4z"/>
+<path fill="#75b69e" d="M71 64h7v-8h24v8h7v24h-7v8H78v-8h-7z"/>
+<path fill="#4d927c" d="M78 80h24v16H78z"/>
+<!-- Plus stays prominent even at small sizes -->
+<path fill="#101f22" d="M56 62h7v-7h12v7h7v12h-7v7H63v-7h-7z"/>
+<path fill="#f5d36f" d="M66 58h6v7h7v6h-7v7h-6v-7h-7v-6h7z"/>
+</svg>

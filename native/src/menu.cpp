@@ -190,7 +190,7 @@ Layout ComputeLayout() {
     Layout l{};
     const double w = gui::GuiWidth();
     const double h = gui::GuiHeight();
-    l.scale = h / 720.0;
+    l.scale = (std::min)(h / 720.0, w / 1000.0);
     const double s = l.scale;
     const double pw = (std::min)(960 * s, w - 40 * s);
     const double ph = (std::min)(600 * s, h - 40 * s);
@@ -202,9 +202,9 @@ Layout ComputeLayout() {
     l.connect = {p.x2 - 230 * s, p.y2 - 80 * s, p.x2 - 28 * s, p.y2 - 28 * s};
     l.ipBox = {l.connect.x1 - 340 * s, l.connect.y1, l.connect.x1 - 16 * s, l.connect.y2};
     l.nameBox = {l.ipBox.x1, l.ipBox.y1 - 68 * s, l.ipBox.x2, l.ipBox.y1 - 16 * s};
-    const double rowHeight = 72 * s;
-    double y = p.y1 + 110 * s;
-    for (size_t i = 0; i < g_servers.size() && y + rowHeight < l.back.y1 - 40 * s; ++i, y += rowHeight + 10 * s) {
+    const double rowHeight = 70 * s;
+    double y = p.y1 + 96 * s;
+    for (size_t i = 0; i < g_servers.size() && y + rowHeight <= l.nameBox.y1 - 44 * s; ++i, y += rowHeight + 8 * s) {
         const gui::Rect row{p.x1 + 28 * s, y, p.x2 - 28 * s, y + rowHeight};
         l.rows.push_back(row);
         l.joins.push_back({row.x2 - 190 * s, row.y1 + 10 * s, row.x2 - 12 * s, row.y2 - 10 * s});
@@ -218,7 +218,18 @@ void MenuText(double x, double y,
               double scale, int color,
               int align = gui::kAlignLeft, bool wide = false) {
     gui::Text(x, y, text, scale, color, align,
-              localization::g_russian, (wide && localization::g_russian) ? gui::GuiWidth() * 0.66 : 0.0, false, wide);
+              localization::g_russian, wide ? gui::GuiWidth() * 0.66 : 0.0, true, wide);
+}
+
+void ServerText(const gui::Rect& row, const gui::Rect& join, const lan::Server& server, double s) {
+    const double cy = (row.y1+row.y2)*.5, left = row.x1+24*s, right = join.x1-114*s;
+    gui::TextBox({left,cy-29*s,right,cy-1*s},server.hostName,2.1*s,color::kText,
+                 gui::kAlignLeft,localization::g_russian);
+    gui::TextBox({left,cy+2*s,right,cy+29*s},server.worldName+"   "+server.address,1.95*s,color::kDim,
+                 gui::kAlignLeft,localization::g_russian);
+    gui::TextBox({right+8*s,row.y1,join.x1-16*s,row.y2},
+                 std::to_string(server.players)+"/"+std::to_string(server.capacity),2.25*s,
+                 server.players < server.capacity ? color::kText : color::kDim,gui::kAlignRight,false);
 }
 
 void ButtonText(const gui::Rect& r,
@@ -283,14 +294,8 @@ void ButtonText(const gui::Rect& r,
         }
     }
 
-    gui::Text(
-        (r.x1 + r.x2 + space) / 2,
-        y, label, scale, color::kText,
-        gui::kAlignCenter,
-        localization::g_russian,
-        r.x2 - r.x1 - space - h * 0.24,
-        true
-    );
+    gui::TextBox({r.x1+space+h*.12,y-h*.34,r.x2-h*.12,y+h*.34},label,scale*1.5,
+                 color::kText,gui::kAlignCenter,localization::g_russian);
 }
 
 void FlatButton(const gui::Rect& r, const std::string& label, int fill, double mx, double my, double scale) {
@@ -301,10 +306,8 @@ void FlatButton(const gui::Rect& r, const std::string& label, int fill, double m
 
 void FieldValue(const gui::Rect& r, const std::string& text, bool focused, double inset, double textScale) {
     const bool caret = focused && (GetTickCount() / 500) % 2 == 0;
-    const double maxWidth = r.x2 - r.x1 - 2 * inset;
-    if (maxWidth <= 0) return;
-    gui::Text(r.x1 + inset, (r.y1 + r.y2) / 2, text + (caret ? "_" : ""), textScale, color::kText,
-              gui::kAlignLeft, localization::g_russian, maxWidth, false, false, focused && !caret);
+    gui::TextBox({r.x1+inset,r.y1+inset*.5,r.x2-inset,r.y2-inset*.5},text+(caret?"_":""),
+                 textScale*1.5,color::kText,gui::kAlignLeft,localization::g_russian,focused && !caret);
 }
 
 void DrawStatus(const Layout& l, double textScale) {
@@ -312,7 +315,7 @@ void DrawStatus(const Layout& l, double textScale) {
     const double width = l.panel.x2 - l.panel.x1 - 40 * l.scale;
     gui::Text((l.panel.x1 + l.panel.x2) / 2, l.nameBox.y1 - 26 * l.scale,
               localization::Tr(g_status.c_str()), textScale, color::kBorder,
-              gui::kAlignCenter, localization::g_russian, width);
+              gui::kAlignCenter, localization::g_russian, width, true, false, false, 30*l.scale);
 }
 
 void DrawFlat(const Layout& l) {
@@ -335,11 +338,7 @@ void DrawFlat(const Layout& l) {
         const gui::Rect& row = l.rows[i];
         const lan::Server& server = g_servers[i];
         gui::Fill(row, row.Contains(mx, my) ? color::kRowHover : color::kRow);
-        const double cy = (row.y1 + row.y2) / 2;
-        MenuText(row.x1 + 20 * s, cy - 14 * s, server.hostName, textScale, color::kText);
-        MenuText(row.x1 + 20 * s, cy + 16 * s, server.worldName + "   " + server.address, 1.5 * s, color::kDim);
-        MenuText(l.joins[i].x1 - 30 * s, cy, std::to_string(server.players) + "/" + std::to_string(server.capacity), textScale, color::kText,
-                  gui::kAlignRight);
+        ServerText(row,l.joins[i],server,s);
         const bool room = server.players < server.capacity;
         FlatButton(l.joins[i], localization::Tr(room ? "JOIN" : "FULL"), room ? color::kGreen : color::kGrey,
                    mx, my, textScale);
@@ -365,7 +364,7 @@ void SpriteButton(const gui::Rect& r, const std::string& label, int frame, doubl
     ButtonText(r, label, r.y1 + (r.y2 - r.y1) * 0.42, textScale);
 }
 
-// A text field: the game's dark box, with a white rim while typing into it. (The game font has its own outline.)
+// A text field: the game's dark box, with a white rim while typing into it.
 void Field(const gui::Rect& r, const std::string& label, const std::string& text, bool focused, double k,
            double textScale) {
     const double s = k / 2;
@@ -402,14 +401,8 @@ void DrawSprites(const Layout& l) {
         const lan::Server& server = g_servers[i];
         const bool hover = row.Contains(mx, my);
         gui::Box9(hover ? kSprTextBox : kSprTextBoxDisabled, hover ? 4 : 0, row, kBoxCorner, k);
-        const double cy = (row.y1 + row.y2) / 2;
-        MenuText(row.x1 + 24 * s, cy - 14 * s, server.hostName, textScale, color::kText);
-        MenuText(row.x1 + 24 * s, cy + 16 * s, server.worldName + "   " + server.address, 1.5 * s,
-                          color::kDim);
+        ServerText(row,l.joins[i],server,s);
         const bool room = server.players < server.capacity;
-        MenuText(l.joins[i].x1 - 30 * s, cy,
-                          std::to_string(server.players) + "/" + std::to_string(server.capacity), textScale,
-                          room ? color::kText : color::kDim, gui::kAlignRight);
         SpriteButton(l.joins[i], room ? localization::Tr("JOIN") : localization::Tr("FULL"), room ? kUiGreen : kUiGrey, mx, my, textScale);
     }
 
@@ -729,7 +722,9 @@ void __cdecl ControlStepHook(yyc::CInstance* self, yyc::CInstance* other) {
 void DrawVersionLabel(yyc::CInstance* self) {
     gui::Begin(self);
     gui::Call("draw_set_alpha", {1});
-    gui::Text(gui::GuiWidth() - 7, 80, kMultiplayerVersionLabel, 1, color::kText, gui::kAlignRight);
+    const double w = gui::GuiWidth(), h = gui::GuiHeight();
+    const double size = std::clamp(h / 480, 1., 4.);
+    gui::TextBox({7,80-7*size,w-7,80+7*size},kMultiplayerVersionLabel,size,color::kText,gui::kAlignRight,false);
     gui::End();
 }
 
@@ -766,8 +761,7 @@ void DrawCoopButton(yyc::CInstance* self) {
     gui::Fill({box.x1 + 1, box.y1 + 2, box.x2 + 1, box.y2 + 2}, color::kButtonShadow);
     gui::Fill(box, hover ? color::kPurpleLight : color::kPurple);
     gui::Frame(box, color::kButtonShadow);
-    gui::Text((box.x1 + box.x2) / 2, (box.y1 + box.y2) / 2, "COOP", kCoopButtonTextScale, color::kText,
-              gui::kAlignCenter);
+    gui::TextBox(box,"COOP",1.5*kCoopButtonTextScale,color::kText,gui::kAlignCenter,false);
     gui::End();
 }
 
