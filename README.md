@@ -10,6 +10,11 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/dertoofficial/forager-coop-plus/releases/tag/v0.1.0-plus-dev.14-alpha.4"><b>Download dev.14-alpha.4 · Скачать dev.14-alpha.4</b></a>
+  · <a href="https://github.com/dertoofficial/forager-coop-plus/releases">All releases · Все релизы</a>
+</p>
+
+<p align="center">
   <a href="https://discord.gg/v2qHvSBtUx"><img src="https://img.shields.io/badge/Discord-Join%20our%20community-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Forager Co-op Plus Discord"></a>
 </p>
 
@@ -21,7 +26,6 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/status-alpha-orange">
-  <img src="https://img.shields.io/badge/pre--release-dev.14--alpha.4-orange" alt="Pre-release dev.14-alpha.4">
   <img src="https://img.shields.io/badge/platform-Windows-0078D6">
   <img src="https://img.shields.io/badge/language-C%2B%2B-00599C">
   <img src="https://img.shields.io/badge/license-MIT-green">
@@ -32,7 +36,6 @@
   <a href="#english">English</a> •
   <a href="#русский">Русский</a> •
   <a href="https://dertoofficial.github.io/forager-coop-plus/">Project site</a> •
-  <a href="https://github.com/dertoofficial/forager-coop-plus/releases">Releases</a> •
   <a href="https://discord.gg/v2qHvSBtUx">Discord</a>
 </p>
 

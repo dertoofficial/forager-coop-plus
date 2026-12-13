@@ -1,4 +1,4 @@
-> **Forager Co-op Plus** · [Установка и описание](README.md#русский) · [Скачать Plus](https://github.com/dertoofficial/forager-coop-plus/releases) · [Discord Plus](https://discord.gg/v2qHvSBtUx) · [Сообщить об ошибке в Plus](https://github.com/dertoofficial/forager-coop-plus/issues)
+> **Forager Co-op Plus** · [Скачать dev.14-alpha.4](https://github.com/dertoofficial/forager-coop-plus/releases/tag/v0.1.0-plus-dev.14-alpha.4) · [Все релизы](https://github.com/dertoofficial/forager-coop-plus/releases) · [Установка и описание](README.md#русский) · [Discord Plus](https://discord.gg/v2qHvSBtUx) · [Сообщить об ошибке в Plus](https://github.com/dertoofficial/forager-coop-plus/issues)
 >
 > Ниже сохранено архивное руководство оригинального Forager Co-op. Его загрузки и контакты относятся к проекту melogo5.
 
