@@ -102,6 +102,22 @@ void RunTests() {
     Loopback(24,1);
     Loopback(rules::kProtocol,3);
     SimulateSteam();
+    auto guest = NewConnection(INVALID_SOCKET, 4, 0, false);
+    guest->greeted = true;
+    for (size_t i = 0; i < kDrainMessages + 5; ++i) {
+        const uint8_t body[] = {200, static_cast<uint8_t>(i)};
+        Deliver(guest, body, sizeof(body));
+    }
+    std::vector<Message> batch;
+    Drain(batch);
+    Require(batch.size() == kDrainMessages && g_inboxBytes == 5, "bounded incoming batch");
+    Drain(batch);
+    Require(batch.size() == kDrainMessages + 5 && g_incoming[guest->id].messages == 0 && g_inboxBytes == 0,
+            "incoming accounting after drain");
+    for (size_t i = 0; i < batch.size(); ++i) {
+        Require(batch[i].from == guest->id && batch[i].payload.at(0) == static_cast<uint8_t>(i), "inbox FIFO");
+    }
+    std::cout << "PASS bounded incoming batch preserves message order\n";
 }
 }
 }

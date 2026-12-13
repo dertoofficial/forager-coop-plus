@@ -2,6 +2,7 @@
 #include <windows.h>
 
 #include "MinHook.h"
+#include "debugport.h"
 #include "crash.h"
 #include "intro.h"
 #include "log.h"
@@ -71,11 +72,22 @@ DWORD WINAPI InstallCoop(LPVOID) {
     }
     const bool sessionOk = coop::SessionInstall();
     const bool menuOk = coop::MenuInstall();
+    if (!sessionOk || !menuOk) {
+        coop::Log("coop hooks discarded (session %s, menu %s)",
+                  sessionOk ? "ok" : "failed", menuOk ? "ok" : "failed");
+        MH_Uninitialize();
+        return 0;
+    }
     coop::IntroInstall();
     coop::TraceInstall();
     const MH_STATUS enabled = MH_EnableHook(MH_ALL_HOOKS);
-    coop::Log("hooks %s (session %s, menu %s)", enabled == MH_OK ? "enabled" : MH_StatusToString(enabled),
-              sessionOk ? "ok" : "incomplete", menuOk ? "ok" : "incomplete");
+    if (enabled != MH_OK) {
+        coop::Log("could not enable coop hooks: %s", MH_StatusToString(enabled));
+        MH_Uninitialize();
+        return 0;
+    }
+    coop::debugport::Start();
+    coop::Log("hooks enabled (session ok, menu ok)");
     return 0;
 }
 

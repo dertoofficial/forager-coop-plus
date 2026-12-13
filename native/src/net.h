@@ -57,7 +57,7 @@ void SendExcept(PeerId except, uint8_t type, const void* payload, size_t size);
 // Bytes queued for `peer` and not sent yet (0 if not linked). A big transfer waits on it to keep the queue short;
 // a peer whose queue grows past ~96 MB is dropped.
 size_t Backlog(PeerId peer);
-// Moves every message received since the last call into `out`.
+// Appends a bounded batch of received messages in wire order.
 void Drain(std::vector<Message>& out);
 
 // Called on the receive thread for every message before it is queued; return true to consume it.

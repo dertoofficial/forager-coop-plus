@@ -1,6 +1,7 @@
 // Coop session: started from the Coop menu (or -coop launch options for testing).
 // Each side sends its player's position/sprite ~20 times a second; the other side shows it as a puppet.
 #include "session.h"
+#include <iterator>
 
 #include <windows.h>
 #include <shellapi.h>
@@ -311,7 +312,6 @@ constexpr uint8_t kSharedTypes[] = {
     70,  // unlocks
     90,  // progress: museum lists
     91,  // quests
-    94,  // stations: craft state
     93,  // chests: a treasure chest opened
     104,  // puzzles: an E everyone does (the boss key)
     109,  // signs: a sign's text
@@ -388,13 +388,15 @@ std::vector<net::Message> g_deferred;
 void HandleMessages(yyc::CInstance* localPlayer) {
     std::vector<net::Message> inbox;
     inbox.swap(g_deferred);
-    net::Drain(inbox);
+    if (inbox.empty()) net::Drain(inbox);
     for (size_t index = 0; index < inbox.size(); ++index) {
         const net::Message& message = inbox[index];
         bool stop = false;
         if (dungeons::Handle(message, localPlayer, &stop)) {
             if (stop) {
-                g_deferred.assign(inbox.begin() + index + 1, inbox.end());
+                g_deferred.insert(g_deferred.end(),
+                                  std::make_move_iterator(inbox.begin() + index + 1),
+                                  std::make_move_iterator(inbox.end()));
                 return;
             }
             continue;
@@ -1026,7 +1028,6 @@ uint64_t GuestJoinActivity() { return g_joinActivity.load(); }
 }  // namespace session
 
 bool SessionInstall() {
-    debugport::Start();
     if (!inventory::InstallHooks() || !puppet::InstallHooks(&Tick, &RespawnIfDead, &CaptureItemPreviewInput)) {
         return false;
     }

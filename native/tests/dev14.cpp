@@ -3,6 +3,7 @@
 #include "inventory.h"
 #include "session.h"
 #include "character.h"
+#include "guest_name.h"
 #include "puppet.h"
 #include "coins.h"
 #include "world.h"
@@ -249,9 +250,40 @@ void TestTrade() {
     Check(!party::UploadReceipt(&request),"an unconfirmed payment cannot replace a character");
     Restart();
 }
+void TestGuestNames() {
+    const std::string name(character::kMaxName, 'A');
+    std::set<std::string> used;
+    const auto taken = [&](const std::string& key) { return used.count(key) != 0; };
+    used.insert(character::FileKey(name));
+    const auto second = character::AvailableName(name, taken);
+    Check(second.size() == character::kMaxName && second.substr(second.size() - 2) == "_2" &&
+          used.insert(character::FileKey(second)).second, "full-length duplicate gets a separate save key");
+    Check(used.insert(character::FileKey(character::AvailableName(name, taken))).second,
+          "third guest gets a different save key");
+    used.insert(character::FileKey("CON"));
+    Check(character::FileKey("con") == "_con" &&
+          used.insert(character::FileKey(character::AvailableName("_Con", taken))).second,
+          "reserved Windows alias and case use the final save key");
+    Check(character::FileKey("Longer_Name") == "longer_name", "existing named save keeps its key");
+}
+
 void TestFiles(int argc,char** argv) {
     std::vector<uint8_t> sample{'c','n','d','r',3,0,1,0,0,0,'C','H','A',0xD2,1,0,0,0,22,0,0,0,1};
     Check(files::HasCharacter(sample.data(),sample.size()),"compressed CHAR tag recognized");
+    const fs::path snapshotSource = "snapshot-source.cin";
+    std::vector<uint8_t> snapshot;
+    const auto before = sample;
+    Check(files::WriteAtomic(snapshotSource, sample.data(), sample.size()) &&
+          files::ReadCinder(snapshotSource, sample.size(), snapshot) && snapshot == before,
+          "capture a complete immutable copy");
+    sample.back() = 2;
+    Check(files::WriteAtomic(snapshotSource, sample.data(), sample.size()) && snapshot == before,
+          "changing slot bytes leaves a captured file untouched");
+    Check(!files::ReadCinder(snapshotSource, sample.size() - 1, snapshot) && snapshot == before,
+          "over-budget file never replaces the captured copy");
+    Check(files::WriteAtomic(snapshotSource, sample.data(), sample.size() - 1) &&
+          !files::ReadCinder(snapshotSource, sample.size(), snapshot) && snapshot == before,
+          "incomplete slot file never replaces the captured copy");
     sample[14] = 0;
     Check(!files::HasCharacter(sample.data(),sample.size()),"empty CHAR rejected");
     sample[14]=1; sample[10]='Z';
@@ -302,7 +334,7 @@ void TestFiles(int argc,char** argv) {
 }
 int main(int argc,char** argv) {
     try {
-        TestProgress(); TestWorld(); TestTrade(); TestFiles(argc,argv);
+        TestProgress(); TestWorld(); TestTrade(); TestGuestNames(); TestFiles(argc,argv);
         std::cout<<checks<<" checks passed\n";
     } catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<"\n";return 1;}
 }

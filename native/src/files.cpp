@@ -5,6 +5,7 @@
 #include <cstring>
 #include <fstream>
 #include <system_error>
+#include <utility>
 
 namespace coop::files {
 
@@ -40,6 +41,19 @@ bool HasCharacter(const uint8_t* data, size_t size) {
         found = true;
     }
     return found;
+}
+
+bool ReadCinder(const fs::path& path, size_t limit, std::vector<uint8_t>& data) {
+    std::ifstream input(path, std::ios::binary | std::ios::ate);
+    if (!input) return false;
+    const auto size = input.tellg();
+    if (size <= 0 || static_cast<uint64_t>(size) > limit) return false;
+    std::vector<uint8_t> bytes(static_cast<size_t>(size));
+    input.seekg(0);
+    if (!input.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size())) ||
+        !IsCompleteCinder(bytes.data(), bytes.size())) return false;
+    data = std::move(bytes);
+    return true;
 }
 
 bool WriteAtomic(const fs::path& path, const uint8_t* data, size_t size) {

@@ -6,6 +6,7 @@
 #include <mstcpip.h>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <condition_variable>
 #include <cstring>
@@ -49,6 +50,12 @@ constexpr DWORD kGreetMs = 10000;
 // Frames waiting to go to one peer. A peer that stops reading (suspended, its network gone quiet) would make the
 // queue grow for good: past this much the link is dropped.
 constexpr size_t kMaxQueued = 96 * 1024 * 1024;
+constexpr size_t kMaxIncomingBytes = 16 * 1024 * 1024;  // per peer
+constexpr size_t kMaxIncomingMessages = 4096;
+constexpr size_t kMaxInboxBytes = 64 * 1024 * 1024;
+constexpr size_t kMaxInboxMessages = 8192;
+constexpr size_t kDrainBytes = 2 * 1024 * 1024;
+constexpr size_t kDrainMessages = 256;
 constexpr DWORD kCloseSendTimeoutMs = 2000;    // Stop(): how long the last frames (the host's goodbye) may take
 
 using FramePtr = std::shared_ptr<const std::vector<uint8_t>>;
@@ -66,6 +73,7 @@ struct Connection {
     std::atomic<DWORD> probe{0};
     std::atomic<int> ping{-1};
     std::atomic<bool> dropped{false};  // Stop() let go of it: whatever still arrives is not queued
+    bool inboxFull = false;           // under g_callbackLock
     std::vector<uint8_t> pending;      // Steam: bytes of a frame still coming (Steam receive thread only)
     DWORD since = GetTickCount();
     std::atomic<DWORD> heard{GetTickCount()};  // Steam: when the last packet came
@@ -89,7 +97,13 @@ std::vector<ConnectionPtr> g_connections;  // in the order they connected; greet
 std::atomic<unsigned> g_joinGeneration{0};  // Stop() bumps it: older join threads give up
 std::atomic<unsigned> g_hostGeneration{0};  // ... and older host threads
 SOCKET g_listener = INVALID_SOCKET;
-std::vector<Message> g_inbox;
+std::deque<Message> g_inbox;
+struct IncomingUsage {
+    size_t bytes = 0;
+    size_t messages = 0;
+};
+std::array<IncomingUsage, 256> g_incoming;
+size_t g_inboxBytes = 0;
 PeerId g_nextGuestId = 1;
 bool g_started = false;
 std::atomic<ReceiveHandler> g_handler{nullptr};  // set by the game thread, read by the receive threads
@@ -285,7 +299,7 @@ void Greet(const ConnectionPtr& connection, const uint8_t* body, size_t size) {
 // A frame's body from `connection`: to the receive handler or into the inbox.
 void Deliver(const ConnectionPtr& connection, const uint8_t* body, size_t size) {
     std::lock_guard<std::mutex> callbacks(g_callbackLock);
-    if (connection->dropped || connection->refused) return;
+    if (connection->dropped || connection->refused || connection->inboxFull) return;
     if (!connection->greeted) {
         Greet(connection, body, size);
         return;
@@ -311,8 +325,23 @@ void Deliver(const ConnectionPtr& connection, const uint8_t* body, size_t size) 
     message.payload.assign(body + 1, body + size);
     const ReceiveHandler handler = g_handler.load();
     if (handler != nullptr && handler(message)) return;
-    std::lock_guard<std::mutex> guard(g_lock);
-    if (!connection->dropped) g_inbox.push_back(std::move(message));
+    {
+        std::lock_guard<std::mutex> guard(g_lock);
+        if (connection->dropped) return;
+        auto& usage = g_incoming[message.from];
+        const size_t bytes = message.payload.size();
+        if (usage.messages < kMaxIncomingMessages && bytes <= kMaxIncomingBytes - usage.bytes &&
+            g_inbox.size() < kMaxInboxMessages && bytes <= kMaxInboxBytes - g_inboxBytes) {
+            usage.bytes += bytes;
+            g_inboxBytes += bytes;
+            ++usage.messages;
+            g_inbox.push_back(std::move(message));
+            return;
+        }
+        connection->inboxFull = true;
+    }
+    Log("net: inbound queue limit reached for peer %u; closing the connection", connection->id);
+    Close(*connection, true);
 }
 
 void NotifyConnect(const ConnectionPtr& connection) {
@@ -647,6 +676,8 @@ void Stop() {
             g_listener = INVALID_SOCKET;
         }
         g_inbox.clear();
+        g_incoming = {};
+        g_inboxBytes = 0;
     }
     // Each writer sends what is queued (the host's goodbye) - for a short while at most - and ends its link.
     for (const auto& connection : connections) {
@@ -727,8 +758,20 @@ void SetConnectHandler(ConnectHandler handler) { g_onConnect = handler; }
 
 void Drain(std::vector<Message>& out) {
     std::lock_guard<std::mutex> guard(g_lock);
-    for (auto& message : g_inbox) out.push_back(std::move(message));
-    g_inbox.clear();
+    size_t bytes = 0;
+    for (size_t count = 0; !g_inbox.empty() && count < kDrainMessages; ++count) {
+        auto& message = g_inbox.front();
+        const size_t size = message.payload.size();
+        // A large message still gets its own turn, so it cannot block the queue indefinitely.
+        if (count > 0 && (bytes >= kDrainBytes || size > kDrainBytes - bytes)) break;
+        bytes += size;
+        auto& usage = g_incoming[message.from];
+        usage.bytes -= size;
+        g_inboxBytes -= size;
+        --usage.messages;
+        out.push_back(std::move(message));
+        g_inbox.pop_front();
+    }
 }
 
 }  // namespace coop::net

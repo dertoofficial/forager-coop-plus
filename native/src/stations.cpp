@@ -128,21 +128,26 @@ int FindStation(yyc::CInstance* self, const Key& key) {
     return kNoOne;
 }
 
-void ApplyState(yyc::CInstance* self, const std::vector<uint8_t>& p) {
-    if (p.size() < 13) return;
+bool ReadStateKey(const std::vector<uint8_t>& p, Key& key) {
+    if (p.size() < 13) return false;
+    const size_t cells = p[12];
+    if (cells > kMaxCells || p.size() != 13 + cells * 8 + kStateSlotCount * 9) return false;
     int32_t head[3] = {};
     memcpy(head, p.data(), sizeof(head));
-    const Key key{head[0], head[1], head[2]};
-    const size_t cells = p[12];
-    if (cells > kMaxCells || p.size() != 13 + cells * 8 + kStateSlotCount * 9) return;
+    key = {head[0], head[1], head[2]};
+    return true;
+}
+
+void ApplyState(yyc::CInstance* self, const Key& key, const std::vector<uint8_t>& p) {
     const int station = FindStation(self, key);
     if (station == kNoOne) return;  // asleep here (off-screen): nothing to show anyway
     if (g_mirrors.count(key) == 0) {
-        Log("stations: showing the other player's craft at station %d at (%d, %d)", head[0], head[1], head[2]);
+        Log("stations: showing the other player's craft at station %d at (%d, %d)",
+            std::get<0>(key), std::get<1>(key), std::get<2>(key));
     }
     g_mirrors[key] = station;
     size_t at = 13;
-    for (size_t i = 0; i < cells; ++i, at += 8) {
+    for (size_t i = 0; i < p[12]; ++i, at += 8) {
         double v = 0;
         memcpy(&v, p.data() + at, 8);
         yyc::RValue cell = yyc::Real(v);
@@ -449,13 +454,15 @@ void LeaveDenied(yyc::CInstance* self, const Key& key) {
 
 bool Handle(const net::Message& message, yyc::CInstance* localPlayer) {
     if (message.type == kStationState) {
-        // A guest's craft must not overwrite one running here at the host's own station.
-        if (message.from != net::kHostPeer && message.payload.size() >= 12) {
-            int32_t head[3] = {};
-            memcpy(head, message.payload.data(), sizeof(head));
-            if (UsedHere(localPlayer, Key{head[0], head[1], head[2]})) return true;
+        Key key{};
+        if (!ReadStateKey(message.payload, key)) return true;
+        if (message.from != net::kHostPeer) {
+            const auto owner = g_peerOwners.find(key);
+            if (owner == g_peerOwners.end() || owner->second != message.from || UsedHere(localPlayer, key)) return true;
+            // The host may have the station asleep while another guest is looking at it.
+            net::SendExcept(message.from, kStationState, message.payload.data(), message.payload.size());
         }
-        ApplyState(localPlayer, message.payload);
+        ApplyState(localPlayer, key, message.payload);
         return true;
     }
     if (message.type != kStation && message.type != kStationDenied) return false;

@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <fstream>
 #include <mutex>
+#include <new>
 #include <set>
 #include <string>
 #include <thread>
@@ -48,6 +49,8 @@ constexpr char kMarkerName[] = "coop_world.txt";
 int g_settleSteps = 0;
 int g_pendingSlot = 0;
 std::vector<net::PeerId> g_pendingPeers;  // guests waiting for the save in progress
+std::mutex g_snapshotLock;               // only one immutable snapshot in memory at a time
+std::atomic<unsigned> g_snapshotGeneration{0};
 
 // Guest state (game thread).
 bool (*g_isGuest)() = nullptr;
@@ -122,16 +125,14 @@ void Put32(std::vector<uint8_t>& out, uint32_t v) {
 
 uint32_t Get32(const uint8_t* p) { return p[0] | (p[1] << 8) | (p[2] << 16) | (static_cast<uint32_t>(p[3]) << 24); }
 
-bool SendFile(net::PeerId peer, const fs::path& root, const fs::path& file) {
-    const std::string relative = file.lexically_relative(root).generic_u8string();
-    std::ifstream in(file, std::ios::binary | std::ios::ate);
-    if (!in) return false;
-    const auto size = in.tellg();
-    if (size <= 0 || size > kMaxFileSize) return false;
-    std::vector<uint8_t> data(static_cast<size_t>(size));
-    in.seekg(0);
-    if (!in.read(reinterpret_cast<char*>(data.data()), static_cast<std::streamsize>(data.size()))) return false;
+struct SnapshotFile {
+    std::string relative;
+    std::vector<uint8_t> data;
+};
 
+bool SendFile(net::PeerId peer, const SnapshotFile& file, unsigned generation) {
+    const auto& relative = file.relative;
+    const auto& data = file.data;
     std::vector<uint8_t> header;
     header.push_back(static_cast<uint8_t>(relative.size() & 0xFF));
     header.push_back(static_cast<uint8_t>(relative.size() >> 8));
@@ -139,41 +140,36 @@ bool SendFile(net::PeerId peer, const fs::path& root, const fs::path& file) {
     Put32(header, static_cast<uint32_t>(data.size()));
     if (!net::SendTo(peer, kWorldFile, header.data(), header.size())) return false;
     for (size_t offset = 0; offset < data.size(); offset += kChunkSize) {
+        if (g_snapshotGeneration != generation) return false;
         const size_t size = (std::min)(kChunkSize, data.size() - offset);
         if (!net::SendTo(peer, kWorldChunk, data.data() + offset, size)) return false;
-        while (net::Backlog(peer) > kMaxBacklog) Sleep(5);  // this thread, not the game, waits for a slow link
+        const auto start = GetTickCount64();
+        while (net::Backlog(peer) > kMaxBacklog) {
+            if (g_snapshotGeneration != generation || GetTickCount64() - start >= 10000) return false;
+            Sleep(5);
+        }
     }
     return true;
 }
 
-// Sizes and write times of the slot's files: the same twice in a row means the save is done writing.
-std::vector<std::pair<uintmax_t, fs::file_time_type>> Stamps(const std::vector<fs::path>& files) {
-    std::vector<std::pair<uintmax_t, fs::file_time_type>> stamps;
-    std::error_code error;
-    for (const auto& file : files) stamps.emplace_back(fs::file_size(file, error), fs::last_write_time(file, error));
-    return stamps;
-}
+using FileStamp = std::pair<uintmax_t, fs::file_time_type>;
 
-// SaveGame writes as the game sees fit; the snapshot starts a fixed while after it. A file still being written then
-// went out cut short: wait (up to ~5 s) until the files stop changing.
-void WaitUntilWritten(const std::vector<fs::path>& files) {
-    constexpr DWORD kCheckMs = 250;
-    constexpr int kMaxChecks = 20;
-    auto last = Stamps(files);
-    for (int i = 0; i < kMaxChecks; ++i) {
-        Sleep(kCheckMs);
-        auto now = Stamps(files);
-        if (now == last) return;
-        last = std::move(now);
+bool ReadStamps(const std::vector<fs::path>& files, std::vector<FileStamp>& stamps) {
+    stamps.clear();
+    std::error_code error;
+    for (const auto& file : files) {
+        const auto size = fs::file_size(file, error);
+        if (error) return false;
+        const auto modified = fs::last_write_time(file, error);
+        if (error) return false;
+        stamps.emplace_back(size, modified);
     }
-    Log("world: the save was still changing after %d ms - sending it as it is", kCheckMs * kMaxChecks);
+    return true;
 }
 
-void SendSnapshot(int slotNumber, std::vector<net::PeerId> peers) {
-    const std::string slot = "saveData" + std::to_string(slotNumber);
-    const fs::path root = SaveRoot() / fs::u8path(slot);
+bool WorldPaths(const fs::path& root, std::vector<fs::path>& files) {
     std::error_code error;
-    std::vector<fs::path> files;
+    files.clear();
     for (fs::recursive_directory_iterator entry(root, error), end; !error && entry != end; entry.increment(error)) {
         const auto& path = entry->path();
         const std::string relative = path.lexically_relative(root).generic_u8string();
@@ -183,22 +179,77 @@ void SendSnapshot(int slotNumber, std::vector<net::PeerId> peers) {
         }
         if (entry->is_regular_file(error) && IsSafeRelativePath(relative) && IsWorldFile(PathKey(relative))) {
             files.push_back(path);
+            if (files.size() > kMaxFiles) return false;
         }
     }
-    if (error || files.empty() || files.size() > kMaxFiles) {
-        Log("world: cannot read slot %s", slot.c_str());
-        for (const net::PeerId peer : peers) net::SendTo(peer, kWorldEnd, nullptr, 0);
+    std::sort(files.begin(), files.end());
+    return !error && !files.empty();
+}
+
+bool CaptureSnapshot(const fs::path& root, unsigned generation, std::vector<SnapshotFile>& snapshot) {
+    constexpr int kMaxChecks = 20;
+    for (int attempt = 0; attempt < kMaxChecks && g_snapshotGeneration == generation; ++attempt) {
+        std::vector<fs::path> paths, checkedPaths;
+        std::vector<FileStamp> before, stable, after;
+        if (!WorldPaths(root, paths) || !ReadStamps(paths, before)) return false;
+        Sleep(250);
+        if (!WorldPaths(root, checkedPaths) || checkedPaths != paths || !ReadStamps(paths, stable) || before != stable) {
+            continue;
+        }
+        snapshot.clear();
+        size_t total = 0;
+        bool hasData = false, hasMainZone = false;
+        for (const auto& path : paths) {
+            if (g_snapshotGeneration != generation) return false;
+            SnapshotFile file{path.lexically_relative(root).generic_u8string(), {}};
+            const auto limit = (std::min)(static_cast<uint64_t>(kMaxFileSize), kMaxSnapshotSize - total);
+            if (!files::ReadCinder(path, static_cast<size_t>(limit), file.data)) break;
+            const auto key = PathKey(file.relative);
+            hasData = hasData || key == "data.cin";
+            hasMainZone = hasMainZone || key == "zones/forager.main.cin";
+            total += file.data.size();
+            snapshot.push_back(std::move(file));
+        }
+        if (WorldPaths(root, checkedPaths) && checkedPaths == paths && ReadStamps(paths, after) && stable == after) {
+            return snapshot.size() == paths.size() && hasData && hasMainZone;
+        }
+    }
+    return false;
+}
+
+void SendSnapshot(int slotNumber, std::vector<net::PeerId> peers, unsigned generation) {
+    std::lock_guard<std::mutex> lock(g_snapshotLock);
+    if (g_snapshotGeneration != generation) return;
+    const std::string slot = "saveData" + std::to_string(slotNumber);
+    const fs::path area = SaveRoot();
+    std::vector<SnapshotFile> snapshot;
+    bool captured = false;
+    try {
+        captured = !area.empty() && CaptureSnapshot(area / fs::u8path(slot), generation, snapshot);
+    } catch (const std::bad_alloc&) {
+        Log("world: not enough memory to capture %s", slot.c_str());
+    }
+    if (!captured) {
+        if (g_snapshotGeneration != generation) return;
+        Log("world: could not capture a complete stable snapshot of %s", slot.c_str());
+        for (const auto peer : peers) net::SendTo(peer, kWorldEnd, nullptr, 0);
         return;
     }
-    WaitUntilWritten(files);
     std::vector<uint8_t> begin;
-    Put32(begin, static_cast<uint32_t>(files.size()));
+    Put32(begin, static_cast<uint32_t>(snapshot.size()));
     for (const net::PeerId peer : peers) {
+        if (g_snapshotGeneration != generation) return;
         bool ok = net::SendTo(peer, kWorldBegin, begin.data(), begin.size());
-        for (const auto& file : files) ok = ok && SendFile(peer, root, file);
-        ok = net::SendTo(peer, kWorldEnd, nullptr, 0) && ok;
-        Log("world: snapshot of %s (%zu files) to guest %u %s", slot.c_str(), files.size(), peer,
-            ok ? "sent" : "FAILED");
+        for (const auto& file : snapshot) {
+            if (!ok) break;
+            ok = SendFile(peer, file, generation);
+        }
+        if (g_snapshotGeneration != generation) return;
+        // A nonempty end marks a partial send as failed even if the file count happened to match.
+        const uint8_t failed = 1;
+        const bool ended = net::SendTo(peer, kWorldEnd, ok ? nullptr : &failed, ok ? 0 : 1);
+        Log("world: snapshot of %s (%zu files) to guest %u %s", slot.c_str(), snapshot.size(), peer,
+            ok && ended ? "sent" : "FAILED");
     }
 }
 
@@ -474,7 +525,7 @@ void HostRequestSnapshot(yyc::CInstance* localPlayer, net::PeerId peer) {
 
 void HostTick() {
     if (g_settleSteps == 0 || --g_settleSteps != 0) return;
-    std::thread(SendSnapshot, g_pendingSlot, std::move(g_pendingPeers)).detach();
+    std::thread(SendSnapshot, g_pendingSlot, std::move(g_pendingPeers), g_snapshotGeneration.load()).detach();
     g_pendingPeers.clear();
 }
 
@@ -541,6 +592,7 @@ bool HandleMessage(const net::Message& message) {
 }
 
 void Reset() {
+    ++g_snapshotGeneration;
     std::lock_guard<std::mutex> guard(g_receiveLock);
     g_file.close();
     g_fileRemaining = 0;

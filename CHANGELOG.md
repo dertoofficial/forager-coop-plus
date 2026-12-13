@@ -2,6 +2,13 @@
 
 Player-facing changes in Forager Co-op Plus. Earlier entries describe the original Forager Co-op releases.
 
+## Unreleased
+
+- Keep separate character files when guests choose the same long name.
+- Send crafting updates to other guests after the host accepts the station owner.
+- Verify and capture the complete world before sending it to guests. A failed capture leaves the host's saves intact.
+- Limit network work per game step and stop co-op startup if required game hooks cannot be installed.
+
 ## v0.1.0-plus-dev.14-alpha.4
 
 Первая публичная альфа Forager Co-op Plus. В ней доступны передача и выброс предметов, настройки общего прогресса, список игроков с пингом по Tab и награды для вернувшихся игроков. Интерфейс в мире использует штатный шрифт Forager. Понадобится Steam-версия Forager 4.1.9 для Windows.
