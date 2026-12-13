@@ -28,6 +28,8 @@ jobs:
         run: |
           mkdir -p site/assets
           cp assets/screenshots/menu-en.png assets/screenshots/menu-ru.png site/assets/
+      - name: Record build revision
+        run: printf '%s\\n' "$GITHUB_SHA" > site/revision.txt
       - name: Add IndexNow verification file
         env:
           INDEXNOW_KEY: ${{ secrets.INDEXNOW_VERIFICATION_KEY }}
@@ -54,12 +56,18 @@ jobs:
       - name: Verify published site
         run: |
           site="https://dertoofficial.github.io/forager-coop-plus"
-          for locale in "" "ru/"; do
-            curl --fail --silent --show-error --retry 5 --retry-all-errors --max-time 25 "$site/$locale?v=${GITHUB_SHA}" -o "$RUNNER_TEMP/page.html"
-            grep -q 'data-motion-toggle' "$RUNNER_TEMP/page.html"
-            grep -q 'script.js?v=11' "$RUNNER_TEMP/page.html"
+          for attempt in 1 2 3 4 5 6; do
+            revision=$(curl --fail --silent --show-error --max-time 20 "$site/revision.txt?v=$GITHUB_SHA" || true)
+            if [[ "$revision" == "$GITHUB_SHA" ]]; then break; fi
+            sleep 5
           done
-          curl --fail --silent --show-error --retry 5 --max-time 25 "$site/script.js?v=11" -o "$RUNNER_TEMP/site.js"
+          [[ "$revision" == "$GITHUB_SHA" ]]
+          for locale in "" "ru/"; do
+            curl --fail --silent --show-error --retry 5 --retry-all-errors --max-time 25 "$site/$locale?v=$GITHUB_SHA" -o "$RUNNER_TEMP/page.html"
+            grep -q 'data-motion-toggle' "$RUNNER_TEMP/page.html"
+            grep -Eq 'script\.js\?v=[0-9]+' "$RUNNER_TEMP/page.html"
+          done
+          curl --fail --silent --show-error --retry 5 --max-time 25 "$site/script.js?v=$GITHUB_SHA" -o "$RUNNER_TEMP/site.js"
           node --check "$RUNNER_TEMP/site.js"
           for file in style.css studio.css motion.css assets/menu-en.png assets/menu-ru.png; do
             curl --fail --silent --show-error --retry 3 --max-time 25 "$site/$file" -o /dev/null

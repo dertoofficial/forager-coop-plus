@@ -19,3 +19,6 @@ Repository source sizes before this change: English HTML 22652 bytes, Russian HT
 Run the browser matrix and inspect the artifacts, fix any remaining errors and document actual post-deploy results. A successful deployment alone is not final acceptance. The local browser environment could not resolve the public domain, so actual checks are delegated to CI; the new tests have not executed yet.
 
 Next command: review results, repair outstanding failures, then close the pass with evidence. No further design expansion until the gate is reviewed.
+
+## QA follow-up
+Test probes read the default WebGL framebuffer immediately after a draw: assert nonempty colored geometry, transparency and no GL error. Initial-load lab observations are saved before interaction or reload. Pages package includes a revision marker so the public smoke check verifies the deployed commit rather than a hard-coded asset version. These checks are pending CI execution. No physical GPU or refresh-rate claims.

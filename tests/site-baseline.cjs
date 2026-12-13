@@ -46,6 +46,13 @@ const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",
         offscreen:all.map(e=>({name:e.id||e.className,left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right})).filter(e=>e.left< -1||e.right>vp+1),
         image:document.querySelector(".hero img").naturalWidth,regions:document.querySelectorAll("[data-region]").length,lang:document.documentElement.lang};
     });
+    const initialLab=await page.evaluate(async()=>{
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      const m=window.__lab;
+      let max=0,total=0,first=-1,last=-1;
+      for(const s of m.shifts){if(first<0||s.time-last>1000||s.time-first>5000){first=s.time;total=0;}last=s.time;total+=s.value;max=Math.max(max,total);}
+      return {lcpMs:m.lcp,cls:(PerformanceObserver.supportedEntryTypes||[]).includes("layout-shift")?max:null,longTasks:m.longTasks.slice(),resources:performance.getEntriesByType("resource").map(r=>({name:new URL(r.name).pathname,transferSize:r.transferSize,decodedBodySize:r.decodedBodySize}))};
+    });
     phase="keyboard skip link";
     let focus=false;
     await page.keyboard.press("Tab");
@@ -105,6 +112,22 @@ const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",
       await canvas.waitFor({state:"visible",timeout:15000});
       await page.waitForFunction(()=>document.querySelector("#island").dataset.renderState==="ready");
       assert.equal(await canvas.getAttribute("data-shadow"),"mapped","Geometry shadow map must be active");
+      // Sample immediately after a real default-framebuffer draw, before compositor clears it.
+      const pixels=await page.evaluate(()=>new Promise((resolve,reject)=>{
+        const c=document.querySelector("#island"),gl=c.getContext("webgl"),original=gl.drawArrays;
+        const timer=setTimeout(()=>{gl.drawArrays=original;reject(Error("No frame for pixel probe"));},6000);
+        gl.drawArrays=function(...args){
+          original.apply(this,args);
+          if(this.getParameter(this.FRAMEBUFFER_BINDING)!==null)return;
+          gl.drawArrays=original;clearTimeout(timer);
+          const data=new Uint8Array(c.width*c.height*4);this.readPixels(0,0,c.width,c.height,this.RGBA,this.UNSIGNED_BYTE,data);
+          let opaque=0,transparent=0;const colors=new Set();
+          for(let i=0;i<data.length;i+=4){if(data[i+3]>200){opaque++;if(colors.size<256)colors.add((data[i]<<16)|(data[i+1]<<8)|data[i+2]);}else if(data[i+3]<5)transparent++;}
+          resolve({opaque,transparent,colors:colors.size,total:c.width*c.height,glError:this.getError()});
+        };
+        document.querySelector('[data-orbit="right"]').click();
+      }));
+      assert(pixels.opaque>pixels.total*.03&&pixels.transparent>0&&pixels.colors>12&&pixels.glError===0,"WebGL must render varied visible geometry, not an empty canvas");
       const angles=[];
       for(const preset of ["reset","front","top"]){
         await page.locator('[data-orbit="'+preset+'"]').click();
@@ -130,7 +153,7 @@ const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",
         const sorted=times.slice(1).sort((a,b)=>a-b);
         return {count:sorted.length,medianMs:sorted[Math.floor(sorted.length/2)]??null,p95Ms:sorted[Math.min(sorted.length-1,Math.floor(sorted.length*.95))]??null,maxMs:sorted.at(-1)??null};
       });
-      world={angles,contextRestored:lost?true:"extension unavailable",rafIntervals:samples};
+      world={angles,contextRestored:lost?true:"extension unavailable",rafIntervals:samples,pixels};
     }
     phase="motion and media preference";
     let motion=null;
@@ -167,7 +190,7 @@ const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",
       for(const s of m.shifts){if(first<0||s.time-last>1000||s.time-first>5000){first=s.time;total=0;}last=s.time;total+=s.value;max=Math.max(max,total);}
       return {lcpMs:m.lcp,cls:(PerformanceObserver.supportedEntryTypes||[]).includes("layout-shift")?max:null,longTasks:m.longTasks,resources:performance.getEntriesByType("resource").map(r=>({name:new URL(r.name).pathname,transferSize:r.transferSize,decodedBodySize:r.decodedBodySize}))};
     });
-    const row={lang,theme,width,...state,skipFocus:focus,hovered,errors,warnings,studio,world,motion,lab};rows.push(row);
+    const row={lang,theme,width,...state,skipFocus:focus,hovered,errors,warnings,studio,world,motion,initialLab,lab};rows.push(row);
     if(state.scrollWidth>state.viewport+1||state.offscreen.length||hovered.some(v=>v.scrollWidth>v.viewport+1)||!state.image||state.regions!==10||state.lang!==lang||errors.length||(!baseline&&!focus))failures.push(row);
    }catch(e){failures.push({lang,theme,width,phase,error:String(e),stack:e.stack,errors,warnings});}
    finally{await page.close();}
