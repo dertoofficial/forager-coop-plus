@@ -73,6 +73,8 @@ inline void TextBox(const Rect& r, const std::string& text, double pixelSize, in
 }
 // Restores the draw state the game expects (font, colour, alignment).
 void End();
+// Forager DrawTextOutline, centred and fitted to the available cell.
+void GameLabel(Rect cell, const std::string& label, double scale, bool russian, double alpha=1);
 
 // keyboard_string: the text typed since it was last reset.
 std::string TypedText();

@@ -3,6 +3,8 @@
 #define NOMINMAX
 #include <windows.h>
 #include <cmath>
+#include <tuple>
+#include <vector>
 #include "character.h"
 #include "gui.h"
 #include "inventory.h"
@@ -200,15 +202,55 @@ void DrawPing(net::PeerId peer, double x, double y) {
     const int ms = Ping(peer);
     if (ms >= 0) gui::GameTextBox({x-18,y-3.5,x+18,y+3.5},std::to_string(ms),.52,Color(ms),gui::kAlignCenter,localization::g_russian);
 }
+// Labels are visual only. Preserve the individual pickup IDs and positions.
+struct Pile {
+    double x,y;
+    int64_t count;
+};
+using Piles=std::map<std::tuple<int,int,int>,Pile>;
+static void AddPile(Piles& piles,const book::Drop& d) {
+    const auto key=std::make_tuple(int(std::floor(d.y/16)),int(std::floor(d.x/16)),d.item);
+    auto& pile=piles.try_emplace(key,Pile{d.x,d.y,0}).first->second;
+    pile.count+=d.count;
+}
+static Rect CountBox(double x,double y,size_t digits,const std::vector<Rect>& occupied) {
+    const double half=std::max(5.,4.*digits+1);
+    // Keep the centre directly over the item. Prefer the lowest free row.
+    Rect box{x-half,y-25,x+half,y-14};
+    // Mark every row crossed by an icon or an earlier label in one pass.
+    const int rows=std::max(1,1+int(box.y1/12));
+    std::vector<bool> busy(rows);
+    for (const auto& other:occupied) {
+        if (other.x1>=box.x2 || other.x2<=box.x1 || other.y1>=box.y2) continue;
+        const int first=std::max(0,1+int(std::floor((box.y1-other.y2)/12)));
+        for (int row=first;row<rows && box.y2-row*12>other.y1;++row) busy[row]=true;
+    }
+    const auto free=std::find(busy.begin(),busy.end(),false);
+    const double offset=free==busy.end() ? 0 : 12.*(free-busy.begin());
+    box.y1-=offset;
+    box.y2-=offset;
+    return box;
+}
 void DrawWorld(yyc::CInstance* self) {
     if (!inField || ground.empty()) return;
     const double x = yyc::GetBuiltinReal(self,yyc::va::YYVar_x), y = yyc::GetBuiltinReal(self,yyc::va::YYVar_y);
+    Piles piles;
+    std::vector<Rect> occupied;
     for (const auto& [id,d] : ground) {
         if (!rules::InReach(x,y,d.x,d.y,640)) continue;
         gui::Fill({d.x-5,d.y-1,d.x+5,d.y+1},panel,.5);
         const double lift = std::sin(GetTickCount64()*.004+id);
         inventory::Icon(self,d.item,d.x,d.y-6+lift,13);
-        if (d.count>1) gui::GameTextBox({d.x-22,d.y-20,d.x+22,d.y-13},std::to_string(d.count),.52,gold,gui::kAlignCenter,localization::g_russian);
+        AddPile(piles,d);
+        occupied.push_back({d.x-7,d.y-14,d.x+7,d.y+2});
+    }
+    for (const auto& entry:piles) {
+        const auto& pile=entry.second;
+        if (pile.count<=1) continue;
+        const auto text=std::to_string(pile.count);
+        const auto box=CountBox(pile.x,pile.y,text.size(),occupied);
+        occupied.push_back(box);
+        gui::GameLabel(box,text,.36,localization::g_russian);
     }
 }
 }  // namespace coop::party

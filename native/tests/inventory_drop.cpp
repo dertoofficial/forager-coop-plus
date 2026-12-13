@@ -16,7 +16,7 @@ using namespace coop::inventory;
 yyc::CInstance menu{10}, player{20}, card{30}, buttons[]{{40},{41},{42},{43}};
 std::map<std::pair<int,int>,double> fields;
 bool open=true, pressed=false, shift=false, accepted=true;
-int sent=0, count=7;
+int sent=0, count=7, countdown=0;
 double mouseY=0;
 }
 
@@ -64,7 +64,12 @@ template<> ScriptFn At<ScriptFn>(uint32_t va) {
         return out;
     };
     if (va==kDrawBoxExt) return [](CInstance*,CInstance*,RValue* out,int n,RValue** args) {
-        assert(n==8 && args[2]->real==330 && args[3]->real==568);
+        assert(n==8);
+        if (args[2]->real==510) {
+            assert(args[3]->real==450 && args[4]->real==670 && args[5]->real==502);
+            return out;
+        }
+        assert(args[2]->real==330 && args[3]->real==568);
         assert(args[4]->real==670 && args[5]->real==620);
         return out;
     };
@@ -105,13 +110,20 @@ double MouseX() { return 500; }
 double MouseY() { return mouseY; }
 bool MousePressed() { return pressed; }
 double Call(const char*,std::initializer_list<double> keys) { return *keys.begin()==VK_SHIFT && shift; }
-void Text(double,double,const std::string& label,double,int,int,bool,double,bool,bool,bool,double,double,double) {
+void GameLabel(Rect r,const std::string& label,double scale,bool,double alpha) {
+    assert(scale==1.2 && alpha==1);
+    if (r.x1>500) {
+        assert(label=="delete "+std::to_string(countdown));
+        countdown=0;
+        return;
+    }
     assert(label==(shift ? "drop all" : "drop"));
 }
 }
 }
 int main() {
     fields={{{10,kItemMenu},30},{{10,kSelected},9},{{20,kInventory},1},{{20,kSize},1},
+        {{41,kTrueX},510},{{41,kTrueY},450},{{41,kTrueWidth},160},{{41,kTrueHeight},52},
         {{30,kTrueX},280},{{30,kTrueY},80},{{30,kTrueWidth},440},{{30,kTrueHeight},560},{{30,kTrueAlpha},1}};
     for (int i=0;i<4;++i) {
         fields[{10,kButtons[i]}]=40+i;
@@ -128,6 +140,21 @@ int main() {
     };
     frame(true,600); // opening click
     assert(!sent && Metric(41,kHeight)==52 && Metric(43,kVertOffset)==175);
+    g_menu=10;
+    g_canDrop=true;
+    auto item=yyc::Real(9);
+    yyc::RValue* args[]{&item};
+    assert(!InterceptDiscard(yyc::At<void*>(0x00D5F249),1,args));
+    assert(InterceptDiscard(yyc::At<void*>(0x00D5F14D),1,args));
+    for (int n=3;n>0;--n) {
+        countdown=n;
+        deleteUntil=GetTickCount64()+n*1000-200;
+        frame(false,600);
+        assert(countdown==0);
+    }
+    assert(!InterceptDiscard(yyc::At<void*>(0x00D5F14D),1,args));
+    g_menu=-1;
+    g_canDrop=false;
     frame(true,540); // vanilla row
     assert(!sent && !BlocksPointer(&menu));
     frame(true,600,true);

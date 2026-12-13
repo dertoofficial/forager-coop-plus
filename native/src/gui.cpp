@@ -181,6 +181,30 @@ void Text(double x, double y, const std::string& mixedCase, double scale, int co
     yyc::Free(&args[2]);
 }
 
+void GameLabel(Rect cell,const std::string& label,double scale,bool russian,double alpha) {
+    if (label.empty() || scale<=0 || alpha<=0) return;
+    yyc::RValue font{};
+    CallScript(kScriptGetFont,&font);
+    std::vector<yyc::RValue> arg{font};
+    CallWith("draw_set_font",arg);
+    yyc::Free(&font);
+    Call("draw_set_halign",{kAlignCenter});
+    Call("draw_set_valign",{1});
+    arg[0]=yyc::String(label.c_str());
+    const double width=CallWith("string_width",arg)+4;
+    const double height=CallWith("string_height",arg)+4;
+    const double s=FitScale(scale,width,height,cell.x2-cell.x1,cell.y2-cell.y1);
+    // DrawTextOutline(x,y,str,colour,alpha,xscale,yscale,angle).
+    yyc::RValue values[]{yyc::Real(std::round((cell.x1+cell.x2)*.5)),
+        yyc::Real(std::round((cell.y1+cell.y2)*.5+(russian ? 0 : kFontCellOffset*s))),
+        arg[0],yyc::Real(kWhite),yyc::Real(alpha),yyc::Real(s),yyc::Real(s),yyc::Real(0)}, result{};
+    yyc::RValue* args[8];
+    for (int i=0;i<8;++i) args[i]=&values[i];
+    yyc::At<yyc::ScriptFn>(0x00795EB0)(g_self,g_self,&result,8,args);
+    yyc::Free(&result);
+    yyc::Free(&arg[0]);
+}
+
 void End() {
     yyc::RValue result{};
     CallScript(kScriptDrawReset, &result);

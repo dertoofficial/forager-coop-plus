@@ -8,6 +8,7 @@ int draws=0, fontCalls=0, backgrounds=0, sprites=0;
 double opacity=1;
 bool filtering=true;
 int switches=0;
+int outlined=0;
 }
 namespace yyc {
 bool GetBuiltinVar(CInstance*,uint32_t,RValue*) { return false; }
@@ -27,7 +28,15 @@ RValue* __cdecl Font(CInstance*,CInstance*,RValue* out,int,RValue**) {
     *out=Real(17);
     return out;
 }
+RValue* __cdecl Outline(CInstance*,CInstance*,RValue* out,int n,RValue** args) {
+    assert(n==8 && args[0]->real==170 && args[1]->real==26);
+    assert(args[2]->kind==kString && args[3]->real==coop::gui::kWhite && args[4]->real==1);
+    assert(args[5]->real==args[6]->real && args[5]->real>0 && args[5]->real*524<=340.001);
+    ++outlined;
+    return out;
+}
 template<> ScriptFn At<ScriptFn>(uint32_t va) {
+    if (va==0x00795EB0) return &Outline;
     assert(va==0x007F9E00);
     return &Font;
 }
@@ -83,5 +92,7 @@ int main() {
     assert(!filtering && switches==4);
     gui::TextBox({10,5,210,25},u8"Играть",1,gui::kWhite,gui::kAlignCenter,true);
     assert(sprites>0 && fontCalls==5);
+    gui::GameLabel({0,0,340,52},u8"выбросить всё",1.2,true);
+    assert(outlined==1 && fontCalls==6);
     std::puts("PASS native game font, fitting, notice alpha, separate lobby font");
 }

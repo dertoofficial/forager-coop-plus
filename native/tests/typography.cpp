@@ -58,6 +58,7 @@ std::string Name(yyc::CInstance*,int item) {
 namespace gui {
 bool MousePressed() { return click; }
 bool KeyPressed(int) { return false; }
+void GameLabel(Rect,const std::string&,double,bool,double) { std::abort(); }
 void Begin(yyc::CInstance*) {}
 void End() {}
 double GuiWidth() { return width; }
@@ -100,6 +101,23 @@ void Text(double x,double y,const std::string& text,double scale,int color,int a
 
 int main(int argc, char**) {
     using namespace coop;
+    party::Piles piles;
+    party::AddPile(piles,{4,1,18,96});
+    party::AddPile(piles,{4,2,30,97});
+    party::AddPile(piles,{5,2,18,96});
+    party::AddPile(piles,{4,1,32,96});
+    assert(piles.size()==3 && piles.at({6,1,4}).count==3);
+    const auto first=party::CountBox(18,96,3,{});
+    const auto next=party::CountBox(18,96,2,{first});
+    assert(next.y2<first.y1 && next.x1+next.x2==36);
+    assert(party::CountBox(67,96,2,{first}).y1==first.y1);
+    std::vector<gui::Rect> crowded;
+    for (int i=0;i<10;++i) {
+        auto box=party::CountBox(100,180,3,crowded);
+        assert(box.x1+box.x2==200 && box.y1>=0);
+        for (auto other:crowded) assert(box.y2<other.y1);
+        crowded.push_back(box);
+    }
     using inventory::SecondsLeft;
     assert(SecondsLeft(4000,1000)==3 && SecondsLeft(4000,1999)==3);
     assert(SecondsLeft(4000,2000)==2 && SecondsLeft(4000,3000)==1);

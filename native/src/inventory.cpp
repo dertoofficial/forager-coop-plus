@@ -24,7 +24,7 @@ constexpr int kMaxSlots = 256;
 constexpr uint32_t kGainItem = 0x006AC690, kItemGet = 0x006C5F10, kLocalize = 0x006A7D60;
 constexpr uint32_t kUseItem = 0x006B9160, kInventoryAction = 0x00D5C930;
 constexpr uint32_t kInventoryStep = 0x00D5B3F0, kInventoryRefresh = 0x00D61930;
-constexpr uint32_t kNodeStep = 0x00DCA0B0, kNodeTextSetString = 0x0081FF50;
+constexpr uint32_t kNodeStep = 0x00DCA0B0;
 constexpr uint32_t kDrawBoxExt = 0x007942B0, kFireManagerEvent = 0x008228A0;
 constexpr int kItemMenu=0x5C7, kSellButton=0x5CF;
 constexpr int kButtons[]={0x5D3,kSellButton,0x5D2,0x5D4}; // use, sell/delete, toolbar, vault
@@ -38,7 +38,6 @@ struct Focus { int menu=-1, player=-1, item=-1, frames=0; };
 Focus focus;
 bool g_canDrop = false;
 int deleteMenu = -1, deleteItem = -1;
-int discardMenu = -1, shownSeconds = 0;
 PointerCapture pointer;
 bool modalVisible = false;
 gui::Rect dropArea{};
@@ -222,15 +221,11 @@ bool FreshInput(yyc::CInstance* self) {
 void __cdecl Refresh(yyc::CInstance* self, yyc::CInstance* other) {
     const int menu = Id(self);
     if (focus.menu == menu && g_menu != menu && FreshInput(self)) focus = {};
-    if (focus.menu == menu || discardMenu == menu) {
+    if (focus.menu == menu || deleteMenu == menu) {
         yyc::RValue event{};
         yyc::GetVar(menu,kEvent,&event);
         const auto name = yyc::ToString(event);
         yyc::Free(&event);
-        if (name == "itemMenuClose" || name == "itemMenuOpen") {
-            discardMenu=-1;  // the same node can become Sell
-            shownSeconds=0;
-        }
         if (name == "itemMenuClose") { focus = {}; deleteMenu=-1; }
         else if (name == "itemMenuOpen" && focus.menu==menu) SelectCell(self,menu,focus.item);
     }
@@ -256,21 +251,6 @@ std::string DeleteLabel(int seconds) {
     if (seconds) label+=" "+std::to_string(seconds);
     return label;
 }
-void UpdateDeleteLabel(yyc::CInstance* self) {
-    if (discardMenu<0 || yyc::FindInstance(discardMenu)!=self) return;
-    const int seconds=deleteMenu==discardMenu && deleteItem==drop.item ?
-        SecondsLeft(deleteUntil,GetTickCount64()) : 0;
-    if (seconds==shownSeconds) return;
-    const int button=Field(discardMenu,kSellButton,INT_MAX);
-    if (button<0 || !yyc::FindInstance(button)) return;
-    auto id=yyc::Real(button), label=yyc::String(DeleteLabel(seconds).c_str());
-    yyc::RValue* args[]={&id,&label};
-    yyc::RValue result{};
-    yyc::At<yyc::ScriptFn>(kNodeTextSetString)(self,self,&result,2,args);
-    yyc::Free(&result);
-    yyc::Free(&label);
-    shownSeconds=seconds;
-}
 void __cdecl Step(yyc::CInstance* self, yyc::CInstance* other) {
     if (focus.frames && (Id(self)!=focus.menu || FreshInput(self))) focus={};
     DropStep(self);
@@ -280,7 +260,6 @@ void __cdecl Step(yyc::CInstance* self, yyc::CInstance* other) {
         if (focus.frames && --focus.frames==0) focus={};
     }
     if (deleteMenu>=0 && GetTickCount64()>=deleteUntil) deleteMenu=-1;
-    if (deleteMenu>=0 || shownSeconds) UpdateDeleteLabel(self);
 }
 // Limit this to the vanilla inventory action. Hotbar, crafting, selling, vault and museum are separate paths.
 void __cdecl Action(yyc::CInstance* self, yyc::CInstance* other) {
@@ -342,10 +321,7 @@ yyc::RValue* __cdecl Localize(yyc::CInstance* self, yyc::CInstance* other, yyc::
     if (_ReturnAddress() == yyc::At<void*>(0x00D63EFD) && argc && yyc::ToString(*args[0]) == "uiDiscard" &&
         World(self)) {
         yyc::Free(out);
-        discardMenu=Id(self);
-        shownSeconds=deleteMenu==discardMenu && deleteItem==Field(discardMenu,kSelected,rules::kMaxItems-1)
-                     ? SecondsLeft(deleteUntil,GetTickCount64()) : 0;
-        *out = yyc::String(DeleteLabel(shownSeconds).c_str());
+        *out = yyc::String(DeleteLabel(0).c_str());
         return out;
     }
     return g_localize(self, other, out, argc, args);
@@ -367,6 +343,20 @@ bool BlocksPointer(yyc::CInstance* self) {
     return pointer.Sample(over,pressed,yyc::CallReal(self,"mouse_check_button",{1})!=0,
                           yyc::CallReal(self,"mouse_check_button_released",{1})!=0);
 }
+static void DrawAction(yyc::CInstance* self,gui::Rect r,const std::string& text,double scale,double alpha) {
+    // Same enabled skin and frame as uiInventory's LUIAddButtonNode calls. DrawBoxExt
+    // takes opposite corners, alpha and tint. Leave the sale/delete node untouched.
+    constexpr int skin=1266, frame=2;
+    yyc::RValue args[]{yyc::Real(skin),yyc::Real(frame),yyc::Real(r.x1),yyc::Real(r.y1),
+        yyc::Real(r.x2),yyc::Real(r.y2),yyc::Real(alpha),yyc::Real(gui::kWhite)}, result{};
+    yyc::RValue* argv[8];
+    for (int i=0;i<8;++i) argv[i]=&args[i];
+    yyc::At<yyc::ScriptFn>(kDrawBoxExt)(self,self,&result,8,argv);
+    yyc::Free(&result);
+    gui::GameLabel({r.x1+8*scale,r.y1+3*scale,r.x2-8*scale,r.y2-3*scale},
+                   text,1.2*scale,localization::g_russian,alpha);
+}
+
 void DrawDrop(yyc::CInstance* self) {
     auto menu=drop.menu<0 ? nullptr : yyc::FindInstance(drop.menu);
     if (!menu || yyc::IsDeactivated(menu) || modalVisible || !World(self) || !ItemOpen(drop.menu) ||
@@ -382,21 +372,21 @@ void DrawDrop(yyc::CInstance* self) {
     const auto r=ItemActions::Drop({x,y,x+w,y+h});
     if (r.x1<0 || r.y1<0 || r.x2>gui::GuiWidth() || r.y2>gui::GuiHeight()) return;
     if (alpha>=.99) dropArea=r;
-    const bool hover=r.Contains(gui::MouseX(),gui::MouseY());
     const bool shift=gui::Call("keyboard_check",{VK_SHIFT})!=0;
-    // Same enabled skin and frame as uiInventory's LUIAddButtonNode calls. DrawBoxExt
-    // takes opposite corners, alpha and tint. Leave the sale/delete node untouched.
-    constexpr int skin=1266, frame=2;
-    yyc::RValue args[]{yyc::Real(skin),yyc::Real(frame),yyc::Real(r.x1),yyc::Real(r.y1),
-        yyc::Real(r.x2),yyc::Real(r.y2),yyc::Real(alpha),yyc::Real(gui::kWhite)}, result{};
-    yyc::RValue* argv[8];
-    for (int i=0;i<8;++i) argv[i]=&args[i];
-    yyc::At<yyc::ScriptFn>(kDrawBoxExt)(self,self,&result,8,argv);
-    yyc::Free(&result);
     const double scale=h/560.;
-    gui::GameTextBox({r.x1+12*scale,r.y1+7*scale,r.x2-12*scale,r.y2-7*scale},
-        DropLabel(localization::g_russian,shift),3.4*scale,hover ? gui::Rgb(251,195,96) : gui::kWhite,
-        gui::kAlignCenter,localization::g_russian,alpha);
+    DrawAction(self,r,DropLabel(localization::g_russian,shift),scale,alpha);
+    // The native label is cached on a surface. Cover it only while confirmation
+    // is armed, using the live button bounds so sale and controller focus survive.
+    const int seconds=deleteMenu==drop.menu && deleteItem==drop.item ?
+        SecondsLeft(deleteUntil,GetTickCount64()) : 0;
+    if (seconds) {
+        const int id=Field(drop.menu,kSellButton,INT_MAX);
+        if (id>=0 && yyc::FindInstance(id)) {
+            const double left=Metric(id,kTrueX), top=Metric(id,kTrueY);
+            const double bw=Metric(id,kTrueWidth), bh=Metric(id,kTrueHeight);
+            if (bw>0 && bh>0) DrawAction(self,{left,top,left+bw,top+bh},DeleteLabel(seconds),scale,alpha);
+        }
+    }
     gui::End();
 }
 
@@ -502,7 +492,7 @@ bool InstallHooks() {
 }
 void Reset() {
     pointer={}; dropArea={}; modalVisible=false;
-    discardMenu=-1; shownSeconds=0; deleteUntil=0;
+    deleteUntil=0;
     focus={}; drop={}; g_canDrop=false;
     deleteMenu=deleteItem=g_menu=g_player=g_exhausted=g_used=-1;
 }
