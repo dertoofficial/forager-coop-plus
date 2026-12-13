@@ -18,8 +18,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="../style.css?v=9">
   <link rel="stylesheet" href="../studio.css?v=1">
-  <link rel="stylesheet" href="../motion.css?v=1">
-  <script defer src="../script.js?v=9"></script>
+  <link rel="stylesheet" href="../motion.css?v=2">
+  <script defer src="../script.js?v=10"></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Перейти к содержимому</a>
@@ -154,7 +154,7 @@
       <p class="capture-note">Кадры имеют разное кадрирование. Сравнивайте элементы интерфейса, а не размеры изображений.</p>
     </section>
     <section class="world-section" id="world">
-      <div class="world-copy"><p class="section-kicker">02 / КООПЕРАТИВ В 3D</p><h2>Один остров. Четыре игрока.</h2><p>Интерактивная воксельная иллюстрация хоста и трёх гостей. Это условная модель, а не кадр из игры.</p><div class="world-legend"><span><i class="host-key"></i>Хост</span><span><i class="guest-key"></i>Гости</span></div><p class="world-hint">Перетаскивайте для вращения · доступны кнопки и клавиши со стрелками</p></div>
+      <div class="world-copy"><p class="section-kicker">02 / КООПЕРАТИВ В 3D</p><h2>Один остров. Четыре игрока.</h2><p>Интерактивная воксельная иллюстрация хоста и трёх гостей. Это условная модель, а не кадр из игры.</p><div class="world-legend"><span><i class="host-key"></i>Хост</span><span><i class="guest-key"></i>Гости</span></div><p class="world-hint">Мышь или горизонтальный свайп — вращение; вертикальный свайп — прокрутка. Также доступны кнопки и клавиши со стрелками.</p></div>
       <div class="world-stage">
         <div class="world-stage-label"><span>REALTIME / WEBGL</span><span>01 — 04</span></div>
         <canvas id="island" width="640" height="420" tabindex="0" aria-label="Интерактивный трёхмерный остров"></canvas>
@@ -194,6 +194,7 @@
     </section>
   </main>
   <footer>
+    <button class="motion-toggle" type="button" data-motion-toggle aria-pressed="false" data-on-label="Вкл." data-off-label="Выкл." data-system-label="Системная настройка" hidden>Уменьшить движение <span data-motion-status>Выкл.</span></button>
     Проект поддерживает dertoofficial. В основе <a href="https://github.com/melogo5/forager-coop">Forager Co-op от melogo5</a>. <a href="https://github.com/dertoofficial/forager-coop-plus/blob/main/LICENSE">Лицензия MIT</a> · <a href="https://github.com/dertoofficial/forager-coop-plus/blob/main/NOTICE.md">Авторы и компоненты</a>
   </footer>
   <dialog id="screen-dialog" class="screen-dialog" aria-labelledby="screen-dialog-title">

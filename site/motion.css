@@ -1,4 +1,4 @@
-/* Motion system v1: feedback, state changes, spatial transitions.
+/* Motion system v2: feedback, state changes, spatial transitions.
    These values are design choices, not measured performance results. */
 :root {
   --motion-nano: 90ms;
@@ -82,4 +82,40 @@
   }
   .capture-region > span { transform:translate(-5%,-40%)!important; }
   .hero .studio-glow { animation:none; }
+}
+
+/* Pass 4.4: cohesive motion and direct manipulation.
+   Animate composited properties; paint color changes immediately where practical. */
+:root { --motion-ambient:620ms; --motion-exit:170ms; }
+.hero-nav a:not(.download),.motion-toggle { transition:opacity var(--motion-micro) var(--motion-out),transform var(--motion-micro) var(--motion-out); }
+.motion-toggle {
+  display:inline-flex;align-items:center;justify-content:space-between;gap:.65rem;min-height:44px;
+  padding:.45rem .75rem;border:1px solid var(--line);border-radius:var(--radius-control);
+  background:var(--surface);color:var(--text);font:inherit;font-size:.81rem;cursor:pointer;
+}
+.motion-toggle [data-motion-status] { color:var(--accent);font-weight:700; }
+.motion-toggle:disabled { cursor:default; }
+.motion-toggle:not(:disabled):active { transform:scale(.97);transition-duration:var(--motion-nano); }
+.capture-hotspot { transition:scale var(--motion-nano) var(--motion-out); }
+.capture-hotspot:active { scale:.92; }
+.capture-hotspot[aria-pressed=true] { scale:1.04; }
+.analysis-item summary .point-number { transition:transform var(--motion-micro) var(--motion-out); }
+.screen-dialog { transform-origin:var(--dialog-origin-x,50%) var(--dialog-origin-y,50%); }
+.preview-viewport { scrollbar-gutter:stable; }
+.world-stage canvas { touch-action:pan-y pinch-zoom; }
+.world-stage canvas.dragging { cursor:grabbing; }
+.feature-card { transition:transform var(--motion-state) var(--motion-out); }
+.feature-card.motion-driven { transition:none; }
+.hero .studio-glow { animation-duration:var(--motion-ambient); }
+html[data-motion=reduce] { scroll-behavior:auto; }
+html[data-motion=reduce] *,html[data-motion=reduce] *::before,html[data-motion=reduce] *::after { animation:none!important;transition:none!important;scroll-behavior:auto!important; }
+html[data-motion=reduce] .hero figure.studio-object,html[data-motion=reduce] .feature-card,html[data-motion=reduce] .hero figure.studio-object figcaption,
+html[data-motion=reduce] .studio-glow,html[data-motion=reduce] .studio-shadow,html[data-motion=reduce] .studio-sheen { transform:none!important; }
+html[data-motion=reduce] .studio-edge,html[data-motion=reduce] .studio-back { display:none; }
+html[data-motion=reduce] .capture-hotspot { scale:1; }
+html[data-motion=reduce] .screen-dialog[open] { opacity:1;transform:none; }
+@media(prefers-reduced-motion:reduce) {
+  .motion-toggle,.hero-nav a:not(.download),.feature-card,.capture-hotspot {transition:none!important;animation:none!important;}
+  .motion-toggle:active,.capture-hotspot:active,.capture-hotspot[aria-pressed=true] {scale:1;transform:translate(-50%,-50%);}
+  .motion-toggle:active {transform:none;}
 }

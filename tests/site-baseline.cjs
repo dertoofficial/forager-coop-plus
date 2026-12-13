@@ -97,7 +97,35 @@ const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",
       if(lost){await page.locator("#world-fallback").waitFor({state:"visible"});await page.waitForTimeout(250);await page.evaluate(()=>window.__qaLoss.restoreContext());await canvas.waitFor({state:"visible",timeout:15000});assert.equal(await canvas.getAttribute("data-shadow"),"mapped");}
       world={angles,contextRestored:lost?true:"extension unavailable"};
     }
-    const row={lang,theme,width,...state,skipFocus:focus,hovered,errors,studio,world};rows.push(row);
+    let motion=null;
+    if(!baseline && theme==="dark" && [390,1440].includes(width) && await page.locator("[data-motion-toggle]").count()){
+      await page.locator(".gallery-tabs").scrollIntoViewIfNeeded();
+      await page.evaluate(()=>{
+        const tabs=document.querySelectorAll("[data-tab]");
+        for(let i=0;i<12;i++)tabs[i%2].click();
+      });
+      assert.equal(await page.locator('[data-capture="ru"]').isVisible(),true);
+      await page.locator('[data-tab="ru"]').focus();
+      await page.keyboard.press("Home");
+      assert.equal(await page.locator('[data-capture="en"]').isVisible(),true);
+      await page.evaluate(()=>{const b=document.querySelectorAll('[data-capture="en"] [data-hotspot]');for(let i=0;i<18;i++)b[i%5].click();});
+      await page.waitForFunction(()=>{const p=document.querySelector('[data-capture="en"]');return p.querySelectorAll("details[open]").length===1&&p.querySelector('[data-point="2"]').open&&p.querySelector('[data-hotspot="2"]').getAttribute("aria-pressed")==="true";});
+      const toggle=page.locator("[data-motion-toggle]");
+      await toggle.click();
+      assert.equal(await toggle.getAttribute("aria-pressed"),"true");
+      assert.equal(await page.locator("html").getAttribute("data-motion"),"reduce");
+      await page.reload({waitUntil:"load"});
+      assert.equal(await toggle.getAttribute("aria-pressed"),"true");
+      await toggle.click();
+      assert.equal(await page.locator("html").getAttribute("data-motion"),"full");
+      await page.emulateMedia({reducedMotion:"reduce"});
+      assert.equal(await toggle.isDisabled(),true);
+      assert.equal(await page.locator("html").getAttribute("data-motion"),"reduce");
+      await page.emulateMedia({reducedMotion:"no-preference"});
+      await page.waitForFunction(()=>document.documentElement.dataset.motion==="full");
+      motion={rapidGallery:12,rapidHotspots:18,keyboard:true,persisted:true,systemPreference:true};
+    }
+    const row={lang,theme,width,...state,skipFocus:focus,hovered,errors,studio,world,motion};rows.push(row);
     if(state.scrollWidth>state.viewport+1||state.offscreen.length||hovered.some(v=>v.scrollWidth>v.viewport+1)||!state.image||state.regions!==10||state.lang!==lang||errors.length||(!baseline&&!focus))failures.push(row);
    }catch(e){failures.push({lang,theme,width,error:String(e)});}
    finally{await page.close();}

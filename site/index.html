@@ -18,7 +18,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="style.css?v=9">
   <link rel="stylesheet" href="studio.css?v=1">
-  <link rel="stylesheet" href="motion.css?v=1">
+  <link rel="stylesheet" href="motion.css?v=2">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -34,7 +34,7 @@
     "isBasedOn": "https://github.com/melogo5/forager-coop"
   }
   </script>
-  <script defer src="script.js?v=9"></script>
+  <script defer src="script.js?v=10"></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -169,7 +169,7 @@
       <p class="capture-note">The captures use different crops. Compare the interface elements, not the image dimensions.</p>
     </section>
     <section class="world-section" id="world">
-      <div class="world-copy"><p class="section-kicker">02 / CO-OP IN 3D</p><h2>One island. Four players.</h2><p>An interactive voxel illustration of the host and three guests. This is a conceptual model, not an in-game rendering.</p><div class="world-legend"><span><i class="host-key"></i>Host</span><span><i class="guest-key"></i>Guests</span></div><p class="world-hint">Drag to orbit · use the buttons or arrow keys to rotate</p></div>
+      <div class="world-copy"><p class="section-kicker">02 / CO-OP IN 3D</p><h2>One island. Four players.</h2><p>An interactive voxel illustration of the host and three guests. This is a conceptual model, not an in-game rendering.</p><div class="world-legend"><span><i class="host-key"></i>Host</span><span><i class="guest-key"></i>Guests</span></div><p class="world-hint">Drag or swipe horizontally to orbit; vertical swipes scroll the page. Buttons and arrow keys also work.</p></div>
       <div class="world-stage">
         <div class="world-stage-label"><span>REALTIME / WEBGL</span><span>01 — 04</span></div>
         <canvas id="island" width="640" height="420" tabindex="0" aria-label="Interactive three-dimensional voxel island"></canvas>
@@ -209,6 +209,7 @@
     </section>
   </main>
   <footer>
+    <button class="motion-toggle" type="button" data-motion-toggle aria-pressed="false" data-on-label="On" data-off-label="Off" data-system-label="System setting" hidden>Reduce motion <span data-motion-status>Off</span></button>
     Maintained by dertoofficial. Based on <a href="https://github.com/melogo5/forager-coop">Forager Co-op by melogo5</a>. <a href="https://github.com/dertoofficial/forager-coop-plus/blob/main/LICENSE">MIT license</a> · <a href="https://github.com/dertoofficial/forager-coop-plus/blob/main/NOTICE.md">Attribution</a>
   </footer>
   <dialog id="screen-dialog" class="screen-dialog" aria-labelledby="screen-dialog-title">
