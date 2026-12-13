@@ -2,12 +2,15 @@
 
 Player-facing changes in Forager Co-op Plus. Earlier entries describe the original Forager Co-op releases.
 
-## Unreleased
+## v0.1.0-plus-dev.14-alpha.5
+
+Стабильность совместной игры: надёжнее сохраняются персонажи гостей, передаются действия на станках и загружается копия мира.
 
 - Keep separate character files when guests choose the same long name.
 - Send crafting updates to other guests after the host accepts the station owner.
 - Verify and capture the complete world before sending it to guests. A failed capture leaves the host's saves intact.
 - Limit network work per game step and stop co-op startup if required game hooks cannot be installed.
+- Keep the same network protocol, 25.
 
 ## v0.1.0-plus-dev.14-alpha.4
 

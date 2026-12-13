@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/dertoofficial/forager-coop-plus/releases/tag/v0.1.0-plus-dev.14-alpha.4"><b>Download dev.14-alpha.4 · Скачать dev.14-alpha.4</b></a>
+  <a href="https://github.com/dertoofficial/forager-coop-plus/releases/tag/v0.1.0-plus-dev.14-alpha.5"><b>Download dev.14-alpha.5 · Скачать dev.14-alpha.5</b></a>
   · <a href="https://github.com/dertoofficial/forager-coop-plus/releases">All releases · Все релизы</a>
 </p>
 
@@ -65,7 +65,7 @@ This repository is maintained by **dertoofficial**. Forager Co-op Plus is a comm
 
 ### Installation
 
-Download the compiled `version.dll` from the [dev.14-alpha.4 pre-release](https://github.com/dertoofficial/forager-coop-plus/releases/tag/v0.1.0-plus-dev.14-alpha.4).
+Download the compiled `version.dll` from the [dev.14-alpha.5 pre-release](https://github.com/dertoofficial/forager-coop-plus/releases/tag/v0.1.0-plus-dev.14-alpha.5).
 
 1. Close Forager.
 2. Place `version.dll` next to `Forager.exe`.
@@ -112,7 +112,7 @@ The DLL is written to `native/build/version.dll`. [Build options](native/README.
 
 ### Установка
 
-Скачайте готовую `version.dll` из раздела **Assets** на странице [предрелиза dev.14-alpha.4](https://github.com/dertoofficial/forager-coop-plus/releases/tag/v0.1.0-plus-dev.14-alpha.4).
+Скачайте готовую `version.dll` из раздела **Assets** на странице [предрелиза dev.14-alpha.5](https://github.com/dertoofficial/forager-coop-plus/releases/tag/v0.1.0-plus-dev.14-alpha.5).
 
 1. Закройте Forager.
 2. Поместите `version.dll` рядом с `Forager.exe`.

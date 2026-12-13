@@ -2,7 +2,7 @@
 
 Мод для совместной игры в Forager 4.1.9 из Steam на Windows. В мире Classic могут играть хост и до трёх гостей.
 
-- [Скачать dev.14-alpha.4](https://github.com/dertoofficial/forager-coop-plus/releases/tag/v0.1.0-plus-dev.14-alpha.4)
+- [Скачать dev.14-alpha.5](https://github.com/dertoofficial/forager-coop-plus/releases/tag/v0.1.0-plus-dev.14-alpha.5)
 - [Установка и возможности](README.md#русский)
 - [Как создать мир и подключиться к друзьям](https://dertoofficial.github.io/forager-coop-plus/ru/#play)
 - [Все релизы](https://github.com/dertoofficial/forager-coop-plus/releases) · [Discord](https://discord.gg/v2qHvSBtUx)
