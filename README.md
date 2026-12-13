@@ -21,8 +21,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/status-alpha-orange">
-  <img src="https://img.shields.io/badge/release-dev.13-blue" alt="Release dev.13">
-  <img src="https://img.shields.io/badge/main-dev.14--alpha.4-orange" alt="Development dev.14-alpha.4">
+  <img src="https://img.shields.io/badge/pre--release-dev.14--alpha.4-orange" alt="Pre-release dev.14-alpha.4">
   <img src="https://img.shields.io/badge/platform-Windows-0078D6">
   <img src="https://img.shields.io/badge/language-C%2B%2B-00599C">
   <img src="https://img.shields.io/badge/license-MIT-green">
@@ -76,12 +75,11 @@ Join the [Forager Co-op Plus Discord](https://discord.gg/v2qHvSBtUx) to ask ques
 
 ### Installation
 
-Check [GitHub Releases](https://github.com/dertoofficial/forager-coop-plus/releases) for published Plus builds. To try the development version, follow the build instructions below.
+Download the compiled `version.dll` from the [dev.14-alpha.4 pre-release](https://github.com/dertoofficial/forager-coop-plus/releases/tag/v0.1.0-plus-dev.14-alpha.4).
 
-1. Build the mod from source.
-2. Close Forager.
-3. Place version.dll next to Forager.exe.
-4. Launch the game and select COOP.
+1. Close Forager.
+2. Place `version.dll` next to `Forager.exe`.
+3. Launch the game and select **COOP**.
 
 Back up your saves before testing.
 
@@ -147,12 +145,11 @@ The DLL is written to `native/build/version.dll`. The second command runs offlin
 
 ### Установка
 
-Опубликованные сборки Plus ищите в [релизах GitHub](https://github.com/dertoofficial/forager-coop-plus/releases). Для тестирования версии в разработке используйте инструкцию по сборке. [Страница проекта на русском](https://dertoofficial.github.io/forager-coop-plus/ru/).
+Скачайте готовую `version.dll` из раздела **Assets** на странице [предрелиза dev.14-alpha.4](https://github.com/dertoofficial/forager-coop-plus/releases/tag/v0.1.0-plus-dev.14-alpha.4).
 
-1. Соберите мод из исходного кода.
-2. Закройте Forager.
-3. Поместите version.dll рядом с Forager.exe.
-4. Запустите игру и выберите COOP.
+1. Закройте Forager.
+2. Поместите `version.dll` рядом с `Forager.exe`.
+3. Запустите игру и выберите **COOP**.
 
 Перед тестированием сделайте резервную копию сохранений.
 

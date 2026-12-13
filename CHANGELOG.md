@@ -6,7 +6,9 @@ GitHub release, and the same text goes into the Steam Workshop changenote (see `
 Write it for players: what they can do now and what works that did not, not which commits or PRs did it.
 One line per change; group related fixes into one line.
 
-## Plus dev.14-alpha.4 (unreleased)
+## v0.1.0-plus-dev.14-alpha.4
+
+Первая публичная альфа Forager Co-op Plus. В ней доступны передача и выброс предметов, настройки общего прогресса, список игроков с пингом по Tab и награды для вернувшихся игроков. Интерфейс в мире использует штатный шрифт Forager. Понадобится Steam-версия Forager 4.1.9 для Windows.
 
 - Choose shared or personal progression, skills, coins and resource drops before guests join. Returning players can catch up on shared levels and missed chest rewards.
 - Click a nearby player to give items. Select an amount or the entire stack and choose Drop to leave items on the ground. Delete requires a second click during the three-second countdown.

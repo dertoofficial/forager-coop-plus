@@ -1,7 +1,5 @@
-# Builds native\build\version.dll and the Steam Workshop package zip (mods\ForagerCoop\build.ps1; uploaded to Steam
-# by hand). A pushed tag v* publishes both as a GitHub release (a tag with a '-', like v0.2.0-beta1, becomes a
-# pre-release) with the tag's section of CHANGELOG.md as its text; a manual run only builds and keeps both as workflow
-# artifacts.
+# Tags publish the DLL from the tagged commit with notes from CHANGELOG.md.
+# Alpha tags ship the DLL directly. Other tags and manual builds also package it for Workshop.
 name: release
 
 on:
@@ -15,6 +13,8 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    env:
+      DLL_ONLY: ${{ startsWith(github.ref, 'refs/tags/v') && contains(github.ref_name, '-alpha.') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -39,11 +39,20 @@ jobs:
 
       - name: Build version.dll
         shell: pwsh
-        run: powershell -NoProfile -ExecutionPolicy Bypass -File native\build.ps1 -Version ${{ github.ref_name }}
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: ./native/build.ps1 -Version $env:VERSION
+
+      - name: Run offline tests for the alpha
+        if: env.DLL_ONLY == 'true'
+        run: ./tools/gametest/dev14.ps1
 
       - name: Build Workshop package
+        if: env.DLL_ONLY != 'true'
         shell: pwsh
-        run: powershell -NoProfile -ExecutionPolicy Bypass -File mods\ForagerCoop\build.ps1 -Version ${{ github.ref_name }}
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: ./mods/ForagerCoop/build.ps1 -Version $env:VERSION
 
       - name: Create release manifest and checksums
         shell: pwsh
@@ -52,10 +61,10 @@ jobs:
           SOURCE_REVISION: ${{ github.sha }}
           SOURCE_REPOSITORY: ${{ github.repository }}
         run: |
-          $files = @(
-            'native/build/version.dll',
-            (Get-ChildItem 'mods/ForagerCoop/build/ForagerCoop-Workshop-*.zip' | Select-Object -First 1 -ExpandProperty FullName)
-          )
+          $files = @('native/build/version.dll')
+          if ($env:DLL_ONLY -ne 'true') {
+            $files += Get-ChildItem 'mods/ForagerCoop/build/ForagerCoop-Workshop-*.zip' | Select-Object -First 1 -ExpandProperty FullName
+          }
           $hashes = foreach ($file in $files) {
             $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
             "$hash  $(Split-Path $file -Leaf)"
@@ -68,7 +77,7 @@ jobs:
             "Release tag: $env:RELEASE_TAG"
             "Build workflow: $env:GITHUB_WORKFLOW"
             "Run: https://github.com/$env:SOURCE_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
-            "SHA256SUMS.txt contains SHA-256 hashes of the attached DLL and Workshop package."
+            "SHA256SUMS.txt contains SHA-256 hashes of the published binaries."
           ) | Set-Content RELEASE-PROVENANCE.txt -Encoding utf8
 
       - uses: actions/upload-artifact@v4
@@ -79,6 +88,7 @@ jobs:
             mods/ForagerCoop/build/ForagerCoop-Workshop-*.zip
             SHA256SUMS.txt
             RELEASE-PROVENANCE.txt
+            LICENSE
             NOTICE.md
             BRANDING.md
 
@@ -90,11 +100,23 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           $changes = Get-Content "$env:RUNNER_TEMP/changes.md" -Raw -Encoding utf8
-          $prev = git describe --tags --abbrev=0 "$env:TAG^" 2>$null
+          $prev = git describe --tags --abbrev=0 --exclude=$env:TAG "$env:TAG^" 2>$null
           $compare = if ($prev) {
             "**Full changelog**: https://github.com/${{ github.repository }}/compare/$prev...$env:TAG"
           } else { '' }
-          $install = @'
+          $assets = @('native/build/version.dll', 'SHA256SUMS.txt', 'RELEASE-PROVENANCE.txt', 'LICENSE', 'BRANDING.md', 'NOTICE.md')
+          $install = if ($env:DLL_ONLY -eq 'true') {
+          @'
+          ## Установка
+          1. Закройте Forager. Скачайте `version.dll` из раздела **Assets** и положите рядом с `Forager.exe`. Поддерживается Steam-версия Forager 4.1.9 для Windows.
+          2. Запустите игру и выберите **COOP**. Хосту и гостям нужна одна и та же сборка. Для игры используйте копию мира.
+
+          ## Installation
+          Close Forager and place `version.dll` from **Assets** next to `Forager.exe`. Launch Steam Forager 4.1.9 on Windows and select **COOP**. Use the same build for every player and play on a copy of your world.
+          '@
+          } else {
+          $assets += "mods/ForagerCoop/build/ForagerCoop-Workshop-$env:TAG.zip"
+          @'
           ## Installation
           Every player needs the co-op. Only the Steam version 4.1.9 (build 2021-01-29) is supported.
 
@@ -116,8 +138,9 @@ jobs:
 
           `ForagerCoop-Workshop-*.zip` is the Steam Workshop package of the same build; players do not need it.
           '@
+          }
           $notes = "## What's new`n`n$changes`n`n$install`n`n$compare"
           $notes | Set-Content "$env:RUNNER_TEMP/notes.md" -Encoding utf8
           $flags = @('--notes-file', "$env:RUNNER_TEMP/notes.md", '--title', $env:TAG)
           if ($env:TAG.Contains('-')) { $flags += '--prerelease' }
-          gh release create $env:TAG native/build/version.dll "mods/ForagerCoop/build/ForagerCoop-Workshop-$env:TAG.zip" SHA256SUMS.txt RELEASE-PROVENANCE.txt BRANDING.md NOTICE.md @flags
+          gh release create $env:TAG @assets --verify-tag @flags
