@@ -125,6 +125,11 @@ int main(int argc, char**) {
     assert(inventory::DropCount(0,true)==0 && inventory::DropCount(0,false)==0);
     assert(inventory::DropCount(1,true)==1 && inventory::DropCount(12,false)==1);
     assert(inventory::DropCount(12,true)==12);
+    for (int i=4;i<=rules::kExperimentalGuests;++i) {
+        const auto peer=static_cast<net::PeerId>(i);
+        party::names[peer]="Guest_"+std::to_string(i);
+        party::latency[peer]=i*35;
+    }
     const int sizes[][2] = {{320,180},{640,360},{800,600},{1024,768},{1280,720},{1366,768},
                             {1920,1080},{2560,1440},{3440,1440},{3840,2160}};
     for (auto& size : sizes) for (bool ru : {true,false}) for (int scene=0;scene<10;++scene) {

@@ -92,7 +92,6 @@ constexpr int kObjPlayer = yyc::obj::player;
 constexpr int kParMenu = 238;
 constexpr int kLuiBaseClass = 227;
 constexpr int kMaxObjects = 512;
-constexpr int kMaxGuests = 3;  // 4 players
 
 enum MessageType : uint8_t {
     kHello = rules::kVersionFrame,
@@ -489,14 +488,13 @@ void TrackPeers(yyc::CInstance* localPlayer, const std::vector<net::PeerId>& pee
     g_peers = peers;
 }
 
-// Guests the host takes at once. Testing aid: COOP_DEBUG_MAX_GUESTS=<n> takes fewer (up to 3).
+// Freeze one limit for TCP, Steam and LAN discovery for the lifetime of the host.
 int MaxGuests() {
     static const int guests = [] {
-        char value[16] = {};
-        const int wanted = GetEnvironmentVariableA("COOP_DEBUG_MAX_GUESTS", value, sizeof(value)) > 0
-                               ? atoi(value)
-                               : kMaxGuests;
-        return (std::min)((std::max)(wanted, 1), kMaxGuests);
+        char value[16]{};
+        DWORD size=GetEnvironmentVariableA("COOP_MAX_GUESTS",value,sizeof(value));
+        if (!size) size=GetEnvironmentVariableA("COOP_DEBUG_MAX_GUESTS",value,sizeof(value));
+        return size && size<sizeof(value) ? rules::GuestLimit(value) : rules::kDefaultGuests;
     }();
     return guests;
 }

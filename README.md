@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  Online co-op for up to four players in Forager 4.1.9 · Steam for Windows
+  Multiplayer expansion for Forager 4.1.9 · Up to 4 players · Steam for Windows
 </p>
 
 <p align="center">
@@ -27,7 +27,21 @@
   <a href="https://t.me/foragercoop"><img src="assets/branding/join-telegram.svg" width="195" alt="Telegram"></a>
 </p>
 
-Explore a Classic world together over Steam or LAN. The host chooses how to share XP, skills, coins and resource drops before guests join. Returning players can catch up on shared levels and collect missed chest rewards. Menus and connection messages follow the game's English or Russian language setting.
+## One world for your whole party
+
+Invite friends into a Classic world over Steam or LAN. Build islands together, trade supplies and return to the same world with your own character.
+
+| World rules | Item sharing | Returning players |
+| --- | --- | --- |
+| Choose shared or personal XP, skills, coins and resource drops before guests join. | Hand a friend part of a stack or leave supplies on the ground for pickup. | Catch up on shared levels and collect missed chest rewards when you rejoin. |
+
+## In the game
+
+| Co-op settings shortcut · alpha.6 | Inventory actions · alpha.6 |
+| :---: | :---: |
+| [![Settings gear in the top right](assets/screenshots/gear-ru.jpg)](assets/screenshots/gear-ru.jpg) | [![Separate delete and drop actions](assets/screenshots/inventory-ru.png)](assets/screenshots/inventory-ru.png) |
+| **English lobby · dev.11** | **Russian lobby · dev.11** |
+| ![English menu](assets/screenshots/menu-en.png) | ![Russian menu](assets/screenshots/menu-ru.png) |
 
 ## Play together
 
@@ -51,15 +65,6 @@ Each player needs Forager 4.1.9 on Steam for Windows and the same Plus build. **
 | Check ping | Hold **Tab** for the roster or enable overhead ping in settings. |
 | Change world rules | Open the gear in the top right as host before guests join. |
 
-<details>
-<summary>Co-op menus in English and Russian · dev.11</summary>
-
-| English | Русский |
-| :---: | :---: |
-| ![English co-op menu](assets/screenshots/menu-en.png) | ![Меню кооператива на русском](assets/screenshots/menu-ru.png) |
-
-</details>
-
 ## Русский
 
 [Скачать мод](https://github.com/dertoofficial/forager-coop-plus/releases/tag/v0.1.0-plus-dev.14-alpha.6) · [Установка и управление](README.ru.md) · [Как играть с друзьями](https://dertoofficial.github.io/forager-coop-plus/ru/#play)
@@ -67,6 +72,11 @@ Each player needs Forager 4.1.9 on Steam for Windows and the same Plus build. **
 В одном мире могут играть хост и до трёх гостей. В карточке предмета нажмите **«Выбросить»** для одной штуки или **Shift + ЛКМ** для всей стопки.
 
 ## Development
+
+The source preview supports an experimental host limit of seven guests. The downloadable alpha.6 release supports four players including the host.
+
+[Architecture and capacity](docs/multiplayer.md) · [Contributing](CONTRIBUTING.md) · [Build history](https://github.com/dertoofficial/forager-coop-plus/actions)
+
 
 Install Git and Visual Studio Build Tools with the x86 C++ toolset. Run these commands in PowerShell.
 

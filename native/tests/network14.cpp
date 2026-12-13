@@ -83,6 +83,56 @@ void Loopback(uint32_t version,int count) {
     reader.join();
     Require(Peers().empty(),"link cleanup");
 }
+// Real TCP streams on loopback, no Steam account or game files required.
+void Capacity(int limit) {
+    g_maxGuests=limit;
+    const std::atomic<unsigned> generation{1};
+    SOCKET listener=socket(AF_INET,SOCK_STREAM,IPPROTO_TCP);
+    sockaddr_in addr{};
+    addr.sin_family=AF_INET;
+    addr.sin_addr.s_addr=htonl(INADDR_LOOPBACK);
+    int bytes=sizeof(addr);
+    Require(bind(listener,reinterpret_cast<sockaddr*>(&addr),bytes)==0 && listen(listener,limit)==0 &&
+        getsockname(listener,reinterpret_cast<sockaddr*>(&addr),&bytes)==0,"capacity listener");
+    std::vector<std::thread> workers;
+    std::vector<ConnectionPtr> clients;
+    auto join=[&] {
+        auto client=NewConnection(socket(AF_INET,SOCK_STREAM,IPPROTO_TCP),0,0,false);
+        SetTimeout(client->socket,SO_RCVTIMEO,2500);
+        Require(connect(client->socket,reinterpret_cast<sockaddr*>(&addr),bytes)==0,"connect guest");
+        auto socketIn=accept(listener,nullptr,nullptr);
+        Require(socketIn!=INVALID_SOCKET,"accept guest");
+        auto server=AddGuest(socketIn,0,1,generation);
+        Require(server && server->id!=kHostPeer,"allocate slot");
+        workers.emplace_back(WriterLoop,server);
+        workers.emplace_back(ReceiveLoop,server);
+        Require(Write(*client,*Greeting()),"capacity greeting");
+        auto hello=ReadFrame(client->socket);
+        Require(rules::Compatible(hello->data(),hello->size(),rules::kProtocol),"capacity protocol");
+        Require(Write(*client,*Frame(rules::kVersionFrame,&rules::kProtocol,4)) &&
+                Wait([&]{return server->greeted.load();}),"capacity handshake");
+        clients.push_back(client);
+    };
+    for (int i=0;i<limit;++i) join();
+    Require(!AddGuest(INVALID_SOCKET,123,1,generation),"no extra Steam slot when TCP full");
+    auto peers=Peers();
+    std::sort(peers.begin(),peers.end());
+    Require(int(peers.size())==limit && std::adjacent_find(peers.begin(),peers.end())==peers.end(),"unique peers");
+    shutdown(clients.front()->socket,SD_BOTH);
+    clients.erase(clients.begin());
+    Require(Wait([&]{return int(Peers().size())==limit-1;}),"drop frees slot");
+    join();
+    Require(Send(200,"all",3),"broadcast");
+    for (auto& client:clients) {
+        const auto packet=ReadFrame(client->socket);
+        Require(packet->size()==4 && packet->at(0)==200 && !memcmp(packet->data()+1,"all",3),"delivery");
+        shutdown(client->socket,SD_BOTH);
+    }
+    closesocket(listener);
+    for (auto& worker:workers) worker.join();
+    Require(Peers().empty(),"capacity cleanup");
+    std::cout<<"PASS "<<limit<<" simultaneous TCP guests, full lobby, reconnect, broadcast"<<std::endl;
+}
 void SimulateSteam() {
     auto server=NewConnection(INVALID_SOCKET,1,5,false);
     auto hello=Greeting();
@@ -101,6 +151,10 @@ void RunTests() {
     Loopback(23,2);
     Loopback(24,1);
     Loopback(rules::kProtocol,3);
+    Require(rules::GuestLimit("7")==7 && rules::GuestLimit("8")==3 && rules::GuestLimit("2x")==3 &&
+            rules::GuestLimit(nullptr)==3 && rules::GuestLimit("1")==1,"guest configuration");
+    Capacity(rules::kDefaultGuests);
+    Capacity(rules::kExperimentalGuests);
     SimulateSteam();
     auto guest = NewConnection(INVALID_SOCKET, 4, 0, false);
     guest->greeted = true;

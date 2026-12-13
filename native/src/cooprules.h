@@ -7,6 +7,13 @@
 
 namespace coop::rules {
 
+constexpr int kDefaultGuests = 3;
+constexpr int kExperimentalGuests = 7;
+inline int GuestLimit(const char* value) {
+    if (!value || value[0]<'1' || value[0]>'0'+kExperimentalGuests || value[1]) return kDefaultGuests;
+    return value[0]-'0';
+}
+
 constexpr uint32_t kProtocol = 25;  // login rewards carry an explicit absence flag
 constexpr uint8_t kVersionFrame = 1;
 inline bool Compatible(const uint8_t* body, size_t size, uint32_t ours) {
