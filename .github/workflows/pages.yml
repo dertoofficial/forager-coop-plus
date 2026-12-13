@@ -29,7 +29,7 @@ jobs:
           mkdir -p site/assets
           cp assets/screenshots/menu-en.png assets/screenshots/menu-ru.png site/assets/
       - name: Record build revision
-        run: printf '%s\\n' "$GITHUB_SHA" > site/revision.txt
+        run: printf '%s' "$GITHUB_SHA" > site/revision.txt
       - name: Add IndexNow verification file
         env:
           INDEXNOW_KEY: ${{ secrets.INDEXNOW_VERIFICATION_KEY }}
