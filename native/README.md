@@ -13,4 +13,4 @@ powershell -File native\build.ps1
 
 Закройте игру, скопируйте DLL рядом с `Forager.exe` и запустите Forager. Чтобы удалить мод, уберите `version.dll` из папки игры. Диагностический лог `coop_native_<pid>.log` создаётся там же.
 
-Поддерживается Steam-версия Forager 4.1.9 для Windows. [Готовая DLL](https://github.com/dertoofficial/forager-coop-plus/releases) · [Установка и возможности](../README.md#русский)
+Поддерживается Steam-версия Forager 4.1.9 для Windows. [Готовая DLL](https://github.com/dertoofficial/forager-coop-plus/releases) · [Установка и возможности](../README.ru.md)
