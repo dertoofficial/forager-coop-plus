@@ -2,6 +2,10 @@
 
 This is a work plan, not an estimate of model compute or elapsed time. Each stage is an independently reviewable change, with its own acceptance gate. Do not start the next stage until the preceding gate passes or its limitation is explicitly recorded. Preserve the Russian and English pages, the historical dev.11 captures, the existing release URLs, and compact community links.
 
+## Progress ledger
+- **4.1 — implementation landed, browser acceptance pending:** design tokens, responsive spacing, keyboard skip link, focus ring, localized section labels, contrast checks, browser baseline workflow. Read `docs/site-pass-4-stage-1.md` before advancing; update the acceptance status with actual workflow evidence.
+- **4.2–4.5 — not started.** On the next "Делай", review current site files and the ledger. Finish or explicitly record outstanding 4.1 browser checks before proceeding to 4.2. One independently reviewable stage per command; do not redo completed work.
+
 ## Work allocation
 The percentages below allocate **planned work**, not tokens, GPU time, model capability or predicted speed. One stage per work session; if a gate cannot be completed, split the stage and record outstanding tests. Every stage: approximately 15% inspection/design, 45% implementation, 30% tests and review, 10% documentation/rollback. This is a planning choice, not telemetry.
 

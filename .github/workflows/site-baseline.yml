@@ -1,0 +1,52 @@
+name: Site visual baseline
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "tests/site-baseline.cjs"
+      - ".github/workflows/site-baseline.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-visual-baseline
+  cancel-in-progress: true
+
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Install test-only browser tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/fc-site-qa" --no-save playwright@1.58.2
+          node "$RUNNER_TEMP/fc-site-qa/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Prepare site assets
+        run: |
+          mkdir -p site/assets
+          cp assets/screenshots/menu-en.png assets/screenshots/menu-ru.png site/assets/
+      - name: Capture previous revision
+        continue-on-error: true
+        run: |
+          mkdir -p "$RUNNER_TEMP/fc-site-before"
+          git archive HEAD^ site | tar -x -C "$RUNNER_TEMP/fc-site-before"
+          mkdir -p "$RUNNER_TEMP/fc-site-before/site/assets"
+          cp assets/screenshots/menu-en.png assets/screenshots/menu-ru.png "$RUNNER_TEMP/fc-site-before/site/assets/"
+          QA_BASELINE=1 PLAYWRIGHT_MODULE="$RUNNER_TEMP/fc-site-qa/node_modules/playwright" node tests/site-baseline.cjs "$RUNNER_TEMP/fc-site-before/site" "$RUNNER_TEMP/fc-site-results/before"
+      - name: Verify current revision
+        run: |
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/fc-site-qa/node_modules/playwright" node tests/site-baseline.cjs site "$RUNNER_TEMP/fc-site-results/after"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: site-visual-baseline
+          path: ${{ runner.temp }}/fc-site-results
+          retention-days: 7

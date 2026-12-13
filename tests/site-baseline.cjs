@@ -1,0 +1,56 @@
+/* Browser baseline for pass 4.1. Run with Node and Playwright installed. */
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
+const fs=require("node:fs/promises"),path=require("node:path"),http=require("node:http");
+const assert=require("node:assert/strict");
+const root=path.resolve(process.argv[2]||"site"),out=path.resolve(process.argv[3]||"site-qa");
+const baseline=process.env.QA_BASELINE==="1";
+const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",".png":"image/png"};
+(async()=>{
+ await fs.mkdir(out,{recursive:true});
+ const server=http.createServer(async(req,res)=>{
+  try{const u=new URL(req.url,"http://localhost");let p=path.resolve(root,"."+decodeURIComponent(u.pathname));if(p!==root&&!p.startsWith(root+path.sep))throw Error("Outside root");if((await fs.stat(p)).isDirectory())p=path.join(p,"index.html");res.setHeader("Content-Type",mime[path.extname(p)]||"application/octet-stream");res.end(await fs.readFile(p));}catch{res.statusCode=404;res.end("Not found");}
+ });
+ await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+ let browser;const rows=[];const failures=[];
+ try{
+ browser=await chromium.launch({headless:true});
+ const url="http://127.0.0.1:"+server.address().port;
+ for(const lang of ["en","ru"])for(const theme of ["light","dark"])for(const width of [360,390,768,1024,1440]){
+   const page=await browser.newPage({viewport:{width,height:900},colorScheme:theme,reducedMotion:"no-preference"});
+   const errors=[];page.on("pageerror",e=>errors.push(String(e)));
+   try{
+    await page.goto(url+(lang==="ru"?"/ru/":"/"),{waitUntil:"load"});
+    await page.locator(".hero .studio-front img").evaluate(img=>img.decode());
+    const state=await page.evaluate(()=>{
+      const vp=document.documentElement.clientWidth;
+      const all=[...document.querySelectorAll("main,main>*,.site-nav,.hero .studio-front,.hero figcaption,.feature-card,.capture-visual")].filter(e=>e.getClientRects().length);
+      return {viewport:vp,scrollWidth:document.documentElement.scrollWidth,
+        offscreen:all.map(e=>({name:e.id||e.className,left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right})).filter(e=>e.left< -1||e.right>vp+1),
+        image:document.querySelector(".hero img").naturalWidth,regions:document.querySelectorAll("[data-region]").length,lang:document.documentElement.lang};
+    });
+    let focus=false;
+    await page.keyboard.press("Tab");
+    focus=await page.evaluate(()=>document.activeElement?.classList.contains("skip-link"));
+    if(focus){await page.keyboard.press("Enter");focus=await page.evaluate(()=>document.activeElement?.id==="main-content");}
+    await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
+    await page.locator(".hero").screenshot({path:path.join(out,lang+"-"+theme+"-"+width+"-hero.png"),animations:"disabled"});
+    await page.screenshot({path:path.join(out,lang+"-"+theme+"-"+width+".png"),fullPage:true,animations:"disabled"});
+    const hovered=[];
+    if(width>=921){
+      const rect=await page.locator(".hero-visual").boundingBox();
+      if(rect)for(const [x,y] of [[.05,.05],[.95,.05],[.95,.95],[.05,.95]]){
+        await page.mouse.move(rect.x+rect.width*x,rect.y+rect.height*y);
+        await page.waitForTimeout(600);
+        hovered.push(await page.evaluate(()=>({scrollWidth:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth})));
+      }
+    }
+    const row={lang,theme,width,...state,skipFocus:focus,hovered,errors};rows.push(row);
+    if(state.scrollWidth>state.viewport+1||state.offscreen.length||hovered.some(v=>v.scrollWidth>v.viewport+1)||!state.image||state.regions!==10||state.lang!==lang||errors.length||(!baseline&&!focus))failures.push(row);
+   }catch(e){failures.push({lang,theme,width,error:String(e)});}
+   finally{await page.close();}
+ }
+ await fs.writeFile(path.join(out,"report.json"),JSON.stringify({browser:browser.version(),baseline,rows,failures},null,2));
+ console.log(JSON.stringify({browser:browser.version(),baseline,cases:rows.length,failed:failures.length,failures},null,2));
+ if(!baseline)assert.equal(failures.length,0,"Responsive / keyboard baseline failed");
+ }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
+})().catch(e=>{console.error(e);process.exitCode=1;});
