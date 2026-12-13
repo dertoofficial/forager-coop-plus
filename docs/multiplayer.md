@@ -1,6 +1,6 @@
 # Multiplayer architecture
 
-[Player guide](https://dertoofficial.github.io/forager-coop-plus/) · [Русский](../README.ru.md) · [Build instructions](../native/README.md)
+[Player guide](https://dertoofficial.github.io/forager-coop-plus/) · [Русский](#русский) · [Build instructions](../native/README.md)
 
 ## Session capacity
 
@@ -10,9 +10,7 @@
 | Source preview, default | 3 | 4 |
 | Source preview, experimental | 4–7 | 5–8 |
 
-Use the same preview build on every PC and a copy of a Classic world. Set the host process environment variable `COOP_MAX_GUESTS` before launching Forager. Values 1–7 select the number of guests. Other values fall back to three. Leave it unset for regular sessions. The older debug variable remains a fallback. Protocol 25 and the save format are unchanged.
-
-В сборке из исходников задайте на компьютере хоста переменную окружения `COOP_MAX_GUESTS=7` перед запуском игры. Это семь гостей и один хост. Используйте копию мира и одинаковые сборки. У опубликованной alpha.6 лимит остаётся прежним.
+Use the same preview build on every PC and a copy of a Classic world. Set the host process environment variable `COOP_MAX_GUESTS` before launching Forager. Values 1–7 select the number of guests. Other values fall back to three. Leave it unset for regular sessions. The older debug variable remains a fallback. The preview uses protocol 26 for zone-aware terrain updates and item throw events. Public alpha.6 uses 25. Peers with different protocols cannot connect.
 
 ## Where capacity is enforced
 
@@ -35,3 +33,49 @@ Before raising the default, measure host frame times, queued bytes per peer, mem
 Run `./tools/gametest/dev14.ps1` from the repository root. [The TCP test](../native/tests/network14.cpp) opens three and seven simultaneous loopback connections, checks unique peer IDs, refuses a further slot, reconnects and verifies broadcast delivery. [UI tests](../native/tests/typography.cpp) exercise the eight-player roster in both languages. Steam framing is simulated.
 
 Live acceptance requires a Steam session and a mixed LAN/Steam session. Check simultaneous joins, roster, reconnects, chest rewards, item transfers, transitions and a host restart. Compare all eight characters and inventories after rejoining.
+
+## Save boundaries
+
+The host pins the world slot for a session. Guest characters, skills and world settings use that slot. A slot switch ends the session. A guest can save only to the temporary slot owned by Plus. An overworld map must contain 84 × 84 land or water cells and at least one land tile. Guests defer reconciliation while inside or while the local map is unavailable.
+
+## Русский
+
+[Руководство игрока](https://dertoofficial.github.io/forager-coop-plus/ru/) · [Сборка](../native/README.md#русский)
+
+### Вместимость сессии
+
+| Версия | Гостей | Всего игроков |
+| --- | ---: | ---: |
+| Публичная alpha.6 | 3 | 4 |
+| Тестовая по умолчанию | 3 | 4 |
+| Тестовая с повышенным лимитом | 4–7 | 5–8 |
+
+Используйте одинаковую сборку на всех компьютерах и копию классического мира. Перед запуском игры у хоста задайте переменную окружения `COOP_MAX_GUESTS`. Допустимы значения от 1 до 7. При неверном значении доступны три места. Если переменная отсутствует, учитывается старая отладочная настройка.
+
+Тестовая сборка использует протокол 26. Он передаёт зону изменения земли и отличает выброс предмета от обычной добычи. В публичной alpha.6 действует протокол 25. Подключение между разными протоколами невозможно.
+
+### Как устроена сессия
+
+| Модуль | Задача |
+| --- | --- |
+| [Сессия](../native/src/session.cpp) | Считывает лимит при запуске и добавляет хоста к размеру группы. |
+| [Steam](../native/src/steam.cpp) и [LAN](../native/src/lan.cpp) | Создают лобби и сообщают о свободных местах. |
+| [Сеть](../native/src/net.cpp) | Резервирует место под блокировкой до завершения подключения. Хосту принадлежит номер 0. |
+| [Персонаж](../native/src/character.cpp) и [группа](../native/src/party.cpp) | Хранят данные гостей, инвентари, награды и незавершённые передачи предметов. |
+| [Мир](../native/src/world.cpp) и [игроки](../native/src/puppet.cpp) | Передают мир хоста и отображают других персонажей. |
+
+### Нагрузка
+
+Если отправлять координаты 20 раз в секунду, пересылка между тремя гостями даёт до 120 доставок в секунду, между семью — до 840. Расчёт исключает хоста, данные мира и служебный трафик. Сумма лимитов семи исходящих очередей по 96 МиБ составляет 672 МиБ. Рассылки могут использовать общую память. Игра работает в 32-битном процессе.
+
+Перед увеличением стандартного лимита измерьте время кадра хоста, очереди, расход памяти при одновременном входе и время сохранения. При задержках можно объединять устаревшие координаты по отправителю и получателю и отправлять снимки мира по очереди. Важно сохранять порядок передач предметов, наград, изменений мира и сохранений.
+
+### Проверка
+
+Запустите `./tools/gametest/dev14.ps1` из корня репозитория. [Тест TCP](../native/tests/network14.cpp) подключает три и семь локальных клиентов, проверяет уникальность номеров, отказ при заполнении, повторное подключение и рассылку. [Проверки интерфейса](../native/tests/typography.cpp) охватывают список восьми игроков на двух языках. Обмен через Steam имитируется.
+
+При проверке на нескольких ПК используйте Steam и смешанную группу Steam/LAN. Сверьте одновременный вход, список игроков, переподключение, сундуки, обмен, переходы и перезапуск хоста. После входа сравните персонажей и инвентари всех восьми игроков.
+
+### Сохранения и карта
+
+Сессия хоста закрепляется за одним слотом. К нему привязаны персонажи гостей, навыки и настройки мира. При смене слота сессия завершается. Гость может записывать игру только во временный слот под управлением Plus. Карта должна содержать 84 × 84 клетки и хотя бы один участок суши. В помещении или во время загрузки локальной карты гость откладывает сверку поверхности.

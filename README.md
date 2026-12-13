@@ -1,31 +1,12 @@
-<p align="center">
-  <img src="assets/logo.png" width="480" alt="Forager Co-op Plus">
-</p>
+# Forager Co-op Plus
 
-<h1 align="center">Forager Co-op Plus</h1>
+[![Forager Co-op Plus](assets/branding/cover.png)](https://dertoofficial.github.io/forager-coop-plus/)
 
-<p align="center">
-  <a href="https://github.com/dertoofficial/forager-coop-plus/actions/workflows/native-checks.yml"><img src="https://github.com/dertoofficial/forager-coop-plus/actions/workflows/native-checks.yml/badge.svg?branch=main" alt="Windows build and tests"></a>
-  <a href="https://github.com/dertoofficial/forager-coop-plus/releases/tag/v0.1.0-plus-dev.14-alpha.6"><img src="https://img.shields.io/badge/Plus-dev.14--alpha.6-d78b32" alt="dev.14-alpha.6"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-25845d" alt="MIT license"></a>
-</p>
+**Play Forager with friends in one shared world. Up to 4 players over Steam or LAN.**
 
-<p align="center">
-  Multiplayer expansion for Forager 4.1.9 · Up to 4 players · Steam for Windows
-</p>
+[![Download alpha.6 for Windows](https://img.shields.io/badge/DOWNLOAD-alpha.6%20%7C%20version.dll-2d684b?style=for-the-badge)](https://github.com/dertoofficial/forager-coop-plus/releases/download/v0.1.0-plus-dev.14-alpha.6/version.dll)
 
-<p align="center">
-  <a href="https://github.com/dertoofficial/forager-coop-plus/releases/tag/v0.1.0-plus-dev.14-alpha.6"><b>Download version.dll</b></a> ·
-  <a href="README.ru.md"><b>Русский</b></a> ·
-  <a href="https://dertoofficial.github.io/forager-coop-plus/">Player guide</a> ·
-  <a href="CHANGELOG.md">Changelog</a> ·
-  <a href="https://github.com/dertoofficial/forager-coop-plus/releases">Releases</a>
-</p>
-
-<p align="center">
-  <a href="https://discord.gg/v2qHvSBtUx"><img src="assets/branding/join-discord.svg" width="195" alt="Discord"></a>
-  <a href="https://t.me/foragercoop"><img src="assets/branding/join-telegram.svg" width="195" alt="Telegram"></a>
-</p>
+[Русский](#русский) · [Website & player guide](https://dertoofficial.github.io/forager-coop-plus/) · [Release notes and checksum](https://github.com/dertoofficial/forager-coop-plus/releases/tag/v0.1.0-plus-dev.14-alpha.6) · [Discord](https://discord.gg/v2qHvSBtUx)
 
 ## One world for your whole party
 
@@ -35,13 +16,7 @@ Invite friends into a Classic world over Steam or LAN. Build islands together, t
 | --- | --- | --- |
 | Choose shared or personal XP, skills, coins and resource drops before guests join. | Hand a friend part of a stack or leave supplies on the ground for pickup. | Catch up on shared levels and collect missed chest rewards when you rejoin. |
 
-## In the game
-
-| Co-op settings shortcut · alpha.6 | Inventory actions · alpha.6 |
-| :---: | :---: |
-| [![Settings gear in the top right](assets/screenshots/gear-ru.jpg)](assets/screenshots/gear-ru.jpg) | [![Separate delete and drop actions](assets/screenshots/inventory-ru.png)](assets/screenshots/inventory-ru.png) |
-| **English lobby · dev.11** | **Russian lobby · dev.11** |
-| ![English menu](assets/screenshots/menu-en.png) | ![Russian menu](assets/screenshots/menu-ru.png) |
+[See the interface](https://dertoofficial.github.io/forager-coop-plus/#showcase) · [Explore the 3D island](https://dertoofficial.github.io/forager-coop-plus/#world) · [Join the beta team](https://dertoofficial.github.io/forager-coop-plus/#beta)
 
 ## Play together
 
@@ -54,43 +29,93 @@ Each player needs Forager 4.1.9 on Steam for Windows and the same Plus build. **
 
 [Connection help](https://dertoofficial.github.io/forager-coop-plus/#troubleshooting) · [Report a bug](https://github.com/dertoofficial/forager-coop-plus/issues) · [Find a group on Discord](https://discord.gg/v2qHvSBtUx)
 
+To uninstall, close the game and remove the `version.dll` you added.
+
 ## Controls
 
 | Action | In the game |
 | --- | --- |
 | Drop one item | Click **Drop** at the bottom of the item card. |
-| Drop a stack | Hold **Shift** and click **Drop all**. |
+| Drop a stack | Hold **Shift** and click **Drop**. |
 | Give items | Click a nearby player, select an item and quantity, then choose **Give**. |
 | Delete an item | Click **Delete** twice within three seconds. This destroys the item. |
 | Check ping | Hold **Tab** for the roster or enable overhead ping in settings. |
 | Change world rules | Open the gear in the top right as host before guests join. |
 
-## Русский
+## Test the next alpha
 
-[Скачать мод](https://github.com/dertoofficial/forager-coop-plus/releases/tag/v0.1.0-plus-dev.14-alpha.6) · [Установка и управление](README.ru.md) · [Как играть с друзьями](https://dertoofficial.github.io/forager-coop-plus/ru/#play)
+[Join the beta team](https://dertoofficial.github.io/forager-coop-plus/#beta) to help check new builds before they reach GitHub Releases. Tell us on [Discord](https://discord.gg/v2qHvSBtUx) whether you can host or join over Steam or LAN. Use a separate copy of your world and the same build for everyone.
 
-В одном мире могут играть хост и до трёх гостей. В карточке предмета нажмите **«Выбросить»** для одной штуки или **Shift + ЛКМ** для всей стопки.
+The [source preview](docs/multiplayer.md) uses protocol 26 and supports an experimental limit of seven guests. **Public alpha.6 uses protocol 25 and supports three guests.** The two builds cannot join the same session.
 
 ## Development
 
-The source preview supports an experimental host limit of seven guests. The downloadable alpha.6 release supports four players including the host.
+[Build the DLL](native/README.md) · [Architecture](docs/multiplayer.md) · [Website](docs/site.md) · [Telegram bot](tools/telegram/README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-[Architecture and capacity](docs/multiplayer.md) · [Contributing](CONTRIBUTING.md) · [Build history](https://github.com/dertoofficial/forager-coop-plus/actions)
-
-
-Install Git and Visual Studio Build Tools with the x86 C++ toolset. Run these commands in PowerShell.
-
-```powershell
-git clone --recursive https://github.com/dertoofficial/forager-coop-plus.git
-cd forager-coop-plus
-./native/build.ps1
-./tools/gametest/dev14.ps1
-```
-
-The build writes `native/build/version.dll`. The offline suite runs without starting the game. See [build options](native/README.md), [native tests](native/tests) and [security reporting](SECURITY.md).
-
-## Credits
+[Changelog](CHANGELOG.md) · [Build history](https://github.com/dertoofficial/forager-coop-plus/actions) · [Telegram news](https://t.me/foragercoop)
 
 Maintained by [dertoofficial](https://github.com/dertoofficial). Based on [Forager Co-op by melogo5](https://github.com/melogo5/forager-coop).
 
-[MIT license](LICENSE) · [Third-party notices](NOTICE.md) · [Project identity](BRANDING.md)
+[MIT license](LICENSE) · [Credits](NOTICE.md) · [Project identity](BRANDING.md)
+
+---
+
+## Русский
+
+**Играйте в Forager с друзьями в одном мире. До 4 игроков через Steam или локальную сеть.**
+
+[![Скачать alpha.6 для Windows](https://img.shields.io/badge/%D0%A1%D0%9A%D0%90%D0%A7%D0%90%D0%A2%D0%AC-alpha.6%20%7C%20version.dll-2d684b?style=for-the-badge)](https://github.com/dertoofficial/forager-coop-plus/releases/download/v0.1.0-plus-dev.14-alpha.6/version.dll)
+
+[English](README.md) · [Сайт и руководство](https://dertoofficial.github.io/forager-coop-plus/ru/) · [Релиз и контрольная сумма](https://github.com/dertoofficial/forager-coop-plus/releases/tag/v0.1.0-plus-dev.14-alpha.6) · [Discord](https://discord.gg/v2qHvSBtUx)
+
+## Один мир для всей команды
+
+Пригласите друзей в классический мир через Steam или локальную сеть. Вместе стройте острова, делитесь добычей и возвращайтесь в тот же мир со своим персонажем.
+
+| Правила мира | Обмен предметами | Возвращение в игру |
+| --- | --- | --- |
+| Хост выбирает, как делить опыт, навыки, монеты и ресурсы. | Передайте часть стопки напарнику рядом или оставьте предметы на земле. | Получите пропущенные очки за общие уровни и награды из сундуков при входе. |
+
+[Интерфейс](https://dertoofficial.github.io/forager-coop-plus/ru/#showcase) · [Остров в 3D](https://dertoofficial.github.io/forager-coop-plus/ru/#world) · [Стать тестировщиком](https://dertoofficial.github.io/forager-coop-plus/ru/#beta)
+
+## Установка и подключение
+
+Каждому игроку нужны Forager 4.1.9 из Steam для Windows и одинаковая версия Plus. Это альфа. **Перед обновлением сделайте резервную копию мира.**
+
+1. Закройте Forager. Скачайте `version.dll` из раздела **Assets** на [странице dev.14-alpha.6](https://github.com/dertoofficial/forager-coop-plus/releases/tag/v0.1.0-plus-dev.14-alpha.6).
+2. В библиотеке Steam нажмите правой кнопкой на Forager и выберите **Управление → Просмотреть локальные файлы**. Поместите DLL рядом с `Forager.exe`.
+3. Запустите игру. Хост выбирает **COOP → Создать** и открывает классический мир.
+4. В мире нажмите **F2**, чтобы отправить приглашение через Steam. В локальной сети гости могут выбрать мир в списке серверов.
+
+Чтобы удалить мод, закройте игру и уберите добавленную `version.dll` из папки Forager.
+
+## Управление
+
+| Действие | Как выполнить |
+| --- | --- |
+| Выбросить один предмет | Нажмите **«Выбросить»** внизу карточки предмета. |
+| Выбросить стопку | Удерживайте **Shift** и нажмите **«Выбросить»**. |
+| Передать предметы | Нажмите ЛКМ по игроку рядом, выберите предмет и количество, затем нажмите **«Передать»**. |
+| Удалить предмет | Нажмите **«Удалить»** дважды за три секунды. Предмет исчезнет без возможности подбора. |
+| Посмотреть пинг | Удерживайте **Tab**. В настройках можно включить пинг над игроками. |
+| Изменить правила мира | До входа гостей хост открывает шестерёнку справа сверху и настраивает опыт, навыки, монеты и ресурсы. |
+
+## Тестирование следующей альфы
+
+[Команда бета-теста](https://dertoofficial.github.io/forager-coop-plus/ru/#beta) проверяет новые сборки до публикации в GitHub Releases. Напишите в [Discord](https://discord.gg/v2qHvSBtUx), сможете ли вы создать мир или зайти гостем и будете ли играть через Steam или локальную сеть. Используйте отдельную копию мира и одинаковую сборку на всех компьютерах.
+
+В [тестовой сборке из исходников](docs/multiplayer.md#русский) действует протокол 26. Хост может увеличить лимит до семи гостей. **В публичной alpha.6 действует протокол 25 и лимит в три гостя.** Эти сборки несовместимы в одной сессии.
+
+## Для разработчиков
+
+[Сборка DLL](native/README.md#русский) · [Архитектура](docs/multiplayer.md#русский) · [Сайт](docs/site.md#русский) · [Бот Telegram](tools/telegram/README.md#русский) · [Участие в разработке](CONTRIBUTING.md#русский) · [Безопасность](SECURITY.md#русский)
+
+## Помощь и обновления
+
+- [Решение проблем с подключением](https://dertoofficial.github.io/forager-coop-plus/ru/#troubleshooting) и [отчёты об ошибках](https://github.com/dertoofficial/forager-coop-plus/issues).
+- [Discord](https://discord.gg/v2qHvSBtUx) для вопросов и поиска напарников. [Telegram](https://t.me/foragercoop) для новостей и обновлений.
+- [Сборка из исходников](native/README.md) и [история изменений](CHANGELOG.md).
+
+Проект поддерживает [dertoofficial](https://github.com/dertoofficial). В основе мода — [Forager Co-op автора melogo5](https://github.com/melogo5/forager-coop).
+
+[Лицензия MIT](LICENSE) · [Авторы и компоненты](NOTICE.md) · [Название и графика](BRANDING.md)

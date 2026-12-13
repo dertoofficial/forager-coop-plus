@@ -36,7 +36,7 @@ jobs:
       - name: Prepare site assets
         run: |
           mkdir -p site/assets
-          cp assets/screenshots/menu-en.png assets/screenshots/menu-ru.png site/assets/
+          cp assets/screenshots/menu-en.png assets/screenshots/menu-ru.png assets/branding/cover.png site/assets/
       - name: Capture previous revision
         if: matrix.browser == 'chromium'
         continue-on-error: true

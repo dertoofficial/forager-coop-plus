@@ -152,7 +152,7 @@ nav {
 .social-button:visited { color: #fff; }
 
 main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
-.hero, .features, #troubleshooting { grid-column: 1 / -1; }
+.hero, .features, #beta, #troubleshooting { grid-column: 1 / -1; }
 
 .hero {
   position: relative;

@@ -2,9 +2,16 @@
 
 Forager Co-op Plus adds online co-op for up to four players in a Classic world. Use Steam Forager 4.1.9 for Windows.
 Get the current Plus alpha and installation instructions on [url=https://github.com/dertoofficial/forager-coop-plus/releases]GitHub Releases[/url]. All players need the same Plus version.
-
-Forager Co-op Plus добавляет онлайн-кооператив до четырёх игроков в мире Classic. Нужна Forager 4.1.9 из Steam для Windows.
-Готовая альфа Plus и инструкция по установке доступны в [url=https://github.com/dertoofficial/forager-coop-plus/releases]релизах GitHub[/url]. Всем игрокам нужна одинаковая версия Plus.
+[url=https://dertoofficial.github.io/forager-coop-plus/]Player guide[/url]
 
 Based on [url=https://github.com/melogo5/forager-coop]Forager Co-op by melogo5[/url]. The Workshop bridge is based on work by voidk 22 ([url=https://github.com/justberlim]justberlim[/url]).
 [url=https://discord.gg/v2qHvSBtUx]Forager Co-op Plus Discord[/url]
+
+[h2]Русский[/h2]
+
+Forager Co-op Plus добавляет онлайн-кооператив до четырёх игроков в мире Classic. Нужна Forager 4.1.9 из Steam для Windows.
+Готовая альфа Plus и инструкция по установке доступны в [url=https://github.com/dertoofficial/forager-coop-plus/releases]релизах GitHub[/url]. Всем игрокам нужна одинаковая версия Plus.
+[url=https://dertoofficial.github.io/forager-coop-plus/ru/]Руководство игрока[/url]
+
+В основе — [url=https://github.com/melogo5/forager-coop]Forager Co-op автора melogo5[/url]. Интеграцию Workshop разработал voidk 22 ([url=https://github.com/justberlim]justberlim[/url]).
+[url=https://discord.gg/v2qHvSBtUx]Сервер Forager Co-op Plus в Discord[/url]

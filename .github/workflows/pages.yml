@@ -27,7 +27,7 @@ jobs:
       - name: Add project images
         run: |
           mkdir -p site/assets
-          cp assets/screenshots/menu-en.png assets/screenshots/menu-ru.png site/assets/
+          cp assets/screenshots/menu-en.png assets/screenshots/menu-ru.png assets/branding/cover.png site/assets/
       - name: Record build revision
         run: printf '%s' "$GITHUB_SHA" > site/revision.txt
       - name: Add IndexNow verification file
@@ -64,12 +64,13 @@ jobs:
           [[ "$revision" == "$GITHUB_SHA" ]]
           for locale in "" "ru/"; do
             curl --fail --silent --show-error --retry 5 --retry-all-errors --max-time 25 "$site/$locale?v=$GITHUB_SHA" -o "$RUNNER_TEMP/page.html"
+            grep -q 'id="beta"' "$RUNNER_TEMP/page.html"
             grep -q 'data-motion-toggle' "$RUNNER_TEMP/page.html"
             grep -Eq 'script\.js\?v=[0-9]+' "$RUNNER_TEMP/page.html"
           done
           curl --fail --silent --show-error --retry 5 --max-time 25 "$site/script.js?v=$GITHUB_SHA" -o "$RUNNER_TEMP/site.js"
           node --check "$RUNNER_TEMP/site.js"
-          for file in style.css studio.css motion.css assets/menu-en.png assets/menu-ru.png; do
+          for file in style.css studio.css motion.css assets/menu-en.png assets/menu-ru.png assets/cover.png; do
             curl --fail --silent --show-error --retry 3 --max-time 25 "$site/$file" -o /dev/null
           done
       - name: Notify IndexNow

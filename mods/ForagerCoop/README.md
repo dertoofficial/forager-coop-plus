@@ -1,5 +1,7 @@
 # Forager Co-op Plus — Steam Workshop package
 
+[Русский](#русский)
+
 A Mod API mod (`ForagerCoop`) that installs the co-op by itself, without copying `version.dll` into the game
 folder. Based on the Workshop integration for v0.1.2 by voidk 22 ([justberlim](https://github.com/justberlim) on GitHub, MIT).
 
@@ -34,3 +36,27 @@ the game's MODDING menu, or copy the files from `ForagerCoop\` into the SteamCMD
 
 To disable: create `ForagerCoop-disabled.txt` in `%LOCALAPPDATA%\Forager`. To remove completely: delete
 `catch_error.dll`, `ForagerCoop-*.dll`, `ForagerCoop-*.ready` and `ForagerCoop-current.txt` there.
+
+## Русский
+
+### Пакет Steam Workshop
+
+Мод `ForagerCoop` для Mod API выполняет установку через меню игры. За основу взята интеграция Workshop версии 0.1.2 от voidk 22 ([justberlim](https://github.com/justberlim), MIT). Для обычной игры используйте [публичную DLL](https://github.com/dertoofficial/forager-coop-plus/releases) и [руководство](https://dertoofficial.github.io/forager-coop-plus/ru/#install).
+
+### Сборка и загрузка
+
+```powershell
+powershell -File native\build.ps1
+powershell -File mods\ForagerCoop\build.ps1 -Version local
+```
+
+Распакуйте архив в `%LOCALAPPDATA%\Forager\mods\`, чтобы получить папку `mods\ForagerCoop\`. Используйте меню **MODDING** или скопируйте содержимое папки в каталог публикации SteamCMD.
+
+### Как загружается мод
+
+- `package.py` создаёт `Main.gml` из `Main.gml.in` и встраивает обе DLL. Команда **COMPILE** записывает в `%LOCALAPPDATA%\Forager` файлы `ForagerCoop-<hash>.dll`, `catch_error.dll` из `bridge.c` (один раз), `ForagerCoop-current.txt` с именем DLL и маркер `ForagerCoop-<hash>.ready`.
+- При следующем запуске игра загружает `catch_error.dll` из профиля. Этот модуль передаёт вызовы оригинальной библиотеке игры и загружает указанную сборку при наличии мода в `mods\ForagerCoop` или подписках Workshop. У ручной установки `version.dll` рядом с `Forager.exe` приоритет.
+- При обновлении загруженная DLL заблокирована. Мод сохраняет новую под другим именем, обновляет `ForagerCoop-current.txt` и начинает использовать её после перезапуска. Старые файлы `ForagerCoop-*.dll` остаются в профиле.
+- Для новой версии `bridge.c` потребуется отдельный способ обновления и новое имя маркера вместо `ForagerCoop-bridge-2.ready`. Пока игра запущена, модуль занят.
+
+Чтобы отключить пакет, создайте `ForagerCoop-disabled.txt` в `%LOCALAPPDATA%\Forager`. Для полного удаления закройте игру и уберите из этой папки созданные пакетом `catch_error.dll`, `ForagerCoop-*.dll`, `ForagerCoop-*.ready` и `ForagerCoop-current.txt`.

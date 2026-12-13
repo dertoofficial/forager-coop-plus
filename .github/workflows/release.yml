@@ -78,6 +78,14 @@ jobs:
             "Build workflow: $env:GITHUB_WORKFLOW"
             "Run: https://github.com/$env:SOURCE_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
             "SHA256SUMS.txt contains SHA-256 hashes of the published binaries."
+            ""
+            "Проект: Forager Co-op Plus"
+            "Исходный код: https://github.com/$env:SOURCE_REPOSITORY"
+            "Коммит: $env:SOURCE_REVISION"
+            "Тег релиза: $env:RELEASE_TAG"
+            "Сценарий сборки: $env:GITHUB_WORKFLOW"
+            "Запуск: https://github.com/$env:SOURCE_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+            "В SHA256SUMS.txt указаны контрольные суммы SHA-256 опубликованных файлов."
           ) | Set-Content RELEASE-PROVENANCE.txt -Encoding utf8
 
       - uses: actions/upload-artifact@v4
@@ -106,12 +114,16 @@ jobs:
           } else { '' }
           $assets = @('native/build/version.dll', 'SHA256SUMS.txt', 'RELEASE-PROVENANCE.txt', 'LICENSE', 'BRANDING.md', 'NOTICE.md')
           $install = @'
+          ## Installation
+          Close Forager and place `version.dll` from **Assets** next to `Forager.exe`. Launch Steam Forager 4.1.9 on Windows and select **COOP**. Use the same build for every player and play on a copy of your world.
+
+          [Player guide](https://dertoofficial.github.io/forager-coop-plus/#install) · [Beta team](https://dertoofficial.github.io/forager-coop-plus/#beta)
+
           ## Установка
           1. Закройте Forager. Скачайте `version.dll` из раздела **Assets** и положите рядом с `Forager.exe`. Поддерживается Steam-версия Forager 4.1.9 для Windows.
           2. Запустите игру и выберите **COOP**. Хосту и гостям нужна одна и та же сборка. Для игры используйте копию мира.
 
-          ## Installation
-          Close Forager and place `version.dll` from **Assets** next to `Forager.exe`. Launch Steam Forager 4.1.9 on Windows and select **COOP**. Use the same build for every player and play on a copy of your world.
+          [Руководство](https://dertoofficial.github.io/forager-coop-plus/ru/#install) · [Бета-тест](https://dertoofficial.github.io/forager-coop-plus/ru/#beta)
           '@
           if ($env:DLL_ONLY -ne 'true') {
             $assets += "mods/ForagerCoop/build/ForagerCoop-Workshop-$env:TAG.zip"
