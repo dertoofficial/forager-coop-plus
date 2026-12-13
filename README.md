@@ -15,6 +15,7 @@
 </p>
 
 <p align="center">
+  <a href="https://t.me/foragercoop"><b>Telegram</b></a> · News and updates · Новости и обновления<br>
   <a href="https://discord.gg/v2qHvSBtUx"><b>Discord</b></a> · Help and co-op partners · Помощь и поиск игроков
 </p>
 
