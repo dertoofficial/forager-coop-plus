@@ -4,23 +4,31 @@
   const fine = matchMedia("(hover: hover) and (pointer: fine)");
   document.querySelectorAll("[data-tilt]").forEach(target => {
     const surface = target.querySelector("figure") || target;
+    const studio = target.classList.contains("hero-visual");
     let frame = 0;
     function reset() {
       cancelAnimationFrame(frame);
-      for (const key of ["--rx","--ry","--mx","--my"]) surface.style.removeProperty(key);
+      for (const key of ["--rx","--ry","--mx","--my","--px","--py","--lx","--ly","--sx","--sy","--shine"]) { surface.style.removeProperty(key); target.style.removeProperty(key); }
     }
     target.addEventListener("pointermove", e => {
-      if (reduced.matches || !fine.matches || e.pointerType !== "mouse") return;
+      if (reduced.matches || !fine.matches || e.pointerType !== "mouse" || (studio && innerWidth <= 920)) return;
       const r = target.getBoundingClientRect();
       if (!r.width || !r.height) return;
       const x = Math.max(0, Math.min(1, (e.clientX-r.left)/r.width));
       const y = Math.max(0, Math.min(1, (e.clientY-r.top)/r.height));
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        surface.style.setProperty("--rx", ((.5-y)*10).toFixed(2)+"deg");
-        surface.style.setProperty("--ry", ((x-.5)*12).toFixed(2)+"deg");
-        surface.style.setProperty("--mx", x*100+"%");
-        surface.style.setProperty("--my", y*100+"%");
+        surface.style.setProperty("--rx", ((.5-y)*(studio?15:7)).toFixed(2)+"deg");
+        surface.style.setProperty("--ry", ((x-.5)*(studio?19:8)).toFixed(2)+"deg");
+        if(studio){
+          surface.style.setProperty("--px",((x-.5)*16).toFixed(1)+"px");
+          surface.style.setProperty("--py",((y-.5)*10).toFixed(1)+"px");
+          target.style.setProperty("--lx",((x-.5)*32).toFixed(1)+"px");
+          target.style.setProperty("--ly",((y-.5)*22).toFixed(1)+"px");
+          target.style.setProperty("--sx",((.5-x)*18).toFixed(1)+"px");
+          target.style.setProperty("--sy",((.5-y)*14).toFixed(1)+"px");
+          surface.style.setProperty("--shine",((x-.5)*65).toFixed(1)+"px");
+        }
       });
     });
     target.addEventListener("pointerleave", reset);
@@ -55,14 +63,39 @@
     tabs.hidden = false;
   }
 
+  const dialog = document.getElementById("screen-dialog");
+  if (dialog && typeof dialog.showModal === "function") {
+    const preview = dialog.querySelector("img");
+    const original = dialog.querySelector("[data-original]");
+    let opener = null;
+    document.querySelectorAll("[data-preview]").forEach(link => link.addEventListener("click", event => {
+      if(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+      event.preventDefault();
+      opener = link;
+      preview.src = link.href;
+      preview.alt = link.dataset.alt || "";
+      original.href = link.href;
+      dialog.showModal();
+    }));
+    dialog.addEventListener("click", e => {
+      if(e.target === dialog) {
+        const r = dialog.getBoundingClientRect();
+        if(e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
+      }
+    });
+    dialog.addEventListener("close",()=>{ opener?.focus(); opener=null; });
+  }
+
   const canvas = document.getElementById("island");
   const controls = document.getElementById("world-controls");
   const fallback = document.getElementById("world-fallback");
   if (!canvas || !controls || !fallback) return;
+  function startIsland(){
   let gl;
   try { gl = canvas.getContext("webgl", {alpha:true,antialias:true,premultipliedAlpha:false}); } catch (_) { return; }
   if (!gl) return;
   const vertices = [];
+  const shadowVertices = [];
   function rgb(hex) { return [0,2,4].map(i => parseInt(hex.slice(i,i+2),16)/255); }
   function box(x,y,z,w,h,d,hex) {
     const p = [[x-w/2,y-h/2,z-d/2],[x+w/2,y-h/2,z-d/2],[x+w/2,y+h/2,z-d/2],[x-w/2,y+h/2,z-d/2],
@@ -96,7 +129,23 @@
   box(0,.22,0,.68,.38,.68,"b5833d");box(0,.45,0,.74,.12,.74,"e4b75b");box(0,.38,.35,.13,.16,.05,"f1d78f");
   [[-.8,.2],[.6,.85],[.2,-.8]].forEach(([x,z])=>box(x,.12,z,.32,.16,.28,"a2aab0"));
 
+  // Light-aligned soft contact shadow quads, generated once, not every frame.
+  // Limit shadows to the island surface; avoid painting outside its tile outline.
+  function shadowQuad(cx,cz,rx,rz,alpha){
+    const steps=24;
+    for(let i=0;i<steps;i++){
+      const a=i/steps*Math.PI*2,b=(i+1)/steps*Math.PI*2;
+      const tri=[[cx,.057,cz,alpha],[cx+Math.cos(a)*rx,.057,cz+Math.sin(a)*rz,0],[cx+Math.cos(b)*rx,.057,cz+Math.sin(b)*rz,0]];
+      if(tri.some(v=>Math.abs(v[0])>3.48||Math.abs(v[2])>3.48||Math.abs(v[0])+Math.abs(v[2])>5.85))continue;
+      tri.forEach(v=>shadowVertices.push(...v));
+    }
+  }
+  // One grounded shadow per character and tree, plus the chest.
+  [[-1.8,-1.5],[1.7,-1.4],[-1.5,1.55],[1.6,1.45]].forEach(([x,z])=>shadowQuad(x+.25,z-.25,.53,.45,.43));
+  [[-2.6,.1],[2.5,-.1],[0,-2.5]].forEach(([x,z])=>shadowQuad(x+.33,z-.31,.68,.57,.45));
+  shadowQuad(.14,-.12,.52,.45,.40);
   let program, buffer, uYaw,uPitch,uAspect,uScale, aPos,aNormal,aColor;
+  let shadowProgram,shadowBuffer,shadowUniforms,shadowPosition,shadowAlpha;
   function compile(kind,source) {
     const shader=gl.createShader(kind); gl.shaderSource(shader,source);gl.compileShader(shader);
     if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)){const err=gl.getShaderInfoLog(shader);gl.deleteShader(shader);throw Error(err);}
@@ -114,8 +163,13 @@
         vec3 r=vec3(q.x,cx*q.y-sx*q.z,sx*q.y+cx*q.z);
         float depth=13.-r.z;
         gl_Position=vec4(r.x*uScale/uAspect,r.y*uScale, (depth-8.)*1.3-4.,depth);
-        float light=max(0.,dot(normalize(aNormal),normalize(vec3(-.6,1.,.7))));
-        vColor=aColor*(.53+.47*light);
+        vec3 n=normalize(aNormal);
+        float key=max(0.,dot(n,normalize(vec3(-.55,1.,.65))));
+        float fill=max(0.,dot(n,normalize(vec3(.8,.35,-.3))));
+        float rim=max(0.,dot(n,normalize(vec3(.2,.65,-1.))));
+        vec3 hemi=mix(vec3(.22,.17,.13),vec3(.39,.48,.44),n.y*.5+.5);
+        vec3 light=hemi+key*vec3(.75,.63,.44)+fill*vec3(.16,.29,.34)+rim*vec3(.17,.33,.23);
+        vColor=clamp(aColor*light,0.,1.);
       }`);
     const fs=compile(gl.FRAGMENT_SHADER,`precision mediump float;varying vec3 vColor;void main(){gl_FragColor=vec4(vColor,1.);}`);
     program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);
@@ -126,16 +180,49 @@
     aPos=gl.getAttribLocation(program,"aPos");aNormal=gl.getAttribLocation(program,"aNormal");aColor=gl.getAttribLocation(program,"aColor");
     [[aPos,0],[aNormal,12],[aColor,24]].forEach(([a,offset])=>{gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,36,offset);});
     uYaw=gl.getUniformLocation(program,"uYaw");uPitch=gl.getUniformLocation(program,"uPitch");uAspect=gl.getUniformLocation(program,"uAspect");uScale=gl.getUniformLocation(program,"uScale");
+    const sv=compile(gl.VERTEX_SHADER,`
+      attribute vec3 aPos;
+      attribute float aAlpha;
+      uniform float uYaw,uPitch,uAspect,uScale;
+      varying float vAlpha;
+      void main(){
+        float cy=cos(uYaw),sy=sin(uYaw),cx=cos(uPitch),sx=sin(uPitch);
+        vec3 p=aPos-vec3(0.,.15,0.);
+        vec3 q=vec3(cy*p.x+sy*p.z,p.y,-sy*p.x+cy*p.z);
+        vec3 r=vec3(q.x,cx*q.y-sx*q.z,sx*q.y+cx*q.z);
+        float depth=13.-r.z;
+        gl_Position=vec4(r.x*uScale/uAspect,r.y*uScale,(depth-8.)*1.3-4.,depth);
+        vAlpha=aAlpha;
+      }`);
+    const sf=compile(gl.FRAGMENT_SHADER,`precision mediump float;varying float vAlpha;void main(){gl_FragColor=vec4(.075,.12,.08,vAlpha);}`);
+    shadowProgram=gl.createProgram();gl.attachShader(shadowProgram,sv);gl.attachShader(shadowProgram,sf);gl.linkProgram(shadowProgram);gl.deleteShader(sv);gl.deleteShader(sf);
+    if(!gl.getProgramParameter(shadowProgram,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(shadowProgram));
+    shadowBuffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,shadowBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(shadowVertices),gl.STATIC_DRAW);
+    shadowPosition=gl.getAttribLocation(shadowProgram,"aPos");shadowAlpha=gl.getAttribLocation(shadowProgram,"aAlpha");
+    shadowUniforms=["uYaw","uPitch","uAspect","uScale"].map(n=>gl.getUniformLocation(shadowProgram,n));
     gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0);
   }
   let yaw=.75,pitch=.55,raf=0,drag=null;
   function draw(){
     raf=0;
     if(gl.isContextLost())return;
-    const dpr=Math.min(devicePixelRatio||1,2),w=Math.max(1,Math.round(canvas.clientWidth*dpr)),h=Math.max(1,Math.round(canvas.clientHeight*dpr));
+    if(!canvas.clientWidth||!canvas.clientHeight)return;
+    const dpr=Math.min(devicePixelRatio||1,2,Math.sqrt(1000000/(canvas.clientWidth*canvas.clientHeight))),w=Math.max(1,Math.round(canvas.clientWidth*dpr)),h=Math.max(1,Math.round(canvas.clientHeight*dpr));
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    gl.useProgram(program);gl.uniform1f(uYaw,yaw);gl.uniform1f(uPitch,pitch);gl.uniform1f(uAspect,w/h);gl.uniform1f(uScale,3.0*Math.min(1,w/h/1.25));gl.drawArrays(gl.TRIANGLES,0,vertices.length/9);
+    const scale=3.0*Math.min(1,w/h/1.25);
+    gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+    [[aPos,0],[aNormal,12],[aColor,24]].forEach(([a,offset])=>{gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,36,offset);});
+    gl.uniform1f(uYaw,yaw);gl.uniform1f(uPitch,pitch);gl.uniform1f(uAspect,w/h);gl.uniform1f(uScale,scale);gl.drawArrays(gl.TRIANGLES,0,vertices.length/9);
+    gl.disableVertexAttribArray(aPos);gl.disableVertexAttribArray(aNormal);gl.disableVertexAttribArray(aColor);
+    gl.useProgram(shadowProgram);gl.bindBuffer(gl.ARRAY_BUFFER,shadowBuffer);
+    gl.enableVertexAttribArray(shadowPosition);gl.vertexAttribPointer(shadowPosition,3,gl.FLOAT,false,16,0);
+    gl.enableVertexAttribArray(shadowAlpha);gl.vertexAttribPointer(shadowAlpha,1,gl.FLOAT,false,16,12);
+    [yaw,pitch,w/h,scale].forEach((value,i)=>gl.uniform1f(shadowUniforms[i],value));
+    gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+    gl.drawArrays(gl.TRIANGLES,0,shadowVertices.length/4);
+    gl.depthMask(true);gl.disable(gl.BLEND);
+    gl.disableVertexAttribArray(shadowPosition);gl.disableVertexAttribArray(shadowAlpha);
   }
   function schedule(){if(!raf)raf=requestAnimationFrame(draw);}
   function reset(){yaw=.75;pitch=.55;schedule();}
@@ -164,4 +251,11 @@
     if(e.key==="ArrowLeft")yaw-=.18;if(e.key==="ArrowRight")yaw+=.18;
     if(e.key==="ArrowUp")pitch=Math.min(1.05,pitch+.1);if(e.key==="ArrowDown")pitch=Math.max(.15,pitch-.1);schedule();
   });
+  }
+  if("IntersectionObserver" in window){
+    const observer=new IntersectionObserver(entries=>{
+      if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();startIsland();}
+    },{rootMargin:"240px"});
+    observer.observe(fallback);
+  } else startIsland();
 })();
