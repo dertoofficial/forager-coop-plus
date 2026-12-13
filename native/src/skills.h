@@ -1,10 +1,6 @@
-// One skill tree for everyone (docs/coop/SKILLS.md): a skill learned by any player is learned by all - shown so in
-// every tree, and its effects everywhere. The tree is the host's global.skillUnlocked (the world save keeps it; a
-// joining guest gets it with the world). Whoever buys a skill sends the tree, with the ItemEdit/StructureEdit calls
-// the purchase made (objSkill Step_0: items, recipes and structures it unlocks); the others merge the tree and make
-// the same calls. The host passes a guest's tree on to the other guests.
-// Skill points stay each player's own: a point per shared level-up, minus what that player bought. The host keeps a
-// guest's count next to its character (saveDataN/coop_guests/<name>.skills) and gives it back on joining.
+// With shared skills enabled, the host distributes skill purchases and their item or structure unlocks.
+// With personal skills enabled, each player keeps their own tree. Skill points stay personal in both modes.
+// The host restores a guest's progress when that guest rejoins.
 #pragma once
 
 #include <string>

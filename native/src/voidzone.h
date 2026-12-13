@@ -1,4 +1,4 @@
-// The Void, together (docs/coop/VOID.md). In the game it is not a room but a zone of the world room: the Void
+// The Void, together. In the game it is not a room but a zone of the world room: the Void
 // portal's VoidLoad raises global.gameModifier (the level) and ZoneGoTo(1) rebuilds rmGame as the Void, where
 // VoidControl generates the level, counts the timer down and opens a portal on once every enemy is dead; a timer
 // at 0 (or a death) shows the leaderboard, whose button goes back to the world (ZoneGoTo(0)).

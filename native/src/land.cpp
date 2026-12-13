@@ -434,7 +434,7 @@ void DebugLandfill(yyc::CInstance* localPlayer) {
     Log("land: debug landfill: no water nearby");
 }
 
-// Only the host buys islands (docs/coop/QUESTIONS.md): on the guest the sale signs don't react.
+// Only the host buys islands: on the guest the sale signs don't react.
 void __cdecl SignStepHook(yyc::CInstance* self, yyc::CInstance* other) {
     if (g_isGuest != nullptr && g_isGuest() && net::IsConnected()) return;
     g_origSignStep(self, other);

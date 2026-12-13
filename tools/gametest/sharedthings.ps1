@@ -4,7 +4,7 @@
 # 2. An arrow the host fires (objArrow made by the local player) shows at the guest as a copy, and the copy breaks
 #    nothing there (no GML error, no arrow item dropped where it ends).
 # Droids: droids.ps1.
-# Walls/floors need the build menu and the placement cursor (objNewBuilding, UsePlaceableItem): see SCENARIOS.md.
+# Walls/floors need the build menu and the placement cursor (objNewBuilding, UsePlaceableItem).
 # Run on a test slot. Prints PASS/FAIL per check. Usage: sharedthings.ps1 [-HostSlot 5]
 param([int]$HostSlot = 5)
 $ErrorActionPreference = 'Stop'

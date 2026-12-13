@@ -1,8 +1,9 @@
 # Host + guest; the host saves and exits to the menu (the guest should follow), then the host creates again
 # and the guest joins again. Prints the relevant log lines of both sides.
-Set-Location z:\repos\forager-coop
+Set-Location (Split-Path (Split-Path $PSScriptRoot))
 $ctl = '.\tools\gametest\gamectl.ps1'
-$d = 'Z:\SteamLibrary\steamapps\common\Forager'
+. (Join-Path $PSScriptRoot '..\forager-path.ps1')
+$d = Resolve-ForagerGameDirectory -RequireExplicit
 function Click([int]$id, [string]$at) {
   & $ctl -GamePid $id -Click $at -HoldMs 400 | Out-Null; Start-Sleep -Milliseconds 400
   & $ctl -GamePid $id -Click $at -HoldMs 150 | Out-Null

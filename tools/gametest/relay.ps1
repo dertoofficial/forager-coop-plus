@@ -5,7 +5,8 @@
 param([int]$HostSlot = 5, [int]$Seconds = 20)
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path (Split-Path $PSScriptRoot))
-$d = 'Z:\SteamLibrary\steamapps\common\Forager'
+. (Join-Path $PSScriptRoot '..\forager-path.ps1')
+$d = Resolve-ForagerGameDirectory -RequireExplicit
 $query = Join-Path $PSScriptRoot 'query.ps1'
 
 Stop-Process -Name Forager -Force -ErrorAction SilentlyContinue

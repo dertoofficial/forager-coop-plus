@@ -6,7 +6,8 @@ param([int]$Seconds = 60, [int]$HostSlot = -1)
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path (Split-Path $PSScriptRoot))
 $ctl = Join-Path $PSScriptRoot 'gamectl.ps1'
-$d = 'Z:\SteamLibrary\steamapps\common\Forager'
+. (Join-Path $PSScriptRoot '..\forager-path.ps1')
+$d = Resolve-ForagerGameDirectory -RequireExplicit
 $errorLog = Join-Path $env:LOCALAPPDATA 'Forager\error.log'
 $errorsBefore = if (Test-Path $errorLog) { (Get-Item $errorLog).LastWriteTime } else { $null }
 

@@ -4,7 +4,8 @@
 param([int]$HostSlot = 4)  # the save slot: a world with structures by the start (saveData<n>)
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path (Split-Path $PSScriptRoot))
-$d = 'Z:\SteamLibrary\steamapps\common\Forager'
+. (Join-Path $PSScriptRoot '..\forager-path.ps1')
+$d = Resolve-ForagerGameDirectory -RequireExplicit
 Stop-Process -Name Forager -Force -ErrorAction SilentlyContinue
 Wait-Process -Name Forager -Timeout 30 -ErrorAction SilentlyContinue
 & (Join-Path $PSScriptRoot 'install.ps1')

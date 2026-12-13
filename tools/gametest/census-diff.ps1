@@ -7,7 +7,8 @@ param(
   [int]$Number = 0
 )
 $ErrorActionPreference = 'Stop'
-$gameDir = 'Z:\SteamLibrary\steamapps\common\Forager'
+. (Join-Path $PSScriptRoot '..\forager-path.ps1')
+$gameDir = Resolve-ForagerGameDirectory -RequireExplicit
 
 function CensusNumbers([int]$id) {
   Get-ChildItem $gameDir -Filter "coop_census_${id}_*.txt" |

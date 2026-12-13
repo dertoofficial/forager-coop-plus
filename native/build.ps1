@@ -4,11 +4,16 @@
 # releases, plus -dirty with uncommitted changes), else 'dev'.
 param(
     [switch]$Install,
-    [string]$GameDir = 'Z:\SteamLibrary\steamapps\common\Forager',
+    [string]$GameDir = '',
     [string]$Version = '',
     [string]$OutputDir = ''
 )
 $ErrorActionPreference = 'Stop'
+
+if ($Install) {
+    . (Join-Path $PSScriptRoot '..\tools\forager-path.ps1')
+    $GameDir = Resolve-ForagerGameDirectory -GameDir $GameDir
+}
 
 if (-not $Version) {
     $Version = git -C $PSScriptRoot describe --tags --dirty 2>$null

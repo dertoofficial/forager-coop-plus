@@ -5,8 +5,9 @@
 # Usage: skilltree.ps1 [-OnGuest] [-Shot] [-HoldMs 5000] [-Slot 5]
 param([string]$At = '640,360', [int]$HoldMs = 5000, [switch]$Shot, [hashtable]$ExtraEnv = @{}, [switch]$OnGuest, [int]$Slot = 0)
 $ErrorActionPreference = 'Stop'
-Set-Location 'Z:\repos\forager-coop'
-$d = 'Z:\SteamLibrary\steamapps\common\Forager'
+Set-Location (Split-Path (Split-Path $PSScriptRoot))
+. (Join-Path $PSScriptRoot '..\forager-path.ps1')
+$d = Resolve-ForagerGameDirectory -RequireExplicit
 $ctl = 'tools\gametest\gamectl.ps1'
 Stop-Process -Name Forager -Force -ErrorAction SilentlyContinue
 Wait-Process -Name Forager -Timeout 30 -ErrorAction SilentlyContinue

@@ -3,7 +3,8 @@
 # Uses the most recent save (row 1). Usage: costumes.ps1
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path (Split-Path $PSScriptRoot))
-$d = 'Z:\SteamLibrary\steamapps\common\Forager'
+. (Join-Path $PSScriptRoot '..\forager-path.ps1')
+$d = Resolve-ForagerGameDirectory -RequireExplicit
 $query = Join-Path $PSScriptRoot 'query.ps1'
 $saves = Join-Path $env:LOCALAPPDATA 'Forager'
 $guestLook = '0 64 83 94'

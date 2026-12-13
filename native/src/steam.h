@@ -1,6 +1,6 @@
 // Steam, through the game's own steam_api.dll (the runner has already initialised it and runs its callbacks every
 // frame): a friends-only lobby per hosted session, the overlay's invite dialog, joining by invite, and the P2P
-// packets the network layer sends Steam guests' traffic with (docs/coop/STEAM.md). Without Steam all of it just
+// packets the network layer sends Steam guests' traffic with. Without Steam all of it just
 // reports "not available" and the coop works over LAN/IP as before.
 #pragma once
 

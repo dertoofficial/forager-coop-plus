@@ -1,4 +1,4 @@
-# Interiors inside the world room (docs/coop/INTERIORS.md): a player goes into an interior (the host, or the guest with
+# Interiors inside the world room: a player goes into an interior (the host, or the guest with
 # -OnGuest); the world must go on meanwhile (the host's sync keeps running, the other side sees the player's puppet
 # inside); the door brings the player back out, and nobody leaves the world room.
 # Usage: interior.ps1 [-Room 23] [-OnGuest] [-RealEntry] [-Shot]

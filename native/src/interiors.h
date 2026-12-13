@@ -1,4 +1,4 @@
-// Interiors (wizard tower, druid tree, museum: rooms 22-24) built inside the world room (docs/coop/INTERIORS.md): in
+// Interiors (wizard tower, druid tree, museum: rooms 22-24) built inside the world room: in
 // a session, going in no longer leaves the world room - which would stop the shared world while the host is inside.
 // The interior is put together past the world's edge and the player moved there; its door brings the player back.
 // All three (from decompiled/data/rooms_interiors.txt via tools/gen_interiors.py); COOP_ROOM_INTERIORS=1 turns it off.

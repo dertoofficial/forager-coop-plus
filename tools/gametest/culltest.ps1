@@ -1,7 +1,8 @@
 # Runs one COOP_DEBUG_CULLTEST session and diffs the host's and the guest's object listings.
 param([string]$Object = '1', [string]$GuestName = 'Builder', [hashtable]$GuestExtra = @{})
-Set-Location z:\repos\forager-coop
-$d = 'Z:\SteamLibrary\steamapps\common\Forager'
+Set-Location (Split-Path (Split-Path $PSScriptRoot))
+. (Join-Path $PSScriptRoot '..\forager-path.ps1')
+$d = Resolve-ForagerGameDirectory -RequireExplicit
 Stop-Process -Name Forager -Force -ErrorAction SilentlyContinue; Start-Sleep 2
 $r = & .\tools\gametest\coopflow.ps1 -GodMode -GuestName $GuestName -HostEnv @{COOP_DEBUG_CULLTEST = $Object} -GuestEnv (@{COOP_DEBUG_CULLTEST = $Object} + $GuestExtra)
 $r

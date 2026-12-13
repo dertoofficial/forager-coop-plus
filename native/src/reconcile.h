@@ -1,5 +1,4 @@
-// The guest's surroundings are checked against the host's world every few seconds (docs/coop/PLAYTEST.md #3,
-// #4): single spawn/destroy messages can be missed (the guest was in the skill tree, an object was asleep...),
+// The guest's surroundings are checked against the host's world every few seconds. Single spawn/destroy messages can be missed (the guest was in the skill tree, an object was asleep...),
 // and then a rock broken by one player stays for the other. The host lists the world objects (rocks, trees,
 // plants, structures, bridges) in an area around the guest; the guest removes what the host does not have and
 // adds what it lacks. Only differences seen in two checks in a row are acted on: a build or a destroy may

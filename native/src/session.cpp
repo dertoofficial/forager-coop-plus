@@ -91,7 +91,7 @@ constexpr int kObjPlayer = yyc::obj::player;
 constexpr int kParMenu = 238;
 constexpr int kLuiBaseClass = 227;
 constexpr int kMaxObjects = 512;
-constexpr int kMaxGuests = 3;  // 4 players (docs/coop/MULTIPLAYER.md)
+constexpr int kMaxGuests = 3;  // 4 players
 
 enum MessageType : uint8_t {
     kHello = rules::kVersionFrame,
@@ -543,7 +543,7 @@ void ApplyDebugCheats() {
 }
 
 // In a coop session a death is not a game over (which also reloads the menu and drops the peer):
-// the player gets back up on the starting island with full health. No penalty (docs/coop/SPEC.md).
+// the player gets back up on the starting island with full health. No penalty.
 void RespawnIfDead(yyc::CInstance* localPlayer) {
     if (g_role == Role::kNone) return;
     const int id = static_cast<int>(yyc::GetBuiltinReal(localPlayer, yyc::va::YYVar_id));

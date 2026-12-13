@@ -4,7 +4,8 @@ param([int]$ClientPid, [int]$HostPid = 0, [int]$Port, [string]$Tag)
 
 $ctl = Join-Path $PSScriptRoot 'gamectl.ps1'
 $logDir = Join-Path $env:TEMP "forager-coop-logs"; New-Item -ItemType Directory -Force $logDir | Out-Null
-$exe = 'Z:\SteamLibrary\steamapps\common\Forager\Forager.exe'
+. (Join-Path $PSScriptRoot '..\forager-path.ps1')
+$exe = Join-Path (Resolve-ForagerGameDirectory -RequireExplicit) 'Forager.exe'
 
 function Cmd([int]$p, [string]$t) {
   & $ctl -GamePid $p -Key T | Out-Null; Start-Sleep -Milliseconds 300

@@ -1,5 +1,6 @@
 # Helpers for the check scripts (dot-source it: . (Join-Path $PSScriptRoot 'lib.ps1')).
-$GameDir = 'Z:\SteamLibrary\steamapps\common\Forager'
+. (Join-Path $PSScriptRoot '..\forager-path.ps1')
+$GameDir = Resolve-ForagerGameDirectory -RequireExplicit
 $Query = Join-Path $PSScriptRoot 'query.ps1'
 
 # One query-port answer (the game must run with COOP_DEBUG_PORT=1).

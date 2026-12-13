@@ -5,7 +5,8 @@
 param([int]$HostSlot = 5)
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path (Split-Path $PSScriptRoot))
-$exe = 'Z:\SteamLibrary\steamapps\common\Forager\Forager.exe'
+. (Join-Path $PSScriptRoot '..\forager-path.ps1')
+$exe = Join-Path (Resolve-ForagerGameDirectory -RequireExplicit) 'Forager.exe'
 $d = Split-Path $exe
 $ctl = Join-Path $PSScriptRoot 'gamectl.ps1'
 function WaitLog([int]$id, [string]$pattern, [int]$seconds) {

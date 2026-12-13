@@ -79,7 +79,7 @@ yyc::RValue* __cdecl GainXpHook(yyc::CInstance* self, yyc::CInstance* other, yyc
     return r;
 }
 
-// Steam achievements are the host's only (docs/coop/SPEC.md): the guest's game does not unlock any.
+// Steam achievements are the host's only: the guest's game does not unlock any.
 yyc::RValue* __cdecl UnlockAchievementHook(yyc::CInstance* self, yyc::CInstance* other, yyc::RValue* result,
                                            int argc, yyc::RValue** args) {
     if (IsGuest() && Connected()) return result;

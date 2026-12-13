@@ -1,4 +1,4 @@
-# Dungeons together (docs/coop/PLAYTEST8.md #18; dungeons.cpp). The host goes into a dungeon (COOP_DEBUG_DUNGEON,
+# Dungeons together (dungeons.cpp). The host goes into a dungeon (COOP_DEBUG_DUNGEON,
 # as an entrance would) and the guest must follow; inside, both have the same objects (dump: asleep ones too); a
 # lantern the guest lights with E is lit at the host; a guest who dies gets up where it came in; 20 s later the host
 # goes back out, the guest follows and both worlds are the same again (land map).

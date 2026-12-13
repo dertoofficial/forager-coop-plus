@@ -1,4 +1,4 @@
-# The Void together (docs/coop/VOID.md; voidzone.cpp). The host enters the Void (VoidLoad, as its portal does): the
+# The Void together (voidzone.cpp). The host enters the Void (VoidLoad, as its portal does): the
 # guest follows into the same level - same land, same enemies, the host's timer, the level not over while the host
 # still has enemies (playtest 11: the guest was left in the world with the Void's enemies; with both inside, the
 # guest's timer stood and its portal on was there at once). Every enemy killed: the level is complete at both and the

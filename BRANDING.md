@@ -15,7 +15,7 @@ Forager Co-op Plus is an unofficial community fork. The project name and reposit
 
 You may refer to **Forager Co-op Plus** to identify this project, describe compatibility, or give accurate credit. Do not present a modified copy, release, download, or support channel as the canonical Plus project or imply that it is maintained or endorsed by dertoofficial unless that is true.
 
-Use the Plus name and artwork accurately, and do not imply that another distribution is the canonical project or is maintained or endorsed by dertoofficial. This guidance does not change the MIT license for covered code or grant rights to Forager names, logos, game assets, or other third-party material. It also does not restrict the rights that MIT grants to copies and derivatives of code covered by that license.
+The MIT license continues to apply to covered code. Forager's name, logos and game assets belong to their respective rights holders.
 
 ## Attribution for redistributions
 

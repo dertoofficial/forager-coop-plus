@@ -8,7 +8,7 @@ Forager Co-op Plus is a community fork of [Forager Co-op by melogo5](https://git
 
 ## Third-party components
 
-- [MinHook](https://github.com/TsudaKageyu/minhook) is included as a Git submodule and uses a BSD-style license. Its license and required notices are in [native/third_party/minhook/LICENSE.txt](native/third_party/minhook/LICENSE.txt).
+- The MinHook submodule uses a BSD-style license. [MinHook license and copyright notices](https://github.com/TsudaKageyu/minhook/blob/c3fcafdc10146beb5919319d0683e44e3c30d537/LICENSE.txt)
 - The Forager game and its name are owned by their respective rights holders. This project is unofficial and is not endorsed by them.
 
 See [BRANDING.md](BRANDING.md) for guidance on identifying the Plus project and its releases.

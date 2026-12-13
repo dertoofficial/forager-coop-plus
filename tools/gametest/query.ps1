@@ -6,7 +6,8 @@ param(
   [Parameter(Mandatory, ValueFromRemainingArguments)][string[]]$Commands
 )
 $ErrorActionPreference = 'Stop'
-$log = "Z:\SteamLibrary\steamapps\common\Forager\coop_native_$GamePid.log"
+. (Join-Path $PSScriptRoot '..\forager-path.ps1')
+$log = Join-Path (Resolve-ForagerGameDirectory -RequireExplicit) "coop_native_$GamePid.log"
 $line = Select-String -Path $log -Pattern 'debugport: listening on 127\.0\.0\.1:(\d+)' | Select-Object -Last 1
 if (-not $line) { throw "game ${GamePid}: no debug port in its log (start it with COOP_DEBUG_PORT=1)" }
 $port = [int]$line.Matches[0].Groups[1].Value
