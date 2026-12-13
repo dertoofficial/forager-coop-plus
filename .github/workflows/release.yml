@@ -105,8 +105,7 @@ jobs:
             "**Full changelog**: https://github.com/${{ github.repository }}/compare/$prev...$env:TAG"
           } else { '' }
           $assets = @('native/build/version.dll', 'SHA256SUMS.txt', 'RELEASE-PROVENANCE.txt', 'LICENSE', 'BRANDING.md', 'NOTICE.md')
-          $install = if ($env:DLL_ONLY -eq 'true') {
-          @'
+          $install = @'
           ## Установка
           1. Закройте Forager. Скачайте `version.dll` из раздела **Assets** и положите рядом с `Forager.exe`. Поддерживается Steam-версия Forager 4.1.9 для Windows.
           2. Запустите игру и выберите **COOP**. Хосту и гостям нужна одна и та же сборка. Для игры используйте копию мира.
@@ -114,30 +113,8 @@ jobs:
           ## Installation
           Close Forager and place `version.dll` from **Assets** next to `Forager.exe`. Launch Steam Forager 4.1.9 on Windows and select **COOP**. Use the same build for every player and play on a copy of your world.
           '@
-          } else {
-          $assets += "mods/ForagerCoop/build/ForagerCoop-Workshop-$env:TAG.zip"
-          @'
-          ## Installation
-          Every player needs the co-op. Only the Steam version 4.1.9 (build 2021-01-29) is supported.
-
-          ### Option 1: Steam Workshop (recommended)
-          1. Subscribe to [ForagerCoop on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3831217775).
-          2. In the game: **MODDING** → enable **ForagerCoop** → **COMPILE**.
-          3. Wait for the notice *Ready! Close and reopen Forager from Steam* at the top of the screen.
-          4. Close the game and start it again from Steam. The main menu gets a **COOP** item.
-
-          After a mod update the notice appears again: restart the game once more.
-          To turn the co-op off, unsubscribe from the mod.
-
-          ### Option 2: version.dll by hand
-          1. Download `version.dll` below and put it in the game folder, next to `Forager.exe`
-             (Steam → Forager → Manage → Browse local files).
-          2. The main menu gets a **COOP** item. Details are in the README.
-
-          To uninstall, delete `version.dll` from the game folder.
-
-          `ForagerCoop-Workshop-*.zip` is the Steam Workshop package of the same build; players do not need it.
-          '@
+          if ($env:DLL_ONLY -ne 'true') {
+            $assets += "mods/ForagerCoop/build/ForagerCoop-Workshop-$env:TAG.zip"
           }
           $notes = "## What's new`n`n$changes`n`n$install`n`n$compare"
           $notes | Set-Content "$env:RUNNER_TEMP/notes.md" -Encoding utf8

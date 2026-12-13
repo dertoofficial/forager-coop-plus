@@ -1,10 +1,6 @@
 # Changelog
 
-What changed for players in each version. The release workflow puts the section of the tagged version into the
-GitHub release, and the same text goes into the Steam Workshop changenote (see `.claude/RELEASE.md`).
-
-Write it for players: what they can do now and what works that did not, not which commits or PRs did it.
-One line per change; group related fixes into one line.
+Player-facing changes in Forager Co-op Plus. Earlier entries describe the original Forager Co-op releases.
 
 ## v0.1.0-plus-dev.14-alpha.4
 
@@ -14,7 +10,7 @@ One line per change; group related fixes into one line.
 - Click a nearby player to give items. Select an amount or the entire stack and choose Drop to leave items on the ground. Delete requires a second click during the three-second countdown.
 - In-world controls use Forager's language font. Notices fade on a small translucent background. The drop controls capture clicks through release, including when the stack disappears.
 - Hold Tab to check latency or enable overhead ping in settings. Keep the selected stack after using food while items remain.
-- Use matching builds with protocol 25 and back up the world before testing. See the [test matrix](docs/coop/DEV14-TESTS.md) for outstanding in-game checks.
+- Use the same Plus version on every PC and back up your world before upgrading.
 
 ## v0.1.6
 

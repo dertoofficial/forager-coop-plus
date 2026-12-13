@@ -45,7 +45,7 @@
 
 **Forager Co-op Plus** is an open-source online multiplayer mod for Forager 4.1.9 on Steam for Windows. Plus improves the co-op menus with automatic English and Russian localization, a pixel font with Cyrillic support, and localized connection messages.
 
-Playing with friends? See the [online co-op guide](https://dertoofficial.github.io/forager-coop-plus/#play) for hosting a Classic world, inviting Steam friends, and joining over LAN. The inherited mode is designed for one host and up to three guests and is still being tested in Plus.
+Host a Classic world for up to three guests and connect through Steam invites or LAN. [Online co-op guide](https://dertoofficial.github.io/forager-coop-plus/#play)
 
 This repository is maintained by **dertoofficial**. Forager Co-op Plus is a community fork of [Forager Co-op by melogo5](https://github.com/melogo5/forager-coop). The upstream MIT notice is preserved unchanged in [LICENSE](LICENSE). Project attributions are listed in [NOTICE](NOTICE.md), and Plus branding guidance is in [BRANDING](BRANDING.md).
 
@@ -55,13 +55,11 @@ Join the [Forager Co-op Plus Discord](https://discord.gg/v2qHvSBtUx) to ask ques
 
 ### Plus features
 
-- Automatic English and Russian localization
-- Custom pixel-art Cyrillic font
-- Pixel-art button icons
-- Improved text alignment
-- Adaptive button text sizing
-- Redesigned co-op menu typography
-- Connection status and errors in English and Russian
+- Choose shared or personal progression, skills, coins and resource drops before guests join.
+- Give items to nearby players or drop items in the world for others to pick up.
+- Returning players can receive missed shared skill points and chest rewards.
+- Hold **Tab** to see player latency. Enable overhead ping in co-op settings.
+- English and Russian co-op menus and connection messages. In-world labels use the game's font.
 
 ### Screenshots from dev.11
 
@@ -84,36 +82,19 @@ Download the compiled `version.dll` from the [dev.14-alpha.4 pre-release](https:
 2. Place `version.dll` next to `Forager.exe`.
 3. Launch the game and select **COOP**.
 
-Back up your saves before testing.
+Use the same Plus version on every PC. Back up your world before upgrading.
 
 ### Building from source
-
-The `main` branch builds **dev.14-alpha.4** (protocol 25). Use the same build for everyone and a copy of your world. Downgrading an updated save to dev.13 has not been verified. See the [test matrix](docs/coop/DEV14-TESTS.md).
 
 Requires Git and Visual Studio Build Tools with the C++ x86 toolset.
 
 ```powershell
 git clone --recursive https://github.com/dertoofficial/forager-coop-plus.git
 cd forager-coop-plus
-powershell -File native\build.ps1 -Version dev.14-alpha.4
-powershell -File tools\gametest\dev14.ps1
+powershell -File native\build.ps1
 ```
 
-The DLL is written to `native/build/version.dll`. The second command runs offline tests without launching Forager.
-
-### Roadmap
-
-- [x] Project rebranding
-- [x] Automatic Russian localization
-- [x] Custom pixel font
-- [x] Improved UI and button icons
-- [ ] Multiplayer playtesting
-- [ ] Complete in-game localization
-- [ ] Synchronization improvements
-- [ ] Connection stability improvements
-- [ ] First public alpha release
-
-> This project is in active alpha development. The inherited multiplayer functionality has not yet been fully tested in Plus.
+The DLL is written to `native/build/version.dll`. [Build options](native/README.md)
 
 ---
 
@@ -121,7 +102,7 @@ The DLL is written to `native/build/version.dll`. The second command runs offlin
 
 **Forager Co-op Plus** — неофициальный мод для совместной игры по сети в Forager 4.1.9 для Steam на Windows. В Plus обновлено меню кооператива, добавлены русский и английский интерфейс, пиксельный шрифт с кириллицей и переводы сообщений о подключении.
 
-[Как играть в Forager с друзьями](https://dertoofficial.github.io/forager-coop-plus/ru/#play): создание мира Classic, приглашения через Steam и подключение по локальной сети. Унаследованный режим рассчитан на хоста и до трёх гостей и ещё проверяется в Plus.
+В мире Classic могут играть хост и до трёх гостей. Подключайтесь через приглашение Steam или по локальной сети. [Как играть с друзьями](https://dertoofficial.github.io/forager-coop-plus/ru/#play)
 
 Репозиторий поддерживает **dertoofficial**. Forager Co-op Plus — самостоятельная версия мода, созданная на основе [Forager Co-op автора melogo5](https://github.com/melogo5/forager-coop) и развиваемая сообществом. Уведомление исходного проекта MIT сохранено без изменений в [LICENSE](LICENSE). Атрибуции собраны в [NOTICE](NOTICE.md), правила использования названия и графики Plus — в [BRANDING](BRANDING.md).
 
@@ -131,13 +112,11 @@ The DLL is written to `native/build/version.dll`. The second command runs offlin
 
 ### Особенности Plus
 
-- Автоматическое переключение русского и английского языков
-- Собственный пиксельный кириллический шрифт
-- Пиксельные иконки кнопок
-- Улучшенное выравнивание текста
-- Автоматическая подгонка размеров надписей
-- Обновлённое оформление меню кооператива
-- Статусы и ошибки подключения на русском и английском
+- Хост выбирает общие и личные правила для опыта, навыков, монет и добычи до подключения гостей.
+- Предметы можно передать игроку рядом или выбросить в мир, где их подберёт другой игрок.
+- Вернувшиеся участники могут получить пропущенные очки за общие уровни и награды из сундуков.
+- Удерживайте **Tab**, чтобы увидеть пинг. Пинг над игроками можно включить в настройках кооператива.
+- Меню и сообщения о подключении доступны на русском и английском. Надписи в мире используют шрифт игры.
 
 ### Требования
 
@@ -154,18 +133,4 @@ The DLL is written to `native/build/version.dll`. The second command runs offlin
 2. Поместите `version.dll` рядом с `Forager.exe`.
 3. Запустите игру и выберите **COOP**.
 
-Перед тестированием сделайте резервную копию сохранений.
-
-### Статус разработки
-
-Ветка `main` содержит **dev.14-alpha.4** с протоколом 25. В ней есть выброс и передача предметов, настройки общего прогресса, пинг по Tab и выдача пропущенных наград из сундуков. В игре используется штатный шрифт Forager. Нажатие «Всё» выбирает стопку, «Выбросить» кладёт её в мир. Для удаления нажмите «Удалить» повторно до конца отсчёта.
-
-Поставьте одинаковую сборку всем игрокам и используйте копию мира. Возврат обновлённого сохранения на dev.13 пока не проверен. [Сборка и автономные тесты](#building-from-source) · [Результаты и сценарии](docs/coop/DEV14-TESTS.md) · [План разработки](docs/coop/GDD.md)
-
----
-
-Forager Co-op Plus is an unofficial community project based on [Forager Co-op by melogo5](https://github.com/melogo5/forager-coop).
-
-[MIT License](LICENSE)
-
-This repository is maintained by **dertoofficial**. The original Forager Co-op by melogo5 remains credited and its MIT license is preserved. See [BRANDING.md](BRANDING.md) for project identity and [NOTICE.md](NOTICE.md) for third-party attributions.
+Поставьте одинаковую версию Plus всем игрокам. Перед обновлением сделайте резервную копию мира. Для возврата на старую версию используйте сохранение, сделанное до обновления.

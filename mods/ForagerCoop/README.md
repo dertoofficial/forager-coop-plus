@@ -1,16 +1,15 @@
-# Forager Coop — Steam Workshop package
+# Forager Co-op Plus — Steam Workshop package
 
 A Mod API mod (`ForagerCoop`) that installs the co-op by itself, without copying `version.dll` into the game
 folder. Based on the Workshop integration for v0.1.2 by voidk 22 ([justberlim](https://github.com/justberlim) on GitHub, MIT).
 
 ## Build
 
-The release workflow builds the package together with `version.dll` and attaches
-`ForagerCoop-Workshop-<tag>.zip` to the release. Locally:
+The public Plus alpha uses the standalone DLL from [GitHub Releases](https://github.com/dertoofficial/forager-coop-plus/releases). To build the optional Workshop package locally, run:
 
 ```powershell
 powershell -File native\build.ps1
-powershell -File mods\ForagerCoop\build.ps1 -Version v0.1.3   # -> mods\ForagerCoop\build\ForagerCoop-Workshop-v0.1.3.zip
+powershell -File mods\ForagerCoop\build.ps1 -Version local
 ```
 
 ## Uploading to Steam

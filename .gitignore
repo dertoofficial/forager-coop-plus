@@ -11,3 +11,6 @@ decompiled/data/
 decompiled/symbols/
 # Personal save worlds
 saves/
+# Local development notes
+/docs/coop/
+/tools/gametest/SCENARIOS.md
