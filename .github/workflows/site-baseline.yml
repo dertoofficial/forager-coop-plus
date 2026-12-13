@@ -13,13 +13,17 @@ permissions:
   contents: read
 
 concurrency:
-  group: site-visual-baseline
+  group: site-visual-baseline-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
-  chromium:
+  browsers:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -28,12 +32,13 @@ jobs:
       - name: Install test-only browser tooling
         run: |
           npm install --prefix "$RUNNER_TEMP/fc-site-qa" --no-save playwright@1.58.2
-          node "$RUNNER_TEMP/fc-site-qa/node_modules/playwright/cli.js" install --with-deps chromium
+          node "$RUNNER_TEMP/fc-site-qa/node_modules/playwright/cli.js" install --with-deps ${{ matrix.browser }}
       - name: Prepare site assets
         run: |
           mkdir -p site/assets
           cp assets/screenshots/menu-en.png assets/screenshots/menu-ru.png site/assets/
       - name: Capture previous revision
+        if: matrix.browser == 'chromium'
         continue-on-error: true
         run: |
           mkdir -p "$RUNNER_TEMP/fc-site-before"
@@ -43,10 +48,10 @@ jobs:
           QA_BASELINE=1 PLAYWRIGHT_MODULE="$RUNNER_TEMP/fc-site-qa/node_modules/playwright" node tests/site-baseline.cjs "$RUNNER_TEMP/fc-site-before/site" "$RUNNER_TEMP/fc-site-results/before"
       - name: Verify current revision
         run: |
-          PLAYWRIGHT_MODULE="$RUNNER_TEMP/fc-site-qa/node_modules/playwright" node tests/site-baseline.cjs site "$RUNNER_TEMP/fc-site-results/after"
+          QA_BROWSER="${{ matrix.browser }}" PLAYWRIGHT_MODULE="$RUNNER_TEMP/fc-site-qa/node_modules/playwright" node tests/site-baseline.cjs site "$RUNNER_TEMP/fc-site-results/after"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: site-visual-baseline
+          name: site-visual-${{ matrix.browser }}
           path: ${{ runner.temp }}/fc-site-results
           retention-days: 7

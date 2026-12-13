@@ -27,7 +27,9 @@
     try{localStorage.setItem("fc-motion",userReduced?"reduce":"full");}catch(_){}
     updateMotion();
   });
-  systemMotion.addEventListener?.("change",()=>updateMotion());
+  if(systemMotion.addEventListener)systemMotion.addEventListener("change",()=>updateMotion());
+  else systemMotion.addListener?.(()=>updateMotion());
+  window.addEventListener("pageshow",()=>updateMotion());
   updateMotion(false);
   const fine = matchMedia("(hover: hover) and (pointer: fine)");
   // Finite, time-based easing. No perpetual animation loop.
@@ -221,6 +223,7 @@
       dialog.style.setProperty("--dialog-origin-y",clamp((origin.top+origin.height/2)/innerHeight*100,15,85)+"%");
       dialog.showModal();
       if(preview.complete&&preview.naturalWidth)syncImage();
+      else preview.decode?.().then(()=>{if(dialog.open)syncImage();}).catch(()=>{});
     }));
     dialog.addEventListener("click", e => {
       if(e.target === dialog) {
@@ -228,7 +231,9 @@
         if(e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
       }
     });
-    dialog.addEventListener("close",()=>{ if(dialog.open)return;opener?.focus({preventScroll:true}); opener=null; });
+    function restoreFocus(){if(dialog.open)return;const previous=opener;opener=null;if(previous?.isConnected)previous.focus({preventScroll:true});}
+    dialog.addEventListener("close",restoreFocus);
+    dialog.addEventListener("cancel",e=>{e.preventDefault();dialog.close();restoreFocus();});
   }
 
   const canvas = document.getElementById("island");
@@ -397,7 +402,7 @@
     locations=uniforms(program,["uYaw","uPitch","uAspect","uScale","uHasShadow","uShadow",...lightNames]);
     attributes=["aPos","aNormal","aColor","aRough"].map(n=>gl.getAttribLocation(program,n));
     buffer=resource("Buffer");gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
-    // A valid 1x1 texture also covers devices with an incomplete shadow framebuffer.
+    // A complete color texture allows ambient-only fallback if the framebuffer is incomplete.
     shadowTexture=resource("Texture");gl.bindTexture(gl.TEXTURE_2D,shadowTexture);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
@@ -409,7 +414,7 @@
     gl.enable(gl.DEPTH_TEST);
     if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE){
       try{
-        shadowProgram=link(`attribute vec3 aPos;${lightProjection}void main(){gl_Position=vec4(lightPosition(aPos),1.);}`,
+        shadowProgram=link(`precision ${precision} float;attribute vec3 aPos;${lightProjection}void main(){gl_Position=vec4(lightPosition(aPos),1.);}`,
           `precision ${precision} float;void main(){float d=min(gl_FragCoord.z,.99999);vec2 p=vec2(d,fract(d*255.));p.x-=p.y/255.;gl_FragColor=vec4(p,0.,1.);}`);
         shadowLocations=uniforms(shadowProgram,lightNames);
         gl.disable(gl.DITHER);gl.viewport(0,0,shadowSize,shadowSize);gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -442,6 +447,7 @@
     const dt=lastFrame?clamp(now-lastFrame,1,50):16.67;lastFrame=now;
     if(reduced.matches||drag){yaw=targetYaw;pitch=targetPitch;}else{yaw=approach(yaw,targetYaw,dt,82);pitch=approach(pitch,targetPitch,dt,82);}
     const moving=Math.abs(yaw-targetYaw)+Math.abs(pitch-targetPitch)>.001;
+    canvas.dataset.settled=String(!moving);
     if(!moving){yaw=targetYaw;pitch=targetPitch;lastFrame=0;const turns=Math.round(yaw/(2*Math.PI));yaw-=turns*2*Math.PI;targetYaw=yaw;}
     const dpr=Math.min(devicePixelRatio||1,2,Math.sqrt(1000000/(canvas.clientWidth*canvas.clientHeight))),w=Math.max(1,Math.floor(canvas.clientWidth*dpr)),h=Math.max(1,Math.floor(canvas.clientHeight*dpr));
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
@@ -456,12 +462,13 @@
     attributes.forEach(attribute=>gl.disableVertexAttribArray(attribute));
     canvas.dataset.yaw=yaw.toFixed(5);canvas.dataset.pitch=pitch.toFixed(5);
     canvas.dataset.draws=String((Number(canvas.dataset.draws)||0)+1);
+    if(!moving&&canvas.dataset.renderError!=="true")canvas.dataset.renderState="ready";
     if(moving)schedule();
   }
   function schedule(){if(ready&&!raf&&!document.hidden&&inView)raf=requestAnimationFrame(draw);}
   function reset(){targetYaw=yaw+Math.atan2(Math.sin(.75-yaw),Math.cos(.75-yaw));targetPitch=.55;schedule();}
-  function show(){canvas.classList.add("ready");fallback.hidden=true;controls.hidden=false;schedule();}
-  function hide(){cancelAnimationFrame(raf);raf=0;lastFrame=0;canvas.classList.remove("ready");controls.hidden=true;fallback.hidden=false;}
+  function show(){canvas.dataset.renderState="initializing";canvas.classList.add("ready");fallback.hidden=true;controls.hidden=false;schedule();}
+  function hide(){cancelAnimationFrame(raf);raf=0;lastFrame=0;canvas.dataset.renderState="fallback";canvas.classList.remove("ready");controls.hidden=true;fallback.hidden=false;}
   canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();ready=false;resources.length=0;stop();hide();});
   canvas.addEventListener("webglcontextrestored",()=>{try{init();show();}catch(e){dispose();hide();console.warn("Island restore failed",e);}});
   try{init();show();}catch(e){dispose();hide();console.warn("Island initialization failed",e);}

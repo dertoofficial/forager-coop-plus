@@ -51,6 +51,19 @@ jobs:
     steps:
       - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
         id: deployment
+      - name: Verify published site
+        run: |
+          site="https://dertoofficial.github.io/forager-coop-plus"
+          for locale in "" "ru/"; do
+            curl --fail --silent --show-error --retry 5 --retry-all-errors --max-time 25 "$site/$locale?v=${GITHUB_SHA}" -o "$RUNNER_TEMP/page.html"
+            grep -q 'data-motion-toggle' "$RUNNER_TEMP/page.html"
+            grep -q 'script.js?v=11' "$RUNNER_TEMP/page.html"
+          done
+          curl --fail --silent --show-error --retry 5 --max-time 25 "$site/script.js?v=11" -o "$RUNNER_TEMP/site.js"
+          node --check "$RUNNER_TEMP/site.js"
+          for file in style.css studio.css motion.css assets/menu-en.png assets/menu-ru.png; do
+            curl --fail --silent --show-error --retry 3 --max-time 25 "$site/$file" -o /dev/null
+          done
       - name: Notify IndexNow
         continue-on-error: true
         env:

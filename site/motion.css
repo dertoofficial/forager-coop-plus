@@ -119,3 +119,17 @@ html[data-motion=reduce] .screen-dialog[open] { opacity:1;transform:none; }
   .motion-toggle:active,.capture-hotspot:active,.capture-hotspot[aria-pressed=true] {scale:1;transform:translate(-50%,-50%);}
   .motion-toggle:active {transform:none;}
 }
+
+/* Pass 4.5: no movement of controls or annotations in reduced-motion mode. */
+html[data-motion=reduce] .site-nav a:active,
+html[data-motion=reduce] .hero-nav .download:active,
+html[data-motion=reduce] .studio-trigger:active,
+html[data-motion=reduce] .gallery-tabs button:active,
+html[data-motion=reduce] .world-controls button:active,
+html[data-motion=reduce] .screen-dialog button:active,
+html[data-motion=reduce] .motion-toggle:active,
+html[data-motion=reduce] .point-number { transform:none!important; }
+html[data-motion=reduce] .capture-region { transform:none!important; }
+@media(prefers-reduced-motion:reduce) {
+  .capture-hotspot { transform:translate(-50%,-50%)!important;scale:1!important; }
+}

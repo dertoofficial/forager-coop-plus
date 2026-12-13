@@ -1,5 +1,8 @@
 /* Browser baseline for pass 4.1. Run with Node and Playwright installed. */
-const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
+const playwright=require(process.env.PLAYWRIGHT_MODULE||"playwright");
+const engine=process.env.QA_BROWSER||"chromium";
+const browserType=playwright[engine];
+if(!["chromium","firefox","webkit"].includes(engine)||!browserType)throw Error("Unsupported browser "+engine);
 const fs=require("node:fs/promises"),path=require("node:path"),http=require("node:http");
 const assert=require("node:assert/strict");
 const root=path.resolve(process.argv[2]||"site"),out=path.resolve(process.argv[3]||"site-qa");
@@ -13,12 +16,27 @@ const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",
  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
  let browser;const rows=[];const failures=[];
  try{
- browser=await chromium.launch({headless:true,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
+ browser=await browserType.launch(engine==="chromium"?{headless:true,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]}:{headless:true});
  const url="http://127.0.0.1:"+server.address().port;
- for(const lang of ["en","ru"])for(const theme of ["light","dark"])for(const width of [360,390,768,1024,1440]){
+ for(const lang of ["en","ru"])for(const theme of ["light","dark"])for(const width of (engine==="chromium"?[360,390,768,1024,1440]:[390,1440])){
    const page=await browser.newPage({viewport:{width,height:900},colorScheme:theme,reducedMotion:"no-preference"});
-   const errors=[];page.on("pageerror",e=>errors.push(String(e)));
+   const errors=[],warnings=[];page.on("pageerror",e=>errors.push(String(e)));page.on("console",m=>{if(/Island (initialization|restore|shadow)/.test(m.text()))warnings.push(m.text());});
+   let phase="navigation";
    try{
+    await page.addInitScript(()=>{
+      window.__lab={lcp:null,shifts:[],longTasks:[]};
+      const supported=PerformanceObserver.supportedEntryTypes||[];
+      for(const type of ["largest-contentful-paint","layout-shift","longtask"]){
+        if(!supported.includes(type))continue;
+        const observer=new PerformanceObserver(list=>{
+          for(const e of list.getEntries()){
+            if(type==="largest-contentful-paint")window.__lab.lcp=e.startTime;
+            if(type==="layout-shift"&&!e.hadRecentInput)window.__lab.shifts.push({time:e.startTime,value:e.value});
+            if(type==="longtask")window.__lab.longTasks.push(e.duration);
+          }
+        });observer.observe({type,buffered:true});
+      }
+    });
     await page.goto(url+(lang==="ru"?"/ru/":"/"),{waitUntil:"load"});
     await page.locator(".hero .studio-front img").evaluate(img=>img.decode());
     const state=await page.evaluate(()=>{
@@ -28,6 +46,7 @@ const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",
         offscreen:all.map(e=>({name:e.id||e.className,left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right})).filter(e=>e.left< -1||e.right>vp+1),
         image:document.querySelector(".hero img").naturalWidth,regions:document.querySelectorAll("[data-region]").length,lang:document.documentElement.lang};
     });
+    phase="keyboard skip link";
     let focus=false;
     await page.keyboard.press("Tab");
     focus=await page.evaluate(()=>document.activeElement?.classList.contains("skip-link"));
@@ -35,6 +54,7 @@ const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",
     await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
     await page.locator(".hero").screenshot({path:path.join(out,lang+"-"+theme+"-"+width+"-hero.png"),animations:"disabled"});
     await page.screenshot({path:path.join(out,lang+"-"+theme+"-"+width+".png"),fullPage:true,animations:"disabled"});
+    phase="hover bounds";
     const hovered=[];
     if(width>=921){
       const rect=await page.locator(".hero-visual").boundingBox();
@@ -44,13 +64,14 @@ const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",
         hovered.push(await page.evaluate(()=>({scrollWidth:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth})));
       }
     }
+    phase="gallery and modal";
     let studio=null;
     if(!baseline && await page.locator(".capture-hotspot").count()){
       await page.locator(".gallery-tabs").scrollIntoViewIfNeeded();
       for(const capture of ["en","ru"]){
         await page.locator('[data-tab="'+capture+'"]').click();
         const panel=page.locator('[data-capture="'+capture+'"]');
-        assert.equal(await panel.isVisible(),true);
+        await panel.waitFor({state:"visible"});
         for(let point=0;point<5;point++){
           const button=panel.locator('[data-hotspot="'+point+'"]');
           await button.click();
@@ -60,8 +81,10 @@ const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",
       const link=page.locator('[data-capture="ru"] [data-preview]');
       await link.click();
       const dialog=page.locator("#screen-dialog");
-      assert.equal(await dialog.isVisible(),true);
+      await dialog.waitFor({state:"visible"});
       await dialog.locator("img").evaluate(img=>img.decode());
+      await page.waitForFunction(()=>!document.querySelector('[data-zoom="1"]').disabled);
+      await page.waitForFunction(()=>document.querySelector("#screen-dialog").getAnimations().every(a=>a.playState!=="running"));
       await dialog.locator('[data-zoom="1"]').click();
       assert.equal(await dialog.locator(".preview-viewport").getAttribute("data-scale"),"1");
       assert.equal(await dialog.locator("img").evaluate(img=>Math.round(img.getBoundingClientRect().width)),await dialog.locator("img").evaluate(img=>img.naturalWidth));
@@ -71,20 +94,24 @@ const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",
       assert.equal(await dialog.locator(".preview-viewport").getAttribute("data-scale"),"fit");
       await page.keyboard.press("Escape");
       await page.waitForFunction(()=>!document.querySelector("#screen-dialog").open);
-      assert.equal(await link.evaluate(el=>document.activeElement===el),true);
+      await page.waitForFunction(()=>document.activeElement===document.querySelector('[data-capture="ru"] [data-preview]'));
       studio={regions:10,zoomModes:3,focusReturned:true};
     }
+    phase="WebGL";
     let world=null;
-    if(!baseline && theme==="dark" && [390,1440].includes(width) && await page.locator('[data-orbit="top"]').count()){
+    if(!baseline && engine==="chromium" && theme==="dark" && [390,1440].includes(width) && await page.locator('[data-orbit="top"]').count()){
       const canvas=page.locator("#island");
       await page.locator("#world").scrollIntoViewIfNeeded();
       await canvas.waitFor({state:"visible",timeout:15000});
-      await page.waitForFunction(()=>Number(document.querySelector("#island").dataset.draws)>0);
-      assert.equal(await canvas.getAttribute("data-shadow"),"mapped");
+      await page.waitForFunction(()=>document.querySelector("#island").dataset.renderState==="ready");
+      assert.equal(await canvas.getAttribute("data-shadow"),"mapped","Geometry shadow map must be active");
       const angles=[];
       for(const preset of ["reset","front","top"]){
         await page.locator('[data-orbit="'+preset+'"]').click();
-        await page.waitForTimeout(1000);
+        await page.waitForFunction(preset=>{
+          const c=document.querySelector("#island"),yaw=Number(c.dataset.yaw),pitch=Number(c.dataset.pitch);
+          return c.dataset.settled==="true"&&(preset==="reset"?Math.abs(yaw-.75)<.002&&Math.abs(pitch-.55)<.002:preset==="front"?Math.abs(yaw)<.002&&Math.abs(pitch-.22)<.002:Math.abs(pitch-1.05)<.002);
+        },preset);
         const info=await canvas.evaluate(c=>({yaw:Number(c.dataset.yaw),pitch:Number(c.dataset.pitch),draws:Number(c.dataset.draws),pixels:c.width*c.height,triangles:Number(c.dataset.triangles)}));
         assert(info.pixels<=1000000 && info.triangles>0);
         await page.waitForTimeout(200);
@@ -95,8 +122,17 @@ const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",
       assert(Math.abs(angles[0].yaw-angles[1].yaw)>.5 && angles[2].pitch-angles[1].pitch>.7);
       const lost=await canvas.evaluate(c=>{const ext=c.getContext("webgl").getExtension("WEBGL_lose_context");if(!ext)return false;window.__qaLoss=ext;ext.loseContext();return true;});
       if(lost){await page.locator("#world-fallback").waitFor({state:"visible"});await page.waitForTimeout(250);await page.evaluate(()=>window.__qaLoss.restoreContext());await canvas.waitFor({state:"visible",timeout:15000});assert.equal(await canvas.getAttribute("data-shadow"),"mapped");}
-      world={angles,contextRestored:lost?true:"extension unavailable"};
+      await page.waitForFunction(()=>document.querySelector("#island").dataset.renderState==="ready");
+      const samples=await page.evaluate(async()=>{
+        const times=[];let last=performance.now(),start=last;
+        document.querySelector('[data-orbit="left"]').click();
+        await new Promise(resolve=>{function tick(now){times.push(now-last);last=now;if(now-start<700)requestAnimationFrame(tick);else resolve();}requestAnimationFrame(tick);});
+        const sorted=times.slice(1).sort((a,b)=>a-b);
+        return {count:sorted.length,medianMs:sorted[Math.floor(sorted.length/2)]??null,p95Ms:sorted[Math.min(sorted.length-1,Math.floor(sorted.length*.95))]??null,maxMs:sorted.at(-1)??null};
+      });
+      world={angles,contextRestored:lost?true:"extension unavailable",rafIntervals:samples};
     }
+    phase="motion and media preference";
     let motion=null;
     if(!baseline && theme==="dark" && [390,1440].includes(width) && await page.locator("[data-motion-toggle]").count()){
       await page.locator(".gallery-tabs").scrollIntoViewIfNeeded();
@@ -104,10 +140,10 @@ const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",
         const tabs=document.querySelectorAll("[data-tab]");
         for(let i=0;i<12;i++)tabs[i%2].click();
       });
-      assert.equal(await page.locator('[data-capture="ru"]').isVisible(),true);
+      await page.locator('[data-capture="ru"]').waitFor({state:"visible"});
       await page.locator('[data-tab="ru"]').focus();
       await page.keyboard.press("Home");
-      assert.equal(await page.locator('[data-capture="en"]').isVisible(),true);
+      await page.locator('[data-capture="en"]').waitFor({state:"visible"});
       await page.evaluate(()=>{const b=document.querySelectorAll('[data-capture="en"] [data-hotspot]');for(let i=0;i<18;i++)b[i%5].click();});
       await page.waitForFunction(()=>{const p=document.querySelector('[data-capture="en"]');return p.querySelectorAll("details[open]").length===1&&p.querySelector('[data-point="2"]').open&&p.querySelector('[data-hotspot="2"]').getAttribute("aria-pressed")==="true";});
       const toggle=page.locator("[data-motion-toggle]");
@@ -119,18 +155,24 @@ const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",
       await toggle.click();
       assert.equal(await page.locator("html").getAttribute("data-motion"),"full");
       await page.emulateMedia({reducedMotion:"reduce"});
-      assert.equal(await toggle.isDisabled(),true);
-      assert.equal(await page.locator("html").getAttribute("data-motion"),"reduce");
+      await page.waitForFunction(()=>document.querySelector("[data-motion-toggle]").disabled&&document.documentElement.dataset.motion==="reduce");
       await page.emulateMedia({reducedMotion:"no-preference"});
       await page.waitForFunction(()=>document.documentElement.dataset.motion==="full");
       motion={rapidGallery:12,rapidHotspots:18,keyboard:true,persisted:true,systemPreference:true};
     }
-    const row={lang,theme,width,...state,skipFocus:focus,hovered,errors,studio,world,motion};rows.push(row);
+    phase="report";
+    const lab=await page.evaluate(()=>{
+      const m=window.__lab;
+      let max=0,total=0,first=-1,last=-1;
+      for(const s of m.shifts){if(first<0||s.time-last>1000||s.time-first>5000){first=s.time;total=0;}last=s.time;total+=s.value;max=Math.max(max,total);}
+      return {lcpMs:m.lcp,cls:(PerformanceObserver.supportedEntryTypes||[]).includes("layout-shift")?max:null,longTasks:m.longTasks,resources:performance.getEntriesByType("resource").map(r=>({name:new URL(r.name).pathname,transferSize:r.transferSize,decodedBodySize:r.decodedBodySize}))};
+    });
+    const row={lang,theme,width,...state,skipFocus:focus,hovered,errors,warnings,studio,world,motion,lab};rows.push(row);
     if(state.scrollWidth>state.viewport+1||state.offscreen.length||hovered.some(v=>v.scrollWidth>v.viewport+1)||!state.image||state.regions!==10||state.lang!==lang||errors.length||(!baseline&&!focus))failures.push(row);
-   }catch(e){failures.push({lang,theme,width,error:String(e)});}
+   }catch(e){failures.push({lang,theme,width,phase,error:String(e),stack:e.stack,errors,warnings});}
    finally{await page.close();}
  }
- let noWebGL=null;
+ let noWebGL=null,noJS=null;
  if(!baseline){
    const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion:"reduce"});
    try{
@@ -146,8 +188,21 @@ const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",
    }catch(e){noWebGL=false;failures.push({test:"no-webgl",error:String(e)});}
    finally{await page.close();}
  }
- await fs.writeFile(path.join(out,"report.json"),JSON.stringify({browser:browser.version(),baseline,rows,failures,noWebGL},null,2));
- console.log(JSON.stringify({browser:browser.version(),baseline,cases:rows.length,failed:failures.length,failures},null,2));
+ if(!baseline){
+   const page=await browser.newPage({viewport:{width:390,height:844},javaScriptEnabled:false});
+   try{
+     await page.goto(url+"/ru/",{waitUntil:"load"});
+     assert.equal(await page.locator('[data-capture="en"]').isVisible(),true,"No-JS EN screenshot");
+     assert.equal(await page.locator('[data-capture="ru"]').isVisible(),true,"No-JS RU screenshot");
+     assert.equal(await page.locator("#world-fallback").isVisible(),true);
+     assert.equal(await page.locator("[data-motion-toggle]").isVisible(),false);
+     assert.equal(await page.locator('[data-capture="ru"] [data-preview]').getAttribute("href"),"../assets/menu-ru.png");
+     noJS=true;
+   }catch(e){noJS=false;failures.push({test:"no-js",error:String(e),stack:e.stack});}
+   finally{await page.close();}
+ }
+ await fs.writeFile(path.join(out,"report.json"),JSON.stringify({engine,browser:browser.version(),baseline,rows,failures,noWebGL,noJS},null,2));
+ console.log(JSON.stringify({engine,browser:browser.version(),baseline,cases:rows.length,failed:failures.length,noWebGL,noJS,world:rows.filter(r=>r.world).map(r=>({lang:r.lang,width:r.width,...r.world})),failures},null,2));
  if(!baseline)assert.equal(failures.length,0,"Responsive / keyboard baseline failed");
  }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1;});
