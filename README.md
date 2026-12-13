@@ -20,8 +20,14 @@
   <img src="https://img.shields.io/badge/language-C%2B%2B-00599C">
   <img src="https://img.shields.io/badge/license-MIT-green">
   <img src="https://img.shields.io/github/stars/dertoofficial/forager-coop-plus">
-  <a href="https://discord.gg/v2qHvSBtUx"><img src="https://img.shields.io/badge/JOIN%20DISCORD-5865F2?style=flat&amp;logo=discord&amp;logoColor=white" alt="JOIN DISCORD"></a>
-  <a href="https://t.me/foragercoop"><img src="https://img.shields.io/badge/JOIN%20TELEGRAM-0879AD?style=flat&amp;logo=telegram&amp;logoColor=white" alt="JOIN TELEGRAM"></a>
+</p>
+
+<p align="center">
+  <a href="https://discord.gg/v2qHvSBtUx"><img src="https://img.shields.io/badge/JOIN%20DISCORD-5865F2?style=for-the-badge&amp;logo=discord&amp;logoColor=white" height="44" alt="JOIN DISCORD"></a>
+</p>
+
+<p align="center">
+  <a href="https://t.me/foragercoop"><img src="https://img.shields.io/badge/JOIN%20TELEGRAM-0879AD?style=for-the-badge&amp;logo=telegram&amp;logoColor=white" height="44" alt="JOIN TELEGRAM"></a>
 </p>
 
 <p align="center">
