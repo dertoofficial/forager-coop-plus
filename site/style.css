@@ -363,7 +363,6 @@ body { max-width: 82rem; }
   transition:transform .28s ease-out;
 }
 .hero figure.studio-object {
-  --thickness:18px;
   position:relative; width:100%; max-width:none; margin:0; padding:0;
   transform-style:preserve-3d; background:transparent; border:0; border-radius:0; box-shadow:none;
   transform:translate3d(var(--px,0px),calc(-12px + var(--py,0px)),72px) rotateX(calc(7deg + var(--rx,0deg))) rotateY(calc(-12deg + var(--ry,0deg))) rotateZ(-2deg);
@@ -375,7 +374,7 @@ body { max-width: 82rem; }
 }
 .studio-back,.studio-front,.studio-edge { position:absolute; pointer-events:none; backface-visibility:hidden; }
 .studio-back { inset:0; border-radius:inherit; background:#0a1814; transform:translateZ(-18px) rotateY(180deg); border:1px solid #576d59; }
-.studio-edge { background:linear-gradient(90deg,#101b16,#486050 48%,#182c23); }
+.studio-edge { backface-visibility:visible; background:linear-gradient(90deg,#101b16,#486050 48%,#182c23); }
 .studio-edge--left,.studio-edge--right { top:0; bottom:0; width:18px; }
 .studio-edge--left { left:0; transform-origin:left center; transform:rotateY(90deg); }
 .studio-edge--right { right:0; transform-origin:right center; transform:rotateY(-90deg); }
@@ -451,3 +450,10 @@ body { max-width: 82rem; }
   .hero figure.studio-object figcaption { transform:none; }
   .studio-edge,.studio-back { display:none; }
 }
+
+/* Preserve stable layout during lazy WebGL initialization. */
+.world-stage { min-width:0; }
+.world-fallback { display:grid; place-items:center; aspect-ratio:640/420; min-height:0; text-align:center; }
+.world-stage:not(:has(canvas.ready)) { min-height:0; }
+.studio-trigger { min-height:36px; }
+@media (max-width:580px) { .studio-trigger { min-height:44px; } .hero-visual { padding-bottom:3.35rem; } .hero figure.studio-object figcaption { bottom:-3rem; } }

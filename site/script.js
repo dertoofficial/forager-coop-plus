@@ -172,13 +172,12 @@
         vColor=clamp(aColor*light,0.,1.);
       }`);
     const fs=compile(gl.FRAGMENT_SHADER,`precision mediump float;varying vec3 vColor;void main(){gl_FragColor=vec4(vColor,1.);}`);
-    program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);
+    program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.bindAttribLocation(program,0,"aPos");gl.linkProgram(program);
     gl.deleteShader(vs);gl.deleteShader(fs);
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);
     buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.STATIC_DRAW);
     aPos=gl.getAttribLocation(program,"aPos");aNormal=gl.getAttribLocation(program,"aNormal");aColor=gl.getAttribLocation(program,"aColor");
-    [[aPos,0],[aNormal,12],[aColor,24]].forEach(([a,offset])=>{gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,36,offset);});
     uYaw=gl.getUniformLocation(program,"uYaw");uPitch=gl.getUniformLocation(program,"uPitch");uAspect=gl.getUniformLocation(program,"uAspect");uScale=gl.getUniformLocation(program,"uScale");
     const sv=compile(gl.VERTEX_SHADER,`
       attribute vec3 aPos;
@@ -195,7 +194,7 @@
         vAlpha=aAlpha;
       }`);
     const sf=compile(gl.FRAGMENT_SHADER,`precision mediump float;varying float vAlpha;void main(){gl_FragColor=vec4(.075,.12,.08,vAlpha);}`);
-    shadowProgram=gl.createProgram();gl.attachShader(shadowProgram,sv);gl.attachShader(shadowProgram,sf);gl.linkProgram(shadowProgram);gl.deleteShader(sv);gl.deleteShader(sf);
+    shadowProgram=gl.createProgram();gl.attachShader(shadowProgram,sv);gl.attachShader(shadowProgram,sf);gl.bindAttribLocation(shadowProgram,0,"aPos");gl.linkProgram(shadowProgram);gl.deleteShader(sv);gl.deleteShader(sf);
     if(!gl.getProgramParameter(shadowProgram,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(shadowProgram));
     shadowBuffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,shadowBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(shadowVertices),gl.STATIC_DRAW);
     shadowPosition=gl.getAttribLocation(shadowProgram,"aPos");shadowAlpha=gl.getAttribLocation(shadowProgram,"aAlpha");
@@ -205,7 +204,7 @@
   let yaw=.75,pitch=.55,raf=0,drag=null;
   function draw(){
     raf=0;
-    if(gl.isContextLost())return;
+    if(gl.isContextLost() || document.hidden)return;
     if(!canvas.clientWidth||!canvas.clientHeight)return;
     const dpr=Math.min(devicePixelRatio||1,2,Math.sqrt(1000000/(canvas.clientWidth*canvas.clientHeight))),w=Math.max(1,Math.round(canvas.clientWidth*dpr)),h=Math.max(1,Math.round(canvas.clientHeight*dpr));
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
@@ -232,6 +231,7 @@
   canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();hide();});
   canvas.addEventListener("webglcontextrestored",()=>{try{init();show();}catch(e){hide();}});
   if("ResizeObserver" in window)new ResizeObserver(schedule).observe(canvas);else window.addEventListener("resize",schedule);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)schedule();});
   controls.querySelectorAll("[data-orbit]").forEach(b=>b.addEventListener("click",()=>{
     if(b.dataset.orbit==="reset")reset();else{yaw+=b.dataset.orbit==="left"?-.35:.35;schedule();}
   }));
