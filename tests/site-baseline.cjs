@@ -102,7 +102,23 @@ const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",
    }catch(e){failures.push({lang,theme,width,error:String(e)});}
    finally{await page.close();}
  }
- await fs.writeFile(path.join(out,"report.json"),JSON.stringify({browser:browser.version(),baseline,rows,failures},null,2));
+ let noWebGL=null;
+ if(!baseline){
+   const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion:"reduce"});
+   try{
+     await page.addInitScript(()=>{const original=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(kind,...args){if(kind==="webgl"||kind==="webgl2")return null;return original.call(this,kind,...args);};});
+     await page.goto(url+"/ru/",{waitUntil:"load"});
+     await page.locator("#world").scrollIntoViewIfNeeded();
+     await page.waitForTimeout(350);
+     assert.equal(await page.locator("#world-fallback").isVisible(),true);
+     assert.equal(await page.locator("#world-controls").isVisible(),false);
+     assert.equal(await page.locator("#island").isVisible(),false);
+     assert.equal(await page.locator('[data-capture="ru"] .capture-hotspot').first().isVisible(),true);
+     noWebGL=true;
+   }catch(e){noWebGL=false;failures.push({test:"no-webgl",error:String(e)});}
+   finally{await page.close();}
+ }
+ await fs.writeFile(path.join(out,"report.json"),JSON.stringify({browser:browser.version(),baseline,rows,failures,noWebGL},null,2));
  console.log(JSON.stringify({browser:browser.version(),baseline,cases:rows.length,failed:failures.length,failures},null,2));
  if(!baseline)assert.equal(failures.length,0,"Responsive / keyboard baseline failed");
  }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

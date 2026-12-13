@@ -296,6 +296,7 @@
     const precision=gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT)?.precision?"highp":"mediump";
     const lightNames=["uLightX","uLightY","uLight","uExtent"];
     program=link(`
+      precision ${precision} float;
       attribute vec3 aPos,aNormal,aColor;attribute float aRough;
       ${projection}${lightProjection}
       varying vec3 vNormal,vColor,vLight,vView;
@@ -312,8 +313,8 @@
         float sum=0.;
         for(int x=-1;x<=1;x++){for(int y=-1;y<=1;y++){
           vec2 uv=vLight.xy+vec2(float(x),float(y))/512.;
-          vec2 packed=texture2D(uShadow,uv).rg;
-          float d=packed.r+packed.g/255.;
+          vec2 depthSample=texture2D(uShadow,uv).rg;
+          float d=depthSample.r+depthSample.g/255.;
           sum+=step(vLight.z-bias,d);
         }}return sum/9.;
       }
@@ -351,13 +352,13 @@
         shadowProgram=link(`attribute vec3 aPos;${lightProjection}void main(){gl_Position=vec4(lightPosition(aPos),1.);}`,
           `precision ${precision} float;void main(){float d=min(gl_FragCoord.z,.99999);vec2 p=vec2(d,fract(d*255.));p.x-=p.y/255.;gl_FragColor=vec4(p,0.,1.);}`);
         shadowLocations=uniforms(shadowProgram,lightNames);
-        gl.viewport(0,0,shadowSize,shadowSize);gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+        gl.disable(gl.DITHER);gl.viewport(0,0,shadowSize,shadowSize);gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
         gl.useProgram(shadowProgram);setLight(shadowLocations);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
         gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,40,0);
         gl.drawArrays(gl.TRIANGLES,0,data.length/10);gl.disableVertexAttribArray(0);hasShadow=true;
       }catch(e){console.warn("Island shadow fallback",e);}
     }
-    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindRenderbuffer(gl.RENDERBUFFER,null);gl.clearColor(0,0,0,0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindRenderbuffer(gl.RENDERBUFFER,null);gl.enable(gl.DITHER);gl.clearColor(0,0,0,0);
     ready=true;
     canvas.dataset.shadow=hasShadow?"mapped":"ambient";
     canvas.dataset.triangles=String(data.length/30);

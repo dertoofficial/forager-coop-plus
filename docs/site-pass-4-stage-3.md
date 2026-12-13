@@ -20,3 +20,6 @@ These values are from a simulated GL/context and frame scheduler, not GPU benchm
 Extend the existing Chromium tests to capture three angles per selected locale/viewport, check draw settling and pixel caps, and exercise WEBGL_lose_context if available. Chromium uses software ANGLE/SwiftShader in CI; timings there are not real-device FPS. Avoid cancelling an in-progress baseline on new pushes so evidence is preserved. No new runtime libraries. Original screenshots unchanged.
 
 Next: review real test results and fix failures before 4.4 or explicitly record outstanding verification.
+
+## Subsequent evidence
+Run 49092462727 completed successfully: Chromium 145.0.7632.6, baseline 20 cases / 4 failed; current 20 cases / 0 failed. Artifact 16667247744 contains before/after screenshots and reports. The previous revision passed the scripted responsive, keyboard and studio checks; this does not certify every visual detail. The 4.3 renderer has a GLSL portability follow-up: avoid reserved identifiers, match varying precision, and disable color dithering during packed-depth rendering. A no-WebGL browser test is added. Real shader compilation and GPU output remain pending for the corrected 4.3 revision.
