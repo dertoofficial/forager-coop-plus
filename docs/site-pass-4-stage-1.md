@@ -39,3 +39,6 @@ A separate workflow captures the previous revision and current revision using Ch
 - https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum
 
 Next: review workflow results, fix any regressions or explicitly document unavailable checks, then stage 4.2.
+
+## First browser run: infrastructure failure
+Run 49092260329 failed before browser startup: Playwright 1.58.2 does not support Chromium on the runner's Ubuntu 26.04. npm installation succeeded; browser dependency installation failed. No visual assertions ran and no artifacts were produced. Pin the test runner to Ubuntu 24.04 and preserve the original pass-3 baseline commit for comparisons. Re-run required; no visual acceptance claimed.

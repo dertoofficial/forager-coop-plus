@@ -18,13 +18,13 @@ concurrency:
 
 jobs:
   chromium:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 0
       - name: Install test-only browser tooling
         run: |
           npm install --prefix "$RUNNER_TEMP/fc-site-qa" --no-save playwright@1.58.2
@@ -37,7 +37,7 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p "$RUNNER_TEMP/fc-site-before"
-          git archive HEAD^ site | tar -x -C "$RUNNER_TEMP/fc-site-before"
+          git archive 2c7daafbaafbf899debc8fd8450196d4655720f1 site | tar -x -C "$RUNNER_TEMP/fc-site-before"
           mkdir -p "$RUNNER_TEMP/fc-site-before/site/assets"
           cp assets/screenshots/menu-en.png assets/screenshots/menu-ru.png "$RUNNER_TEMP/fc-site-before/site/assets/"
           QA_BASELINE=1 PLAYWRIGHT_MODULE="$RUNNER_TEMP/fc-site-qa/node_modules/playwright" node tests/site-baseline.cjs "$RUNNER_TEMP/fc-site-before/site" "$RUNNER_TEMP/fc-site-results/before"
