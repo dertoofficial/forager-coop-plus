@@ -15,8 +15,10 @@
 </p>
 
 <p align="center">
-  <a href="https://t.me/foragercoop"><b>Telegram</b></a> · News and updates · Новости и обновления<br>
-  <a href="https://discord.gg/v2qHvSBtUx"><b>Discord</b></a> · Help and co-op partners · Помощь и поиск игроков
+  <a href="https://t.me/foragercoop"><img src="https://img.shields.io/badge/Telegram-0879AD?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram — News and updates / Новости и обновления"></a>
+  <a href="https://discord.gg/v2qHvSBtUx"><img src="https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord — Help and co-op partners / Помощь и поиск игроков"></a>
+  <br>
+  <sub>News and updates · Новости и обновления &nbsp; | &nbsp; Help and co-op partners · Помощь и поиск игроков</sub>
 </p>
 
 <p align="center">

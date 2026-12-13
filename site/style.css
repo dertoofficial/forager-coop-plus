@@ -47,3 +47,82 @@ footer {
   border-top: 1px solid GrayText;
   padding-top: 1rem;
 }
+
+/* Community links */
+.social-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+  margin-block: 1.25rem 1.5rem;
+}
+
+.social-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.social-action small {
+  line-height: 1.4;
+}
+
+.social-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0.55rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 0.55rem;
+  color: #fff;
+  text-decoration: none;
+  font-weight: 650;
+  line-height: 1.35;
+  transition: background-color 140ms ease;
+}
+
+.social-button svg {
+  width: 1.25em;
+  height: 1.25em;
+  flex: none;
+}
+
+.social-button:visited {
+  color: #fff;
+}
+
+.social-button--telegram {
+  background: #0879ad;
+}
+
+.social-button--telegram:hover {
+  background: #06658f;
+}
+
+.social-button--discord {
+  background: #4752c4;
+}
+
+.social-button--discord:hover {
+  background: #3c46ac;
+}
+
+.social-button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+
+.social-button--compact {
+  min-height: 36px;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.9rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .social-button { transition: none; }
+}
