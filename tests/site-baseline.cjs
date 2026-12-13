@@ -44,7 +44,37 @@ const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",
         hovered.push(await page.evaluate(()=>({scrollWidth:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth})));
       }
     }
-    const row={lang,theme,width,...state,skipFocus:focus,hovered,errors};rows.push(row);
+    let studio=null;
+    if(!baseline && await page.locator(".capture-hotspot").count()){
+      await page.locator(".gallery-tabs").scrollIntoViewIfNeeded();
+      for(const capture of ["en","ru"]){
+        await page.locator('[data-tab="'+capture+'"]').click();
+        const panel=page.locator('[data-capture="'+capture+'"]');
+        assert.equal(await panel.isVisible(),true);
+        for(let point=0;point<5;point++){
+          const button=panel.locator('[data-hotspot="'+point+'"]');
+          await button.click();
+          await page.waitForFunction(({capture,point})=>{const panel=document.querySelector('[data-capture="'+capture+'"]');return panel.querySelector('[data-hotspot="'+point+'"]').getAttribute("aria-pressed")==="true"&&panel.querySelector('[data-point="'+point+'"]').open&&panel.querySelector('[data-region="'+point+'"]').classList.contains("is-active");},{capture,point});
+        }
+      }
+      const link=page.locator('[data-capture="ru"] [data-preview]');
+      await link.click();
+      const dialog=page.locator("#screen-dialog");
+      assert.equal(await dialog.isVisible(),true);
+      await dialog.locator("img").evaluate(img=>img.decode());
+      await dialog.locator('[data-zoom="1"]').click();
+      assert.equal(await dialog.locator(".preview-viewport").getAttribute("data-scale"),"1");
+      assert.equal(await dialog.locator("img").evaluate(img=>Math.round(img.getBoundingClientRect().width)),await dialog.locator("img").evaluate(img=>img.naturalWidth));
+      await dialog.locator('[data-zoom="2"]').click();
+      assert.equal(await dialog.locator("img").evaluate(img=>Math.round(img.getBoundingClientRect().width)),await dialog.locator("img").evaluate(img=>img.naturalWidth*2));
+      await dialog.locator('[data-zoom="fit"]').click();
+      assert.equal(await dialog.locator(".preview-viewport").getAttribute("data-scale"),"fit");
+      await page.keyboard.press("Escape");
+      await page.waitForFunction(()=>!document.querySelector("#screen-dialog").open);
+      assert.equal(await link.evaluate(el=>document.activeElement===el),true);
+      studio={regions:10,zoomModes:3,focusReturned:true};
+    }
+    const row={lang,theme,width,...state,skipFocus:focus,hovered,errors,studio};rows.push(row);
     if(state.scrollWidth>state.viewport+1||state.offscreen.length||hovered.some(v=>v.scrollWidth>v.viewport+1)||!state.image||state.regions!==10||state.lang!==lang||errors.length||(!baseline&&!focus))failures.push(row);
    }catch(e){failures.push({lang,theme,width,error:String(e)});}
    finally{await page.close();}

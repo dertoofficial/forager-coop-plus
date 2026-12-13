@@ -16,9 +16,10 @@
   <meta property="og:image" content="https://dertoofficial.github.io/forager-coop-plus/assets/menu-ru.png">
   <meta property="og:image:alt" content="Меню Forager Co-op Plus на русском">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="../style.css?v=7">
+  <link rel="stylesheet" href="../style.css?v=8">
+  <link rel="stylesheet" href="../studio.css?v=1">
   <link rel="stylesheet" href="../motion.css?v=1">
-  <script defer src="../script.js?v=6"></script>
+  <script defer src="../script.js?v=7"></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Перейти к содержимому</a>
@@ -96,46 +97,58 @@
       <p>Оригинальные скриншоты dev.11 с интерактивными пояснениями. Это архивные кадры, а не работающая копия игры.</p>
       <article class="capture-panel" data-capture="ru" id="capture-ru">
         <div class="capture-visual">
+          <div class="capture-toolbar"><span class="capture-indicator">АРХИВНЫЙ КАДР</span><span>RU / dev.11</span></div>
           <div class="capture-frame">
             <img src="../assets/menu-ru.png" width="1862" height="1172" alt="Русский интерфейс · dev.11" loading="lazy" decoding="async">
             <span class="capture-region" data-region="0" style="--x:76%;--y:5.4%;--w:21.5%;--h:8%" aria-hidden="true"><span>1</span></span>
-            <span class="capture-region" data-region="1" style="--x:20%;--y:41.5%;--w:60%;--h:6%" aria-hidden="true"><span>2</span></span>
+            <span class="capture-region" data-region="1" style="--x:20%;--y:42%;--w:60%;--h:5.5%" aria-hidden="true"><span>2</span></span>
             <span class="capture-region" data-region="2" style="--x:31.5%;--y:76%;--w:43%;--h:20%" aria-hidden="true"><span>3</span></span>
             <span class="capture-region" data-region="3" style="--x:76%;--y:88%;--w:21.5%;--h:8%" aria-hidden="true"><span>4</span></span>
-            <span class="capture-region" data-region="4" style="--x:7.5%;--y:88%;--w:12%;--h:8%" aria-hidden="true"><span>5</span></span>
+            <span class="capture-region" data-region="4" style="--x:1.8%;--y:87.6%;--w:18.5%;--h:8.5%" aria-hidden="true"><span>5</span></span>
+            <button type="button" class="capture-hotspot" data-hotspot="0" style="--hx:86.75%;--hy:9.40%" aria-label="Создание мира" aria-controls="analysis-ru-0" aria-pressed="false" hidden>1</button>
+            <button type="button" class="capture-hotspot" data-hotspot="1" style="--hx:50.00%;--hy:44.75%" aria-label="Поиск по LAN" aria-controls="analysis-ru-1" aria-pressed="false" hidden>2</button>
+            <button type="button" class="capture-hotspot" data-hotspot="2" style="--hx:53.00%;--hy:86.00%" aria-label="Имя и адрес" aria-controls="analysis-ru-2" aria-pressed="false" hidden>3</button>
+            <button type="button" class="capture-hotspot" data-hotspot="3" style="--hx:86.75%;--hy:92.00%" aria-label="Подключение" aria-controls="analysis-ru-3" aria-pressed="false" hidden>4</button>
+            <button type="button" class="capture-hotspot" data-hotspot="4" style="--hx:11.05%;--hy:91.85%" aria-label="Пиксельный шрифт" aria-controls="analysis-ru-4" aria-pressed="false" hidden>5</button>
           </div>
           <div class="capture-meta"><span>Русский интерфейс · dev.11</span><a data-preview data-alt="Русское меню" href="../assets/menu-ru.png">Рассмотреть ↗</a></div>
         </div>
         <div class="capture-analysis">
           <h3>Разбор интерфейса</h3>
           <p>Выберите область, чтобы подсветить её.</p>
-          <details class="analysis-item" data-point="0" open><summary><span class="point-number">1</span>Создание мира</summary><p>CREATE / СОЗДАТЬ открывает создание мира для хоста.</p></details>
-          <details class="analysis-item" data-point="1"><summary><span class="point-number">2</span>Поиск по LAN</summary><p>Сообщение в центре показывает поиск локальных серверов, а не успешное подключение.</p></details>
-          <details class="analysis-item" data-point="2"><summary><span class="point-number">3</span>Имя и адрес</summary><p>Поля имени и IP позволяют ввести данные вручную. Укажите LAN-адрес хоста, если мир не появился в списке.</p></details>
-          <details class="analysis-item" data-point="3"><summary><span class="point-number">4</span>Подключение</summary><p>CONNECT / ВОЙТИ — действие для входа в мир хоста.</p></details>
-          <details class="analysis-item" data-point="4"><summary><span class="point-number">5</span>Пиксельный шрифт</summary><p>Угловатые буквы и пиксельные иконки сохраняют стиль игры. На русском кадре видны кириллические надписи в том же стиле.</p></details>
+          <details class="analysis-item" id="analysis-ru-0" data-point="0" open><summary><span class="point-number">1</span>Создание мира</summary><p>CREATE / СОЗДАТЬ открывает создание мира для хоста.</p></details>
+          <details class="analysis-item" id="analysis-ru-1" data-point="1"><summary><span class="point-number">2</span>Поиск по LAN</summary><p>Сообщение в центре показывает поиск локальных серверов, а не успешное подключение.</p></details>
+          <details class="analysis-item" id="analysis-ru-2" data-point="2"><summary><span class="point-number">3</span>Имя и адрес</summary><p>Поля имени и IP позволяют ввести данные вручную. Укажите LAN-адрес хоста, если мир не появился в списке.</p></details>
+          <details class="analysis-item" id="analysis-ru-3" data-point="3"><summary><span class="point-number">4</span>Подключение</summary><p>CONNECT / ВОЙТИ — действие для входа в мир хоста.</p></details>
+          <details class="analysis-item" id="analysis-ru-4" data-point="4"><summary><span class="point-number">5</span>Пиксельный шрифт</summary><p>Угловатые буквы и пиксельные иконки сохраняют стиль игры. На русском кадре видны кириллические надписи в том же стиле.</p></details>
         </div>
       </article>
       <article class="capture-panel" data-capture="en" id="capture-en">
         <div class="capture-visual">
+          <div class="capture-toolbar"><span class="capture-indicator">АРХИВНЫЙ КАДР</span><span>EN / dev.11</span></div>
           <div class="capture-frame">
             <img src="../assets/menu-en.png" width="2510" height="1405" alt="Английский интерфейс · dev.11" loading="lazy" decoding="async">
             <span class="capture-region" data-region="0" style="--x:69.5%;--y:12%;--w:16%;--h:7.5%" aria-hidden="true"><span>1</span></span>
-            <span class="capture-region" data-region="1" style="--x:16%;--y:41%;--w:67%;--h:7%" aria-hidden="true"><span>2</span></span>
-            <span class="capture-region" data-region="2" style="--x:32%;--y:71%;--w:37%;--h:17%" aria-hidden="true"><span>3</span></span>
+            <span class="capture-region" data-region="1" style="--x:16%;--y:42%;--w:66%;--h:5.5%" aria-hidden="true"><span>2</span></span>
+            <span class="capture-region" data-region="2" style="--x:32%;--y:71%;--w:36.5%;--h:17%" aria-hidden="true"><span>3</span></span>
             <span class="capture-region" data-region="3" style="--x:69.5%;--y:81%;--w:16%;--h:7.5%" aria-hidden="true"><span>4</span></span>
             <span class="capture-region" data-region="4" style="--x:16%;--y:12%;--w:15%;--h:7.5%" aria-hidden="true"><span>5</span></span>
+            <button type="button" class="capture-hotspot" data-hotspot="0" style="--hx:77.50%;--hy:15.75%" aria-label="Создание мира" aria-controls="analysis-en-0" aria-pressed="false" hidden>1</button>
+            <button type="button" class="capture-hotspot" data-hotspot="1" style="--hx:49.00%;--hy:44.75%" aria-label="Поиск по LAN" aria-controls="analysis-en-1" aria-pressed="false" hidden>2</button>
+            <button type="button" class="capture-hotspot" data-hotspot="2" style="--hx:50.25%;--hy:79.50%" aria-label="Имя и адрес" aria-controls="analysis-en-2" aria-pressed="false" hidden>3</button>
+            <button type="button" class="capture-hotspot" data-hotspot="3" style="--hx:77.50%;--hy:84.75%" aria-label="Подключение" aria-controls="analysis-en-3" aria-pressed="false" hidden>4</button>
+            <button type="button" class="capture-hotspot" data-hotspot="4" style="--hx:23.50%;--hy:15.75%" aria-label="Пиксельный шрифт" aria-controls="analysis-en-4" aria-pressed="false" hidden>5</button>
           </div>
           <div class="capture-meta"><span>Английский интерфейс · dev.11</span><a data-preview data-alt="Английское меню" href="../assets/menu-en.png">Рассмотреть ↗</a></div>
         </div>
         <div class="capture-analysis">
           <h3>Разбор интерфейса</h3>
           <p>Выберите область, чтобы подсветить её.</p>
-          <details class="analysis-item" data-point="0" open><summary><span class="point-number">1</span>Создание мира</summary><p>CREATE / СОЗДАТЬ открывает создание мира для хоста.</p></details>
-          <details class="analysis-item" data-point="1"><summary><span class="point-number">2</span>Поиск по LAN</summary><p>Сообщение в центре показывает поиск локальных серверов, а не успешное подключение.</p></details>
-          <details class="analysis-item" data-point="2"><summary><span class="point-number">3</span>Имя и адрес</summary><p>Поля имени и IP позволяют ввести данные вручную. Укажите LAN-адрес хоста, если мир не появился в списке.</p></details>
-          <details class="analysis-item" data-point="3"><summary><span class="point-number">4</span>Подключение</summary><p>CONNECT / ВОЙТИ — действие для входа в мир хоста.</p></details>
-          <details class="analysis-item" data-point="4"><summary><span class="point-number">5</span>Пиксельный шрифт</summary><p>Угловатые буквы и пиксельные иконки сохраняют стиль игры. На русском кадре видны кириллические надписи в том же стиле.</p></details>
+          <details class="analysis-item" id="analysis-en-0" data-point="0" open><summary><span class="point-number">1</span>Создание мира</summary><p>CREATE / СОЗДАТЬ открывает создание мира для хоста.</p></details>
+          <details class="analysis-item" id="analysis-en-1" data-point="1"><summary><span class="point-number">2</span>Поиск по LAN</summary><p>Сообщение в центре показывает поиск локальных серверов, а не успешное подключение.</p></details>
+          <details class="analysis-item" id="analysis-en-2" data-point="2"><summary><span class="point-number">3</span>Имя и адрес</summary><p>Поля имени и IP позволяют ввести данные вручную. Укажите LAN-адрес хоста, если мир не появился в списке.</p></details>
+          <details class="analysis-item" id="analysis-en-3" data-point="3"><summary><span class="point-number">4</span>Подключение</summary><p>CONNECT / ВОЙТИ — действие для входа в мир хоста.</p></details>
+          <details class="analysis-item" id="analysis-en-4" data-point="4"><summary><span class="point-number">5</span>Пиксельный шрифт</summary><p>Угловатые буквы и пиксельные иконки сохраняют стиль игры. На русском кадре видны кириллические надписи в том же стиле.</p></details>
         </div>
       </article>
       <p class="capture-note">Кадры имеют разное кадрирование. Сравнивайте элементы интерфейса, а не размеры изображений.</p>
@@ -184,7 +197,18 @@
   </footer>
   <dialog id="screen-dialog" class="screen-dialog" aria-labelledby="screen-dialog-title">
     <div class="screen-dialog-header"><h2 id="screen-dialog-title">Оригинальный скриншот</h2><form method="dialog"><button autofocus>Закрыть ×</button></form></div>
-    <img src="../assets/menu-ru.png" alt="" decoding="async">
+    <div class="preview-tools" role="group" aria-label="Масштаб скриншота">
+      <div class="zoom-options">
+        <button type="button" data-zoom="fit" aria-pressed="true">Вписать</button>
+        <button type="button" data-zoom="1" aria-pressed="false">100%</button>
+        <button type="button" data-zoom="2" aria-pressed="false">200%</button>
+      </div>
+      <span class="preview-dimensions" aria-live="polite"></span>
+    </div>
+    <div class="preview-viewport" tabindex="0" role="region" aria-label="Скриншот: при увеличении прокручивайте клавишами со стрелками">
+      <img src="../assets/menu-ru.png" alt="" decoding="async">
+    </div>
+    <p class="preview-hint">100% = один CSS-пиксель на пиксель изображения. При увеличении используйте прокрутку.</p>
     <div class="screen-dialog-footer"><a data-original href="../assets/menu-ru.png" target="_blank" rel="noopener">Открыть оригинал ↗</a></div>
   </dialog>
 </body>

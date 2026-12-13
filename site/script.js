@@ -75,6 +75,7 @@
   const panels = [...document.querySelectorAll("[data-capture]")];
   function highlight(panel, point) {
     panel.querySelectorAll("[data-region]").forEach(region => region.classList.toggle("is-active", region.dataset.region === point));
+    panel.querySelectorAll("[data-hotspot]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.hotspot===point)));
   }
   panels.forEach(panel => {
     const items = [...panel.querySelectorAll("details[data-point]")];
@@ -85,6 +86,16 @@
           highlight(panel,item.dataset.point);
           animateIn(item.querySelector("p"),[{opacity:.4,transform:"translateY(-3px)"},{opacity:1,transform:"none"}],duration("--motion-micro",170));
         } else if (!items.some(other => other.open)) highlight(panel,"");
+      });
+    });
+    panel.querySelectorAll("[data-hotspot]").forEach(button=>{
+      button.hidden=false;
+      button.addEventListener("click",()=>{
+        const item=items.find(v=>v.dataset.point===button.dataset.hotspot);
+        if(!item)return;
+        items.forEach(other=>{if(other!==item)other.open=false;});
+        item.open=true;
+        highlight(panel,item.dataset.point);
       });
     });
     highlight(panel,items.find(item => item.open)?.dataset.point || "");
@@ -113,15 +124,43 @@
   if (dialog && typeof dialog.showModal === "function") {
     const preview = dialog.querySelector("img");
     const original = dialog.querySelector("[data-original]");
-    let opener = null;
+    const viewport=dialog.querySelector(".preview-viewport");
+    const dimensions=dialog.querySelector(".preview-dimensions");
+    const zoomButtons=[...dialog.querySelectorAll("[data-zoom]")];
+    let opener=null, sourceWidth=0, sourceHeight=0;
+    function zoom(value){
+      if(!viewport)return;
+      const x=viewport.scrollWidth? (viewport.scrollLeft+viewport.clientWidth/2)/viewport.scrollWidth:.5;
+      const y=viewport.scrollHeight? (viewport.scrollTop+viewport.clientHeight/2)/viewport.scrollHeight:.5;
+      viewport.dataset.scale=value;
+      if(value!=="fit"&&sourceWidth){viewport.style.setProperty("--preview-width",(sourceWidth*Number(value))+"px");}
+      else viewport.style.removeProperty("--preview-width");
+      zoomButtons.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.zoom===value)));
+      if(value==="fit"){viewport.scrollLeft=0;viewport.scrollTop=0;}
+      else {viewport.scrollLeft=x*viewport.scrollWidth-viewport.clientWidth/2;viewport.scrollTop=y*viewport.scrollHeight-viewport.clientHeight/2;}
+    }
+    function syncImage(){
+      if(!preview.naturalWidth)return;
+      sourceWidth=preview.naturalWidth;sourceHeight=preview.naturalHeight;
+      if(dimensions)dimensions.textContent=sourceWidth+" × "+sourceHeight+" px";
+      zoomButtons.forEach(b=>b.disabled=false);
+    }
+    preview.addEventListener("load",syncImage);
+    preview.addEventListener("error",()=>{zoomButtons.forEach(b=>b.disabled=true);});
+    zoomButtons.forEach(b=>b.addEventListener("click",()=>zoom(b.dataset.zoom)));
     document.querySelectorAll("[data-preview]").forEach(link => link.addEventListener("click", event => {
       if(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
       event.preventDefault();
       opener = link;
-      preview.src = link.href;
+      sourceWidth=sourceHeight=0;
+      if(dimensions)dimensions.textContent="";
+      zoomButtons.forEach(b=>b.disabled=true);
+      zoom("fit");
       preview.alt = link.dataset.alt || "";
+      preview.src = link.href;
       original.href = link.href;
       dialog.showModal();
+      if(preview.complete&&preview.naturalWidth)syncImage();
     }));
     dialog.addEventListener("click", e => {
       if(e.target === dialog) {
