@@ -5,7 +5,8 @@ This is a work plan, not an estimate of model compute or elapsed time. Each stag
 ## Progress ledger
 - **4.1 — implementation landed, browser acceptance pending (first run failed at browser setup; runner pinned to Ubuntu 24.04):** design tokens, responsive spacing, keyboard skip link, focus ring, localized section labels, contrast checks, browser baseline workflow. Read `docs/site-pass-4-stage-1.md` before advancing; update the acceptance status with actual workflow evidence.
 - **4.2 — implementation landed, browser acceptance pending:** original captures inspected, annotation bounds corrected, interactive hotspots, zoom and optical stage refinements. See `docs/site-pass-4-stage-2.md`. The 4.1 runner failure is documented and its corrected run was still in progress at implementation time; do not treat it as a pass.
-- **4.3–4.5 — not started.** On the next "Делай", review current site files and workflow results; fix blocking failures or explicitly document unavailable checks before the next stage. One independently reviewable stage per command; do not redo completed work.
+- **4.3 — implementation landed, browser acceptance pending:** richer original voxel geometry, cached directional shadow map, linear-light shading, camera fit and presets, context recovery; see `docs/site-pass-4-stage-3.md`.
+- **4.4–4.5 — not started.** On the next "Делай", review current site files and workflow results; fix blocking failures or explicitly document unavailable checks before the next stage. One independently reviewable stage per command; do not redo completed work.
 
 ## Work allocation
 The percentages below allocate **planned work**, not tokens, GPU time, model capability or predicted speed. One stage per work session; if a gate cannot be completed, split the stage and record outstanding tests. Every stage: approximately 15% inspection/design, 45% implementation, 30% tests and review, 10% documentation/rollback. This is a planning choice, not telemetry.

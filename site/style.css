@@ -544,3 +544,13 @@ footer { font-size:var(--font-caption); }
 @media (prefers-reduced-motion:reduce) {
   .hero figure.studio-object { transform:none!important; }
 }
+
+/* Pass 4.3: diorama presentation. Lighting on the model is calculated by WebGL. */
+.world-stage { isolation:isolate; background:radial-gradient(ellipse at 29% 14%,#527149 0%,transparent 53%),radial-gradient(ellipse at 85% 40%,#315d61 0%,transparent 59%),linear-gradient(155deg,#1b382a,#0c201c 76%); }
+.world-stage::before { z-index:-1; background:radial-gradient(ellipse at 50% 77%,#020b08b5 0%,transparent 44%); }
+.world-stage-label { position:relative;display:flex;justify-content:space-between;gap:.5rem;padding:.8rem 1rem 0;color:#e3efdf;font-size:.7rem;letter-spacing:.07em;font-weight:650; }
+.world-stage canvas { width:100%;height:auto; }
+.world-controls { flex-wrap:wrap; padding:.3rem .6rem .8rem; }
+.world-controls button { min-width:44px; }
+.world-fallback { aspect-ratio:640/420; }
+@media(max-width:580px){.world-stage-label{padding:.65rem .65rem 0;font-size:.63rem;}.world-controls{gap:.3rem;}.world-controls button{padding:.4rem .55rem;}}

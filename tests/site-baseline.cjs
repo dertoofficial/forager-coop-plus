@@ -13,7 +13,7 @@ const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",
  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
  let browser;const rows=[];const failures=[];
  try{
- browser=await chromium.launch({headless:true});
+ browser=await chromium.launch({headless:true,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
  const url="http://127.0.0.1:"+server.address().port;
  for(const lang of ["en","ru"])for(const theme of ["light","dark"])for(const width of [360,390,768,1024,1440]){
    const page=await browser.newPage({viewport:{width,height:900},colorScheme:theme,reducedMotion:"no-preference"});
@@ -74,7 +74,30 @@ const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",
       assert.equal(await link.evaluate(el=>document.activeElement===el),true);
       studio={regions:10,zoomModes:3,focusReturned:true};
     }
-    const row={lang,theme,width,...state,skipFocus:focus,hovered,errors,studio};rows.push(row);
+    let world=null;
+    if(!baseline && theme==="dark" && [390,1440].includes(width) && await page.locator('[data-orbit="top"]').count()){
+      const canvas=page.locator("#island");
+      await page.locator("#world").scrollIntoViewIfNeeded();
+      await canvas.waitFor({state:"visible",timeout:15000});
+      await page.waitForFunction(()=>Number(document.querySelector("#island").dataset.draws)>0);
+      assert.equal(await canvas.getAttribute("data-shadow"),"mapped");
+      const angles=[];
+      for(const preset of ["reset","front","top"]){
+        await page.locator('[data-orbit="'+preset+'"]').click();
+        await page.waitForTimeout(1000);
+        const info=await canvas.evaluate(c=>({yaw:Number(c.dataset.yaw),pitch:Number(c.dataset.pitch),draws:Number(c.dataset.draws),pixels:c.width*c.height,triangles:Number(c.dataset.triangles)}));
+        assert(info.pixels<=1000000 && info.triangles>0);
+        await page.waitForTimeout(200);
+        assert.equal(Number(await canvas.getAttribute("data-draws")),info.draws,"Idle rendering did not stop");
+        await page.locator(".world-stage").screenshot({path:path.join(out,lang+"-"+width+"-world-"+preset+".png")});
+        angles.push(info);
+      }
+      assert(Math.abs(angles[0].yaw-angles[1].yaw)>.5 && angles[2].pitch-angles[1].pitch>.7);
+      const lost=await canvas.evaluate(c=>{const ext=c.getContext("webgl").getExtension("WEBGL_lose_context");if(!ext)return false;window.__qaLoss=ext;ext.loseContext();return true;});
+      if(lost){await page.locator("#world-fallback").waitFor({state:"visible"});await page.waitForTimeout(250);await page.evaluate(()=>window.__qaLoss.restoreContext());await canvas.waitFor({state:"visible",timeout:15000});assert.equal(await canvas.getAttribute("data-shadow"),"mapped");}
+      world={angles,contextRestored:lost?true:"extension unavailable"};
+    }
+    const row={lang,theme,width,...state,skipFocus:focus,hovered,errors,studio,world};rows.push(row);
     if(state.scrollWidth>state.viewport+1||state.offscreen.length||hovered.some(v=>v.scrollWidth>v.viewport+1)||!state.image||state.regions!==10||state.lang!==lang||errors.length||(!baseline&&!focus))failures.push(row);
    }catch(e){failures.push({lang,theme,width,error:String(e)});}
    finally{await page.close();}

@@ -16,10 +16,10 @@
   <meta property="og:image" content="https://dertoofficial.github.io/forager-coop-plus/assets/menu-ru.png">
   <meta property="og:image:alt" content="Меню Forager Co-op Plus на русском">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="../style.css?v=8">
+  <link rel="stylesheet" href="../style.css?v=9">
   <link rel="stylesheet" href="../studio.css?v=1">
   <link rel="stylesheet" href="../motion.css?v=1">
-  <script defer src="../script.js?v=7"></script>
+  <script defer src="../script.js?v=8"></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Перейти к содержимому</a>
@@ -156,9 +156,10 @@
     <section class="world-section" id="world">
       <div class="world-copy"><p class="section-kicker">02 / КООПЕРАТИВ В 3D</p><h2>Один остров. Четыре игрока.</h2><p>Интерактивная воксельная иллюстрация хоста и трёх гостей. Это условная модель, а не кадр из игры.</p><div class="world-legend"><span><i class="host-key"></i>Хост</span><span><i class="guest-key"></i>Гости</span></div><p class="world-hint">Перетаскивайте для вращения · доступны кнопки и клавиши со стрелками</p></div>
       <div class="world-stage">
+        <div class="world-stage-label"><span>REALTIME / WEBGL</span><span>01 — 04</span></div>
         <canvas id="island" width="640" height="420" tabindex="0" aria-label="Интерактивный трёхмерный остров"></canvas>
         <p class="world-fallback" id="world-fallback">3D-просмотр недоступен. Мод поддерживает одного хоста и до трёх гостей.</p>
-        <div class="world-controls" id="world-controls" hidden><button type="button" data-orbit="left" aria-label="Повернуть влево" title="Повернуть влево">←</button><button type="button" data-orbit="right" aria-label="Повернуть вправо" title="Повернуть вправо">→</button><button type="button" data-orbit="reset" aria-label="Сбросить вид" title="Сбросить вид">Сброс</button></div>
+        <div class="world-controls" id="world-controls" hidden><button type="button" data-orbit="left" aria-label="Повернуть влево" title="Повернуть влево">←</button><button type="button" data-orbit="right" aria-label="Повернуть вправо" title="Повернуть вправо">→</button><button type="button" data-orbit="reset" aria-label="Сбросить вид" title="Сбросить вид">Сброс</button><button type="button" data-orbit="front" title="Вид спереди">Спереди</button><button type="button" data-orbit="top" title="Вид сверху">Сверху</button></div>
       </div>
     </section>
     <section id="install">

@@ -16,7 +16,7 @@
   <meta property="og:image" content="https://dertoofficial.github.io/forager-coop-plus/assets/menu-en.png">
   <meta property="og:image:alt" content="Forager Co-op Plus menu in English">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
   <link rel="stylesheet" href="studio.css?v=1">
   <link rel="stylesheet" href="motion.css?v=1">
   <script type="application/ld+json">
@@ -34,7 +34,7 @@
     "isBasedOn": "https://github.com/melogo5/forager-coop"
   }
   </script>
-  <script defer src="script.js?v=7"></script>
+  <script defer src="script.js?v=8"></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -171,9 +171,10 @@
     <section class="world-section" id="world">
       <div class="world-copy"><p class="section-kicker">02 / CO-OP IN 3D</p><h2>One island. Four players.</h2><p>An interactive voxel illustration of the host and three guests. This is a conceptual model, not an in-game rendering.</p><div class="world-legend"><span><i class="host-key"></i>Host</span><span><i class="guest-key"></i>Guests</span></div><p class="world-hint">Drag to orbit · use the buttons or arrow keys to rotate</p></div>
       <div class="world-stage">
+        <div class="world-stage-label"><span>REALTIME / WEBGL</span><span>01 — 04</span></div>
         <canvas id="island" width="640" height="420" tabindex="0" aria-label="Interactive three-dimensional voxel island"></canvas>
         <p class="world-fallback" id="world-fallback">3D preview unavailable. The mod supports one host and up to three guests.</p>
-        <div class="world-controls" id="world-controls" hidden><button type="button" data-orbit="left" aria-label="Rotate left" title="Rotate left">←</button><button type="button" data-orbit="right" aria-label="Rotate right" title="Rotate right">→</button><button type="button" data-orbit="reset" aria-label="Reset view" title="Reset view">Reset</button></div>
+        <div class="world-controls" id="world-controls" hidden><button type="button" data-orbit="left" aria-label="Rotate left" title="Rotate left">←</button><button type="button" data-orbit="right" aria-label="Rotate right" title="Rotate right">→</button><button type="button" data-orbit="reset" aria-label="Reset view" title="Reset view">Reset</button><button type="button" data-orbit="front" title="Front view">Front</button><button type="button" data-orbit="top" title="High view">High view</button></div>
       </div>
     </section>
     <section id="install">
