@@ -2,6 +2,7 @@
 #include "gui.h"
 #include "pixel_font.h"
 
+#include <cmath>
 #include <vector>
 
 namespace coop::gui {
@@ -133,8 +134,13 @@ void Text(double x, double y, const std::string& mixedCase, double scale, int co
         if (outline && align != kAlignCenter) x += (align == kAlignLeft ? 1.5 : -1.5) * fontScale;
     }
 
-    const double glyphY =
-        y + (russian ? 0.0 : kFontCellOffset * fontScale);
+    // Keep scaled Cyrillic cells on pixel boundaries. Linear filtering can
+    // sample neighbouring glyphs from the game's tightly packed font atlas.
+    if (!outline && russian) {
+        x = std::round(x);
+        y = std::round(y);
+    }
+    const double glyphY = y + (russian ? 0.0 : kFontCellOffset * fontScale);
 
     std::vector<yyc::RValue> args{
         yyc::Real(x),
@@ -151,6 +157,8 @@ void Text(double x, double y, const std::string& mixedCase, double scale, int co
         CallWith("draw_text_transformed", args);
     };
 
+    const bool filtered = !outline && russian && Call("gpu_get_texfilter",{}) != 0;
+    if (filtered) Call("gpu_set_texfilter",{0});
     if (alpha != 1) Call("draw_set_alpha",{alpha});
     if (outline) {
         const double d = fontScale * 1.25;
@@ -169,6 +177,7 @@ void Text(double x, double y, const std::string& mixedCase, double scale, int co
     Call("draw_set_colour", {double(color)});
     drawAt(0, 0);
     if (alpha != 1) Call("draw_set_alpha",{1});
+    if (filtered) Call("gpu_set_texfilter",{1});
     yyc::Free(&args[2]);
 }
 

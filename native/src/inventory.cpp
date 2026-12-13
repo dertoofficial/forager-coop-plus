@@ -25,7 +25,11 @@ constexpr uint32_t kGainItem = 0x006AC690, kItemGet = 0x006C5F10, kLocalize = 0x
 constexpr uint32_t kUseItem = 0x006B9160, kInventoryAction = 0x00D5C930;
 constexpr uint32_t kInventoryStep = 0x00D5B3F0, kInventoryRefresh = 0x00D61930;
 constexpr uint32_t kNodeStep = 0x00DCA0B0, kNodeTextSetString = 0x0081FF50;
-constexpr int kSellButton = 0x5CF;
+constexpr uint32_t kDrawBoxExt = 0x007942B0, kFireManagerEvent = 0x008228A0;
+constexpr int kItemMenu=0x5C7, kSellButton=0x5CF;
+constexpr int kButtons[]={0x5D3,kSellButton,0x5D2,0x5D4}; // use, sell/delete, toolbar, vault
+constexpr int kHeight=0x55E, kVertOffset=0x8E1;
+constexpr int kTrueX=0x32, kTrueY=0x34, kTrueWidth=0x31, kTrueHeight=0x2E, kTrueAlpha=0x2C;
 constexpr int kItemGrid = 0x5C2, kGridData = 0x23, kSlotSelected = 0x2B, kEvent = 0x1EB;
 constexpr double kDsTypeGrid = 5;
 yyc::ScriptFn g_use = nullptr, g_localize = nullptr;
@@ -37,7 +41,7 @@ int deleteMenu = -1, deleteItem = -1;
 int discardMenu = -1, shownSeconds = 0;
 PointerCapture pointer;
 bool modalVisible = false;
-gui::Rect stripArea{};
+gui::Rect dropArea{};
 ULONGLONG deleteUntil = 0;
 int g_menu = -1;
 int g_used = -1;
@@ -89,10 +93,42 @@ int GridCell(yyc::CInstance* player, int ds, int slot, int row, int limit) {
     return n;
 }
 
-struct DropStrip {
-    int menu=-1, item=-1, amount=1;
-    bool editing=false;
-} strip;
+struct DropAction {
+    int menu=-1, item=-1, card=-1;
+} drop;
+
+double Metric(int id,int slot) {
+    yyc::RValue value{};
+    const double n=yyc::GetVar(id,slot,&value) && yyc::IsNumber(value) ? yyc::ToReal(value) : 0;
+    yyc::Free(&value);
+    return std::isfinite(n) ? n : 0;
+}
+
+// Resize the actual LUI nodes so Forager calculates matching mouse and controller bounds.
+// Only touch the four known buttons in a co-op item card.
+bool ArrangeButtons(int menu,bool compact) {
+    int ids[4];
+    for (int i=0;i<4;++i) {
+        ids[i]=Field(menu,kButtons[i],INT_MAX);
+        if (ids[i]<0 || !yyc::FindInstance(ids[i])) return false;
+        const double h=Metric(ids[i],kHeight), y=Metric(ids[i],kVertOffset);
+        if (!(h==80 && y==130+90*(i/2)) &&
+            !(h==ItemActions::Height && y==ItemActions::Centre(i/2))) return false;
+    }
+    auto height=yyc::Real(compact ? ItemActions::Height : 80);
+    for (int i=0;i<4;++i) {
+        auto offset=yyc::Real(compact ? ItemActions::Centre(i/2) : 130+90*(i/2));
+        yyc::SetVar(ids[i],kHeight,&height);
+        yyc::SetVar(ids[i],kVertOffset,&offset);
+    }
+    return true;
+}
+void ClearDrop() {
+    if (drop.menu>=0 && yyc::FindInstance(drop.menu)) ArrangeButtons(drop.menu,false);
+    drop={};
+    dropArea={};
+    deleteMenu=-1;
+}
 
 void __cdecl NodeStep(yyc::CInstance* self, yyc::CInstance* other) {
     if (!BlocksPointer(self)) g_nodeStep(self,other);
@@ -104,57 +140,44 @@ bool ItemOpen(int menu) {
     yyc::Free(&state);
     return opened;
 }
-bool ActiveStrip(int menu) {
-    return strip.menu==menu && menu>=0 && strip.item>=0 && !itempreview::IsOpen() &&
-           !party::IsOpen() && ItemOpen(menu) && Field(menu,kSelected,rules::kMaxItems-1)==strip.item;
+void CloseEmptyCard(yyc::CInstance* self,int menu) {
+    // Same event as the empty-stack branch of uiInventory.Other_13.
+    if (yyc::FindInstance(menu)!=self || !ItemOpen(menu)) return;
+    auto id=yyc::Real(menu), event=yyc::String("itemMenuClose"), source=yyc::Real(-4);
+    yyc::RValue* args[]{&id,&event,&source};
+    yyc::RValue result{};
+    yyc::At<yyc::ScriptFn>(kFireManagerEvent)(self,self,&result,3,args);
+    yyc::Free(&result);
+    yyc::Free(&event);
 }
-void StripStep(yyc::CInstance* self) {
+void DropStep(yyc::CInstance* self) {
     const int menu=Id(self);
-    if (!World(self) || !ItemOpen(menu)) { strip={}; deleteMenu=-1; return; }
+    if (!World(self) || !ItemOpen(menu)) { ClearDrop(); return; }
     const int item=Field(menu,kSelected,rules::kMaxItems-1);
-    if (item<0) { strip={}; deleteMenu=-1; return; }
-    if (strip.menu!=menu || strip.item!=item) {
-        strip={menu,item,1,false};
-        deleteMenu=-1;
-        return;  // never apply the click that opened a new item
+    if (item<0) { ClearDrop(); return; }
+    if (drop.menu!=menu || drop.item!=item) {
+        ClearDrop();
+        const int card=Field(menu,kItemMenu,INT_MAX);
+        if (card>=0 && yyc::FindInstance(card) && ArrangeButtons(menu,true)) drop={menu,item,card};
+        return; // never apply the click that opened a new item
     }
-    if (itempreview::IsOpen() || party::IsOpen() || yyc::CallReal(self,"keyboard_check",{VK_TAB})) return;
+    if (modalVisible || itempreview::IsOpen() || party::IsOpen() ||
+        yyc::CallReal(self,"keyboard_check",{VK_TAB}) || dropArea.x2<=dropArea.x1) return;
     gui::Begin(self);
-    const bool pressed=gui::MousePressed();
-    if (pressed && (!BlocksPointer(self) || modalVisible || !stripArea.Contains(gui::MouseX(),gui::MouseY()))) {
-        strip.editing=false;
-        return;
-    }
-    if (!pressed && !strip.editing) return;
+    if (!gui::MousePressed() || !dropArea.Contains(gui::MouseX(),gui::MouseY()) || !BlocksPointer(self)) return;
+    deleteMenu=-1;
     auto player=Local(self);
     if (!player) return;
     const int count=Count(player,item);
-    if (count<=0) { strip={}; return; }
-    const StripLayout l;
-    auto hit=[](gui::Rect r) { return r.Contains(gui::MouseX(),gui::MouseY()); };
-    if (pressed) {
-        deleteMenu=-1;
-        strip.editing=hit(l.NumberBox());
-        if (strip.editing) strip.amount=0;
-        else if (hit(l.Minus())) strip.amount=std::max(1,strip.amount-1);
-        else if (hit(l.Plus())) strip.amount=std::min(count,strip.amount+1);
-        else if (hit(l.All())) strip.amount=count;
-        else if (hit(l.Drop())) {
-            const int amount=std::clamp(strip.amount,1,count);
-            if (party::Offer(player,-1,item,amount)) {
-                strip.amount=1;
-                if (amount==count) strip={};
-                else focus={menu,Id(player),item,3};
-            } else party::Notice(localization::g_russian ? u8"Не удалось выбросить предмет" : "Could not drop item");
-        }
-    } else {
-        for (int n=0;n<10;++n) if (gui::KeyPressed('0'+n) || gui::KeyPressed(VK_NUMPAD0+n)) {
-            strip.amount=rules::Digit(strip.amount,n,count);
-            break;
-        }
-        if (gui::KeyPressed(VK_BACK)) strip.amount/=10;
-        if (gui::KeyPressed(VK_RETURN)) { strip.amount=std::max(1,strip.amount); strip.editing=false; }
-    }
+    const int amount=DropCount(count,gui::Call("keyboard_check",{VK_SHIFT})!=0);
+    if (!amount) { ClearDrop(); return; }
+    if (party::Offer(player,-1,item,amount)) {
+        if (amount==count) {
+            focus={};
+            ClearDrop();
+            CloseEmptyCard(self,menu);
+        } else focus={menu,Id(player),item,3};
+    } else party::Notice(localization::g_russian ? u8"Не удалось выбросить предмет" : "Could not drop item");
 }
 
 // Other_11 resolves itemGrid.__myGrid[__slotSelected[0],__slotSelected[1]][0].
@@ -235,7 +258,7 @@ std::string DeleteLabel(int seconds) {
 }
 void UpdateDeleteLabel(yyc::CInstance* self) {
     if (discardMenu<0 || yyc::FindInstance(discardMenu)!=self) return;
-    const int seconds=deleteMenu==discardMenu && deleteItem==strip.item ?
+    const int seconds=deleteMenu==discardMenu && deleteItem==drop.item ?
         SecondsLeft(deleteUntil,GetTickCount64()) : 0;
     if (seconds==shownSeconds) return;
     const int button=Field(discardMenu,kSellButton,INT_MAX);
@@ -250,7 +273,7 @@ void UpdateDeleteLabel(yyc::CInstance* self) {
 }
 void __cdecl Step(yyc::CInstance* self, yyc::CInstance* other) {
     if (focus.frames && (Id(self)!=focus.menu || FreshInput(self))) focus={};
-    StripStep(self);
+    DropStep(self);
     g_step(self,other);
     if (focus.frames) {
         Restore(self,other);
@@ -332,38 +355,48 @@ yyc::RValue* __cdecl Localize(yyc::CInstance* self, yyc::CInstance* other, yyc::
 void BeginOverlayFrame(bool modal) {
     pointer.NextFrame();
     modalVisible=modal;
-    stripArea={};
+    dropArea={};
 }
 bool BlocksPointer(yyc::CInstance* self) {
     if (pointer.sampled) return pointer.blocked;
-    if (!modalVisible && !pointer.held && stripArea.x2<=stripArea.x1) return false;
+    if (!modalVisible && !pointer.held && dropArea.x2<=dropArea.x1) return false;
     const bool pressed=yyc::CallReal(self,"mouse_check_button_pressed",{1})!=0;
-    const bool over=modalVisible || (pressed && stripArea.x2>stripArea.x1 &&
-        stripArea.Contains(yyc::CallReal(self,"device_mouse_x_to_gui",{0}),
+    const bool over=modalVisible || (pressed && dropArea.x2>dropArea.x1 &&
+        dropArea.Contains(yyc::CallReal(self,"device_mouse_x_to_gui",{0}),
                            yyc::CallReal(self,"device_mouse_y_to_gui",{0})));
     return pointer.Sample(over,pressed,yyc::CallReal(self,"mouse_check_button",{1})!=0,
                           yyc::CallReal(self,"mouse_check_button_released",{1})!=0);
 }
 void DrawDrop(yyc::CInstance* self) {
-    auto menu = strip.menu<0 ? nullptr : yyc::FindInstance(strip.menu);
-    if (!menu || yyc::IsDeactivated(menu) || !ActiveStrip(strip.menu) || !World(self) ||
+    auto menu=drop.menu<0 ? nullptr : yyc::FindInstance(drop.menu);
+    if (!menu || yyc::IsDeactivated(menu) || modalVisible || !World(self) || !ItemOpen(drop.menu) ||
+        Field(drop.menu,kSelected,rules::kMaxItems-1)!=drop.item || !yyc::FindInstance(drop.card) ||
         yyc::CallReal(self,"keyboard_check",{VK_TAB})) return;
+
+    // LUI computes these after Step, including the card's zoom and screen translation.
+    const double x=Metric(drop.card,kTrueX), y=Metric(drop.card,kTrueY);
+    const double w=Metric(drop.card,kTrueWidth), h=Metric(drop.card,kTrueHeight);
+    const double alpha=Metric(drop.card,kTrueAlpha);
+    if (w<=0 || h<=0 || alpha<=0) return;
     gui::Begin(self);
-    const StripLayout l;
-    stripArea=l.Box(0,244);
-    const auto gold=gui::Rgb(251,195,96);
-    auto button=[&](gui::Rect r,const std::string& label,bool active=false) {
-        const bool hover=r.Contains(gui::MouseX(),gui::MouseY());
-        gui::Fill(r,active ? gui::Rgb(43,106,86) : gui::Rgb(46,36,57),.97);
-        gui::Frame(r,hover ? gold : gui::Rgb(110,91,124));
-        gui::GameTextBox({r.x1+2*l.s,r.y1+2*l.s,r.x2-2*l.s,r.y2-2*l.s},label,l.s,
-                     hover ? gold : gui::kWhite,gui::kAlignCenter,localization::g_russian);
-    };
-    button(l.Minus(),"-");
-    button(l.NumberBox(),strip.editing && !strip.amount ? "_" : std::to_string(strip.amount),strip.editing);
-    button(l.Plus(),"+");
-    button(l.All(),localization::g_russian ? u8"Всё" : "All");
-    button(l.Drop(),localization::g_russian ? u8"Выбросить" : "Drop",true);
+    const auto r=ItemActions::Drop({x,y,x+w,y+h});
+    if (r.x1<0 || r.y1<0 || r.x2>gui::GuiWidth() || r.y2>gui::GuiHeight()) return;
+    if (alpha>=.99) dropArea=r;
+    const bool hover=r.Contains(gui::MouseX(),gui::MouseY());
+    const bool shift=gui::Call("keyboard_check",{VK_SHIFT})!=0;
+    // Same enabled skin and frame as uiInventory's LUIAddButtonNode calls. DrawBoxExt
+    // takes opposite corners, alpha and tint. Leave the sale/delete node untouched.
+    constexpr int skin=1266, frame=2;
+    yyc::RValue args[]{yyc::Real(skin),yyc::Real(frame),yyc::Real(r.x1),yyc::Real(r.y1),
+        yyc::Real(r.x2),yyc::Real(r.y2),yyc::Real(alpha),yyc::Real(gui::kWhite)}, result{};
+    yyc::RValue* argv[8];
+    for (int i=0;i<8;++i) argv[i]=&args[i];
+    yyc::At<yyc::ScriptFn>(kDrawBoxExt)(self,self,&result,8,argv);
+    yyc::Free(&result);
+    const double scale=h/560.;
+    gui::GameTextBox({r.x1+12*scale,r.y1+7*scale,r.x2-12*scale,r.y2-7*scale},
+        DropLabel(localization::g_russian,shift),3.4*scale,hover ? gui::Rgb(251,195,96) : gui::kWhite,
+        gui::kAlignCenter,localization::g_russian,alpha);
     gui::End();
 }
 
@@ -468,9 +501,9 @@ bool InstallHooks() {
               reinterpret_cast<void**>(&g_localize)) == MH_OK;
 }
 void Reset() {
-    pointer={}; stripArea={}; modalVisible=false;
+    pointer={}; dropArea={}; modalVisible=false;
     discardMenu=-1; shownSeconds=0; deleteUntil=0;
-    focus={}; strip={}; g_canDrop=false;
+    focus={}; drop={}; g_canDrop=false;
     deleteMenu=deleteItem=g_menu=g_player=g_exhausted=g_used=-1;
 }
 }  // namespace coop::inventory

@@ -10,6 +10,7 @@
 
 #include "gui.h"
 #include "inventory.h"
+#include "overlay_input.h"
 #include "party.h"
 #include "localization.h"
 
@@ -146,7 +147,7 @@ bool Step(yyc::CInstance* player) {
     }
     g_entries = inventory::Read(player);
     g_page = std::min(g_page, LastPage());
-    if (const Entry* entry = Selected()) {
+    if (const Entry* entry = Selected(); entry && g_recipient!=kDrop) {
         g_amount = std::min(g_amount, entry->count);
         EditQuantity(entry->count);
     }
@@ -171,7 +172,12 @@ bool Step(yyc::CInstance* player) {
     if (layout.Rect(198, 182, 228, 203).Contains(x, y)) g_page = std::min(LastPage(), g_page + 1);
     if (page != g_page) g_selectedSlot = -1;
     if (const Entry* entry = Selected()) {
-        if (layout.Rect(12, 210, 42, 234).Contains(x, y)) {
+        if (g_recipient==kDrop) {
+            if (!layout.Rect(104,244,228,270).Contains(x,y)) return true;
+            const int amount=inventory::DropCount(entry->count,gui::Call("keyboard_check",{VK_SHIFT})!=0);
+            if (amount && party::Offer(player,-1,entry->item,amount)) Close();
+            else party::Notice(Text("Could not drop item",u8"Не удалось выбросить предмет"));
+        } else if (layout.Rect(12, 210, 42, 234).Contains(x, y)) {
             g_amount = std::max(1, g_amount - 1);
             g_editing = false;
         } else if (layout.Rect(153, 210, 183, 234).Contains(x, y)) {
@@ -181,7 +187,7 @@ bool Step(yyc::CInstance* player) {
             g_amount = entry->count;
             g_editing = false;
         } else if (g_amount && layout.Rect(104,244,228,270).Contains(x,y)) {
-            if (party::Offer(player,g_recipient == kDrop ? -1 : g_recipient,entry->item,g_amount)) Close();
+            if (party::Offer(player,g_recipient,entry->item,g_amount)) Close();
             else party::Notice(Text("No space or too far", u8"Нет места или игрок далеко"));
         }
     }
@@ -225,13 +231,16 @@ void Draw(yyc::CInstance* context) {
               std::to_string(LastPage() + 1), kMuted);
     }
     Button(layout,layout.Rect(12,244,94,270),Text("CANCEL",u8"отмена"));
-    if (Selected() != nullptr) {
+    if (Selected() && g_recipient==kDrop) {
+        const bool shift=gui::Call("keyboard_check",{VK_SHIFT})!=0;
+        Label(layout,layout.Rect(12,210,228,234),Text("Shift + click to drop all",u8"Shift + ЛКМ — всю стопку"),kMuted);
+        Button(layout,layout.Rect(104,244,228,270),inventory::DropLabel(localization::g_russian,shift),true);
+    } else if (Selected()) {
         Button(layout, layout.Rect(12, 210, 42, 234), "-");
         Button(layout, layout.Rect(153, 210, 183, 234), "+");
         Button(layout, layout.Rect(186,210,228,234),Text("ALL",u8"всё"));
         Button(layout, layout.Rect(45,210,150,234),std::to_string(g_amount),g_editing);
-        Button(layout,layout.Rect(104,244,228,270),g_recipient == kDrop ?
-               Text("DROP",u8"выбросить") : Text("GIVE",u8"передать"),g_amount > 0);
+        Button(layout,layout.Rect(104,244,228,270),Text("GIVE",u8"передать"),g_amount > 0);
     }
     gui::End();
 }

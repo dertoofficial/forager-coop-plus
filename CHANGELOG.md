@@ -2,6 +2,22 @@
 
 Player-facing changes in Forager Co-op Plus. Earlier entries describe the original Forager Co-op releases.
 
+## v0.1.0-plus-dev.14-alpha.6
+
+### Инвентарь
+
+- «Выбросить» теперь находится под основными действиями в карточке предмета. Нажмите один раз, чтобы выбросить один предмет, или удерживайте **Shift** при нажатии, чтобы выбросить всю стопку. В рюкзаке действуют те же правила.
+- После выброса последнего предмета карточка закрывается. При передаче другу по-прежнему можно указать количество. «Удалить» требует второго нажатия в течение трёх секунд.
+- В настройках мира сократили подпись до «Ресурсы» и изменили отрисовку русских букв на дробных масштабах.
+
+### Inventory
+
+- **Drop** now sits below the other actions on the item card. Click once for one item or hold **Shift** and click for the whole stack. The same controls work in My Bag.
+- Dropping the last item closes the card. You can still choose a quantity when giving items to a friend. **Delete** requires a second click within three seconds.
+- Shortened the Russian resource label and adjusted Cyrillic rendering at fractional UI scales.
+
+Network protocol 25 is unchanged.
+
 ## v0.1.0-plus-dev.14-alpha.5
 
 Стабильность совместной игры: надёжнее сохраняются персонажи гостей, передаются действия на станках и загружается копия мира.

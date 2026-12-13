@@ -10,7 +10,8 @@
 namespace {
 using namespace coop;
 double width, height, mx, my;
-bool locked, tab, trace, click;
+bool locked, tab, trace, click, shift;
+int sent=0;
 gui::Rect bounds;
 std::vector<gui::Rect> occupied;
 int screens, lines;
@@ -28,7 +29,11 @@ int AddSprite(yyc::CInstance*, const unsigned char*, size_t, const char*, int, d
 namespace party {
 std::map<uint32_t,book::Drop> ground;
 bool Toggle(rules::Option) { std::abort(); }
-bool Offer(yyc::CInstance*,int,int,int) { std::abort(); }
+bool Offer(yyc::CInstance*,int recipient,int item,int count) {
+    assert(recipient==-1 && item==2 && !sent);
+    sent=count;
+    return true;
+}
 bool inField = true;
 std::map<net::PeerId,std::string> names{{net::PeerId{1},"Player_1234567890"},{net::PeerId{2},u8"Игрок_2"},{net::PeerId{3},"Test"}};
 std::map<net::PeerId,int> latency{{net::PeerId{1},42},{net::PeerId{2},125},{net::PeerId{3},1234}};
@@ -59,7 +64,9 @@ double GuiWidth() { return width; }
 double GuiHeight() { return height; }
 double MouseX() { return mx; }
 double MouseY() { return my; }
-double Call(const char*,std::initializer_list<double>) { return tab; }
+double Call(const char*,std::initializer_list<double> args) {
+    return args.size() && *args.begin()==VK_SHIFT ? shift : tab;
+}
 void Fill(const Rect& r,int color,double) { Record('F',r,color); }
 void Frame(const Rect& r,int color,double) { Record('B',r,color); }
 void SpritePart(int,int,double u,double v,double w,double h,double x,double y,double sx,double sy,int color,double) {
@@ -97,6 +104,9 @@ int main(int argc, char**) {
     assert(SecondsLeft(4000,1000)==3 && SecondsLeft(4000,1999)==3);
     assert(SecondsLeft(4000,2000)==2 && SecondsLeft(4000,3000)==1);
     assert(SecondsLeft(4000,4000)==0 && SecondsLeft(4000,5000)==0);
+    assert(inventory::DropCount(0,true)==0 && inventory::DropCount(0,false)==0);
+    assert(inventory::DropCount(1,true)==1 && inventory::DropCount(12,false)==1);
+    assert(inventory::DropCount(12,true)==12);
     const int sizes[][2] = {{320,180},{640,360},{800,600},{1024,768},{1280,720},{1366,768},
                             {1920,1080},{2560,1440},{3440,1440},{3840,2160}};
     for (auto& size : sizes) for (bool ru : {true,false}) for (int scene=0;scene<10;++scene) {
@@ -105,11 +115,16 @@ int main(int argc, char**) {
         if (trace) std::printf("S %d %d %d\n",size[0],size[1],scene);
         occupied.clear();
         if (scene==9) {
-            const inventory::StripLayout bar;
-            for (auto r : {bar.Minus(),bar.NumberBox(),bar.Plus(),bar.All(),bar.Drop()}) {
-                const auto area=bar.Box(0,244);
+            using inventory::ItemActions;
+            const double scale=std::min(width/960.,height/720.);
+            const gui::Rect card{width*.6-220*scale,height*.5-280*scale,width*.6+220*scale,height*.5+280*scale};
+            const auto r=ItemActions::Drop(card);
+            assert(r.y1>height*.5+(ItemActions::Centre(1)+ItemActions::Height*.5)*scale);
+            assert(r.x1>card.x1 && r.x2<card.x2 && r.y2<card.y2);
+            for (bool all : {false,true}) {
+                occupied.clear();
                 inventory::PointerCapture p;
-                assert(p.Sample(area.Contains(r.x2-.1,r.y2-.1),true,true,false));
+                assert(p.Sample(r.Contains(r.x2-.1,r.y2-.1),true,true,false));
                 assert(p.Sample(false,false,false,false)); // another node in the same step
                 p.NextFrame();
                 assert(p.Sample(false,false,true,false));  // drag off, or entire stack gone
@@ -124,7 +139,7 @@ int main(int argc, char**) {
                 assert(p.Sample(true,true,false,true));
                 p.NextFrame();
                 assert(!p.Sample(false,false,false,false));
-                gui::GameTextBox(r,ru?u8"Выбросить":"Drop",bar.s,gui::kWhite,gui::kAlignCenter,ru);
+                gui::GameTextBox(r,inventory::DropLabel(ru,all),3.4*scale,gui::kWhite,gui::kAlignCenter,ru);
             }
             ++screens;
             continue;
@@ -145,7 +160,7 @@ int main(int argc, char**) {
         party::Draw(nullptr);
         itempreview::Draw(nullptr);
         assert(!occupied.empty());
-        if (scene==6) {
+        if (scene==6 || scene==7) {
             const auto layout = itempreview::Panel();
             auto press = [&](gui::Rect target) {
                 mx=target.x2-1;
@@ -157,10 +172,19 @@ int main(int argc, char**) {
             press(layout.Row(2));
             assert(itempreview::g_selectedItem==2);
             press(layout.Rect(153,210,183,234));
-            assert(itempreview::g_amount==2);
+            assert(itempreview::g_amount==(scene==6 ? 1 : 2));
             press(layout.Rect(186,210,228,234));
-            assert(itempreview::g_amount==100000000);
-            press(layout.Rect(208,8,228,30));
+            if (scene==6) {
+                assert(itempreview::g_amount==1);
+                shift=ru;
+                sent=0;
+                press(layout.Rect(104,244,228,270));
+                assert(sent==(shift ? 100000000 : 1));
+                shift=false;
+            } else {
+                assert(itempreview::g_amount==100000000);
+                press(layout.Rect(208,8,228,30));
+            }
             assert(!itempreview::IsOpen());
         }
         ++screens;

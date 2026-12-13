@@ -69,11 +69,11 @@ void DrawMenu(const Layout& l) {
     gui::Frame(box,gold);
     Label(l.Box(12,5,310,26),T("World rules",u8"Правила мира"),l.s,gold,gui::kAlignCenter,1.5);
     const char* labels[] = {T("Level and XP",u8"Уровень и опыт"),T("Skills",u8"Дерево навыков"),
-        T("Coins",u8"Монеты"),T("Resource drops",u8"Добыча ресурсов")};
+        T("Coins",u8"Монеты"),T("Resource drops",u8"Ресурсы")};
     const char* tips[] = {T("Missed points are granted on return",u8"Пропущенные очки получишь при входе"),
         T("Share new skills or learn separately",u8"Новые навыки для всех или для себя"),
         T("Personal wallets stay separate",u8"Личные кошельки хранятся отдельно"),
-        T("Anyone can collect shared drops",u8"Общую добычу может взять каждый")};
+        T("Anyone can collect shared drops",u8"Общие ресурсы может подобрать каждый")};
     const char* hint = T("Hover over a rule",u8"Наведи курсор на настройку");
     const bool locked = !Host() || net::IsConnected();
     for (int i=0; i<4; ++i) {

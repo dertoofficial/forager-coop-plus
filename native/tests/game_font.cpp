@@ -6,6 +6,8 @@
 namespace {
 int draws=0, fontCalls=0, backgrounds=0, sprites=0;
 double opacity=1;
+bool filtering=true;
+int switches=0;
 }
 namespace yyc {
 bool GetBuiltinVar(CInstance*,uint32_t,RValue*) { return false; }
@@ -30,6 +32,11 @@ template<> ScriptFn At<ScriptFn>(uint32_t va) {
     return &Font;
 }
 double CallReal(CInstance*,const char* name,std::initializer_list<double> args) {
+    if (!std::strcmp(name,"gpu_get_texfilter")) return filtering;
+    if (!std::strcmp(name,"gpu_set_texfilter")) {
+        filtering=*args.begin()!=0;
+        ++switches;
+    }
     if (!std::strcmp(name,"draw_set_alpha")) opacity=*args.begin();
     if (!std::strcmp(name,"draw_rectangle")) {
         ++backgrounds;
@@ -47,6 +54,9 @@ bool CallBuiltin(const char* name,CInstance*,int n,RValue* args,RValue* out) {
     else if (!std::strcmp(name,"draw_text_transformed")) {
         ++draws;
         assert(n==6 && args[2].kind==kString && args[0].real==110);
+        if (static_cast<const unsigned char*>(args[2].ptr)[0]>=128) {
+            assert(!filtering && args[1].real==10);
+        }
         const double s=args[3].real;
         assert(s>0 && s==args[4].real && 520*s<=200.001 && 30*s<=10.001);
         assert(args[1].real-15*s>=5 && args[1].real+15*s<=15);
@@ -67,7 +77,11 @@ int main() {
                          .8,gui::kWhite,gui::kAlignCenter,ru,.5,4);
     }
     assert(draws==4 && fontCalls==4 && backgrounds==2 && opacity==1 && sprites==0);
+    assert(filtering && switches==4);
+    filtering=false;
+    gui::GameTextBox({10.2,5.2,210.2,15.2},u8"Добыча ресурсов",1,gui::kWhite,gui::kAlignCenter,true,.5);
+    assert(!filtering && switches==4);
     gui::TextBox({10,5,210,25},u8"Играть",1,gui::kWhite,gui::kAlignCenter,true);
-    assert(sprites>0 && fontCalls==4);
+    assert(sprites>0 && fontCalls==5);
     std::puts("PASS native game font, fitting, notice alpha, separate lobby font");
 }

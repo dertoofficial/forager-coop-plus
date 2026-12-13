@@ -16,7 +16,8 @@ try {
     $ui = 'cl {0} /O2 /Gy "{1}\tests\typography.cpp" /Fe:typography.exe /link /OPT:REF' -f $flags,$root
     $font = 'cl {0} /O2 /Gy "{1}\tests\game_font.cpp" /Fe:font.exe /link /OPT:REF' -f $flags,$root
     $station = 'cl {0} /O2 /Gy /I"{1}\third_party\minhook\include" "{1}\tests\station_relay.cpp" /Fe:station.exe /link /OPT:REF' -f $flags,$root
-    $cmd = '"{0}" >nul && {1} && {2} && {3} && {4} && {5}' -f $vars,$compile,$transport,$ui,$font,$station
+    $inventory = 'cl {0} /O2 /Gy /I"{1}\third_party\minhook\include" "{1}\tests\inventory_drop.cpp" /Fe:inventory.exe /link /OPT:REF' -f $flags,$root
+    $cmd = '"{0}" >nul && {1} && {2} && {3} && {4} && {5} && {6}' -f $vars,$compile,$transport,$ui,$font,$station,$inventory
     cmd /c $cmd
     if ($LASTEXITCODE) { throw 'Test build failed' }
     if ($Backup) { & .\check.exe $Backup } else { & .\check.exe }
@@ -29,6 +30,8 @@ try {
     if ($LASTEXITCODE) { throw 'dev.14 game font checks failed' }
     & .\station.exe
     if ($LASTEXITCODE) { throw 'dev.14 station checks failed' }
+    & .\inventory.exe
+    if ($LASTEXITCODE) { throw 'dev.14 inventory checks failed' }
 } finally {
     Pop-Location
 }
