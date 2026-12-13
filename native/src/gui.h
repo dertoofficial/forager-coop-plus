@@ -75,6 +75,7 @@ inline void TextBox(const Rect& r, const std::string& text, double pixelSize, in
 void End();
 // Forager DrawTextOutline, centred and fitted to the available cell.
 void GameLabel(Rect cell, const std::string& label, double scale, bool russian, double alpha=1);
+void ResourceCount(Rect cell, const std::string& label, bool russian);
 
 // keyboard_string: the text typed since it was last reset.
 std::string TypedText();

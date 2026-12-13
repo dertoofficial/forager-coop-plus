@@ -150,6 +150,7 @@ void RunTests() {
     Loopback(22,1);
     Loopback(23,2);
     Loopback(24,1);
+    Loopback(25,1);
     Loopback(rules::kProtocol,3);
     Require(rules::GuestLimit("7")==7 && rules::GuestLimit("8")==3 && rules::GuestLimit("2x")==3 &&
             rules::GuestLimit(nullptr)==3 && rules::GuestLimit("1")==1,"guest configuration");

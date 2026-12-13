@@ -1,4 +1,5 @@
 #include "world.h"
+#include "cooprules.h"
 #include "party.h"
 
 #include <windows.h>
@@ -51,6 +52,7 @@ int g_pendingSlot = 0;
 std::vector<net::PeerId> g_pendingPeers;  // guests waiting for the save in progress
 std::mutex g_snapshotLock;               // only one immutable snapshot in memory at a time
 std::atomic<unsigned> g_snapshotGeneration{0};
+int g_hostSlot = -1;
 
 // Guest state (game thread).
 bool (*g_isGuest)() = nullptr;
@@ -262,8 +264,16 @@ void RemoveGuestSlot() {
     const fs::path dir = GuestSlotDir();
     std::error_code error;
     if (dir.empty() || ReparsePoint(dir)) return;
-    const bool marked = fs::is_regular_file(dir / kMarkerName, error);
-    if (!g_slotOwned && !marked) return;
+    // A matching filename alone is not proof that a pre-existing save is disposable.
+    if (!g_slotOwned) {
+        const auto path = dir / kMarkerName;
+        if (ReparsePoint(path) || !fs::is_regular_file(path, error) || fs::file_size(path, error) > 128) return;
+        std::ifstream marker(path);
+        char buffer[129]{};
+        marker.read(buffer, sizeof(buffer));
+        if (marker.bad() || !marker.eof() ||
+            !rules::IsGuestMarker({buffer, static_cast<size_t>(marker.gcount())})) return;
+    }
     error.clear();
     fs::remove_all(dir, error);
     if (!error) g_slotOwned = false;
@@ -273,11 +283,24 @@ void RemoveGuestSlot() {
 // The guest's game saves into slot 99 like any game into its slot: leaving the world (skill tree, other
 // rooms) saves, and coming back reloads the world from that save. Marked so a later start cleans it up.
 yyc::RValue* Save(yyc::CInstance* self, yyc::CInstance* other, yyc::RValue* result, int argc, yyc::RValue** args) {
-    if (g_isGuest != nullptr && g_isGuest() && g_slotOwned) {
-        party::OnSave();
+    if (g_hostSlot >= 0 && CurrentSlot() != g_hostSlot) {
+        Log("world: skipped save after slot switch");
+        return result;
+    }
+    if (g_isGuest != nullptr && g_isGuest()) {
+        const auto dir = GuestSlotDir();
+        if (!rules::CanWriteGuestSlot(CurrentSlot(), kGuestSlot, g_slotOwned.load()) ||
+            dir.empty() || ReparsePoint(dir)) {
+            Log("world: blocked a guest save outside its working slot");
+            return result;
+        }
         std::error_code error;
-        fs::create_directories(GuestSlotDir(), error);
-        std::ofstream(GuestSlotDir() / kMarkerName) << "Forager coop: the guest's working copy. Removed automatically.\n";
+        if (!fs::is_directory(dir, error) || ReparsePoint(dir / kMarkerName)) return result;
+        std::ofstream marker(dir / kMarkerName);
+        marker << rules::kGuestWorking;
+        marker.close();
+        if (!marker) return result;
+        party::OnSave();
     }
     return g_origSaveGame(self, other, result, argc, args);
 }
@@ -445,7 +468,7 @@ void BeginReceive(const std::vector<uint8_t>& payload) {
     }
     g_slotOwned = true;
     std::ofstream marker(dir / kMarkerName);
-    marker << "Forager coop: world received from the host. Overwritten on join.\n";
+    marker << rules::kGuestReceived;
     marker.close();
     if (!marker) {
         g_failed = true;
@@ -503,19 +526,28 @@ void WriteChunk(const std::vector<uint8_t>& payload) {
 
 }  // namespace
 
+int CurrentSlot() {
+    const auto* slot = yyc::GlobalVar(yyc::slot::saveFile);
+    return slot && yyc::IsNumber(*slot) ? rules::CheckedSlot(yyc::ToReal(*slot)) : -1;
+}
+
+bool BindHostSlot() {
+    const int current = CurrentSlot();
+    if (current < 0 || current == kGuestSlot) return false;
+    if (g_hostSlot < 0) g_hostSlot = current;
+    return current == g_hostSlot;
+}
+
+int HostSlot() { return g_hostSlot; }
+
 void HostRequestSnapshot(yyc::CInstance* localPlayer, net::PeerId peer) {
+    if (!BindHostSlot()) return;
     g_pendingPeers.push_back(peer);
     if (g_settleSteps > 0) {  // a save is under way: it serves this guest too (reconcile fixes the moment's lag)
         Log("world: guest %u waits for the save in progress", peer);
         return;
     }
-    const yyc::RValue* saveFile = yyc::GlobalVar(yyc::slot::saveFile);
-    if (saveFile == nullptr || (saveFile->kind & yyc::kKindMask) != yyc::kReal) {
-        Log("world: global.saveFile is not a slot number; no snapshot");
-        g_pendingPeers.clear();
-        return;
-    }
-    g_pendingSlot = static_cast<int>(saveFile->real);
+    g_pendingSlot = g_hostSlot;
     yyc::RValue result{};
     yyc::At<yyc::ScriptFn>(yyc::va::Script_SaveGame)(localPlayer, localPlayer, &result, 0, nullptr);
     yyc::Free(&result);
@@ -592,6 +624,7 @@ bool HandleMessage(const net::Message& message) {
 }
 
 void Reset() {
+    g_hostSlot = -1;
     ++g_snapshotGeneration;
     std::lock_guard<std::mutex> guard(g_receiveLock);
     g_file.close();

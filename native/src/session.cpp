@@ -301,7 +301,6 @@ uint32_t OurProtocol() {
 // passed on by storage/stations themselves, once the host has allowed it.)
 constexpr uint8_t kSharedTypes[] = {
     40,  // storage: contents
-    52,  // land: landfill
     53,  // land: dug/watered ground
     55,  // land: a floor/road tile laid
     56,  // land: a floor/road tile taken up
@@ -327,7 +326,7 @@ constexpr uint8_t kHostOnlyTypes[] = {
     20, 21, 22,          // mobs, reconcile, world check
     31,                  // character: the stored character
     42,                  // storage: denied
-    50,                  // land: an island bought
+    50, 54,              // land: an island bought, overworld snapshot
     60,                  // clock
     80,                  // coins: the total
     95,                  // stations: denied
@@ -713,6 +712,11 @@ void Tick(yyc::CInstance* localPlayer) {
     ApplyDebugCheats();
     ApplyDebugSpeed(localPlayer);
     if (g_role == Role::kNone || g_leaving) return;
+    if (g_role == Role::kHost && !world::BindHostSlot()) {
+        Log("session: save slot unavailable or changed, ending host session");
+        session::Leave();
+        return;
+    }
     if (g_byeSaveSteps > 0) {
         if (--g_byeSaveSteps == 0) {
             character::GuestUploadNow();
@@ -752,6 +756,7 @@ void Tick(yyc::CInstance* localPlayer) {
         stations::Reset();
         fishing::Reset();
         reconcile::Reset();
+        land::Reset();
     }
     g_wasConnected = connected;
     puppet::SetEnemiesSeeAll(g_role == Role::kHost && connected);
@@ -985,6 +990,7 @@ void Leave() {
     signs::Reset();
     dungeons::Reset();
     voidzone::Reset();
+    land::Reset();
     puzzles::Reset();
     puzzles::ForgetSession();
     commands::Reset();

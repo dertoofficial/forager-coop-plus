@@ -39,7 +39,8 @@ struct Settings { uint8_t mask; double wallet; };
 struct ArtifactMsg { int32_t item; uint8_t missed; };
 struct OfferMsg { uint32_t request; int32_t target, item, count; };
 struct BalanceMsg { uint32_t request, id; int32_t item, delta; int32_t remaining = 0; };
-struct GroundMsg { uint32_t id; book::Drop drop; };
+enum class Source : uint8_t { Restored, Harvest, Throw };
+struct GroundMsg { uint32_t id; book::Drop drop; Source source = Source::Restored; };
 struct PingMsg { PeerId peer; int32_t ms; };
 struct BagEntry { int32_t item, count; };
 #pragma pack(pop)
@@ -62,6 +63,7 @@ std::map<PeerId, uint32_t> lastRequest;
 std::map<PeerId, uint32_t> lastReceipt;
 std::map<PeerId, std::string> members;
 std::map<uint32_t, unsigned> available;
+std::map<uint32_t, unsigned> thrownAt;
 std::map<int,bool> rewards;
 int awaitingGear = -1;
 int rewardObject = -1;
@@ -123,11 +125,12 @@ void Deliver(PeerId who, uint32_t request, uint32_t id, int item, int delta) {
     if (delta > 0) bags[who].items[item] += delta;
     To(who, kBalance, BalanceMsg{request, id, item, delta});
 }
-void ShowDrop(uint32_t id, book::Drop d, unsigned delay) {
-    ground[id] = d;
-    available[id] = steps + delay;
+void ShowDrop(uint32_t id, book::Drop d, Source source) {
+    if (!ground.emplace(id, d).second) return;
+    available[id] = steps + (source == Source::Throw ? 75 : source == Source::Harvest ? 15 : 0);
+    if (source == Source::Throw) thrownAt.emplace(id, steps);
     if (Host()) {
-        GroundMsg msg{id, d};
+        GroundMsg msg{id, d, source};
         net::Send(kGround, &msg, sizeof(msg));
     }
 }
@@ -188,7 +191,7 @@ bool Transfer(yyc::CInstance* host, PeerId from, const OfferMsg& o) {
     const uint32_t id = next.Move(Key(from), Key(to), o.item, o.count,
                                   from ? bags.at(from).Remaining(o.item) : 0);
     if (!id) return false;
-    const book::Drop drop{o.item, o.count, float(X(sender)+18), float(Y(sender))};
+    const book::Drop drop{o.item, o.count, float(X(sender)+kThrowDistance), float(Y(sender))};
     if (dropping) {
         if (!book::ValidDrop(drop) || next.drops.size() >= 2048) return false;
         next.drops.emplace(id, drop);
@@ -201,7 +204,7 @@ bool Transfer(yyc::CInstance* host, PeerId from, const OfferMsg& o) {
         return false;
     }
     Deliver(from,o.request,id,o.item,-o.count);
-    if (dropping) ShowDrop(id, drop, 75);
+    if (dropping) ShowDrop(id, drop, Source::Throw);
     else Deliver(to,0,id,o.item,o.count);
     Log("party: transfer %u item %d x%d from %u to %d", id,o.item,o.count,from,o.target);
     return true;
@@ -225,6 +228,7 @@ bool Pickup(yyc::CInstance* host, PeerId who, uint32_t id) {
     }
     Deliver(who,0,tx,d.item,d.count);
     ground.erase(id);
+    thrownAt.erase(id);
     available.erase(id);
     net::Send(kTaken,&id,sizeof(id));
     return true;
@@ -288,6 +292,15 @@ void GiveArtifact(yyc::CInstance* player) {
     Log("party: waiting for artifact %d, missed=%d",item,missed);
 }
 }  // namespace
+
+double ThrowProgress(uint32_t id) {
+    const auto start = thrownAt.find(id);
+    if (start == thrownAt.end()) return 1;
+    const unsigned elapsed = steps - start->second;
+    if (elapsed < 24) return elapsed / 24.0;
+    thrownAt.erase(start);
+    return 1;
+}
 
 void HostLoad() {
     if (loaded || !Host()) return;
@@ -444,7 +457,7 @@ bool PublicDrop(int item, int count, float x, float y) {
     if (!id || next.drops.size() >= 2048) return false;
     next.drops.emplace(id, drop);
     if (!Commit(std::move(next))) return false;
-    ShowDrop(id,drop,15);
+    ShowDrop(id,drop,Source::Harvest);
     return true;
 }
 bool RecordArtifact(int item, PeerId opener, uint32_t request) {
@@ -554,10 +567,11 @@ bool Handle(const net::Message& m, yyc::CInstance* player) {
         received = msg.id;
     } else if (m.type == kGround) {
         GroundMsg g{};
-        if (Read(m,g) && g.id && book::ValidDrop(g.drop) && ground.size() < 2048) ShowDrop(g.id,g.drop,75);
+        if (Read(m,g) && g.id && g.source <= Source::Throw && book::ValidDrop(g.drop) && ground.size() < 2048)
+            ShowDrop(g.id,g.drop,g.source);
     } else if (m.type == kTaken) {
         uint32_t id;
-        if (Read(m,id)) { ground.erase(id); available.erase(id); }
+        if (Read(m,id)) { ground.erase(id); available.erase(id); thrownAt.erase(id); }
     } else if (m.type == kLatency) {
         PingMsg ping{};
         if (Read(m,ping) && ping.ms >= -1 && ping.ms <= 10000) latency[ping.peer] = ping.ms;
@@ -572,6 +586,7 @@ void Reset() {
     preSaveStamp = 0;
     paid = {};
     names.clear(); latency.clear(); ground.clear(); available.clear();
+    thrownAt.clear();
     bags.clear(); members.clear(); lastRequest.clear(); lastReceipt.clear();
     rewards.clear(); mail.clear(); lastBag.clear();
     awaitingGear = rewardObject = -1;

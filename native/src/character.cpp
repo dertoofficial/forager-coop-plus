@@ -50,7 +50,6 @@ constexpr int kMaxBuffRows = 64;
 constexpr int kBuffColumns = 4;
 constexpr uint32_t kScriptCinderLoad = 0x005CE0D0;    // CinderLoad(buffer) -> cinder (chunk map)
 constexpr uint32_t kScriptCinderDelete = 0x005C9BD0;  // CinderDelete(cinder)
-constexpr int kSlotSaveFile = yyc::slot::saveFile;
 constexpr unsigned kUploadEverySteps = 900;    // 15 s (a save is small: a few KB)
 constexpr unsigned kSaveSettleSteps = 120;     // SaveGame is async
 constexpr char kGuestsDir[] = "coop_guests";
@@ -102,10 +101,9 @@ std::string FreeName(const std::string& name, net::PeerId peer) {
 
 // Host: <save area>/saveData<current slot>/coop_guests/<name>.cin
 fs::path GuestFile(const std::string& name) {
-    const yyc::RValue* slot = yyc::GlobalVar(kSlotSaveFile);
     const fs::path area = SaveArea();
-    if (area.empty() || slot == nullptr) return {};
-    const int slotNumber = static_cast<int>(yyc::ToReal(*slot));
+    const int slotNumber = world::HostSlot();
+    if (area.empty() || slotNumber < 0) return {};
     return area / (L"saveData" + std::to_wstring(slotNumber)) / kGuestsDir / fs::u8path(FileKey(name) + ".cin");
 }
 
@@ -245,10 +243,9 @@ std::wstring GuestDataFile(const std::string& name, const char* extension) {
 }
 
 std::wstring WorldNoteFile(const char* name) {
-    const yyc::RValue* slot = yyc::GlobalVar(kSlotSaveFile);
     const fs::path area = SaveArea();
-    if (area.empty() || slot == nullptr) return {};
-    const int slotNumber = static_cast<int>(yyc::ToReal(*slot));
+    const int slotNumber = world::HostSlot() >= 0 ? world::HostSlot() : world::CurrentSlot();
+    if (area.empty() || slotNumber < 0) return {};
     return (area / (L"saveData" + std::to_wstring(slotNumber)) / kGuestsDir / fs::u8path(name)).wstring();
 }
 

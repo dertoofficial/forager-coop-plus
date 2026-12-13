@@ -70,7 +70,7 @@ void DrawMenu(const Layout& l) {
     gui::Fill(box,panel,.98);
     gui::Frame(box,gold);
     Label(l.Box(12,5,310,26),T("World rules",u8"Правила мира"),l.s,gold,gui::kAlignCenter,1.5);
-    const char* labels[] = {T("Level and XP",u8"Уровень и опыт"),T("Skills",u8"Дерево навыков"),
+    const char* labels[] = {T("Level and XP",u8"Уровень и опыт"),T("Skills",u8"Навыки"),
         T("Coins",u8"Монеты"),T("Resource drops",u8"Ресурсы")};
     const char* tips[] = {T("Missed points are granted on return",u8"Пропущенные очки получишь при входе"),
         T("Share new skills or learn separately",u8"Новые навыки для всех или для себя"),
@@ -208,10 +208,20 @@ struct Pile {
     int64_t count;
 };
 using Piles=std::map<std::tuple<int,int,int>,Pile>;
-static void AddPile(Piles& piles,const book::Drop& d) {
+static Pile& AddPile(Piles& piles,const book::Drop& d) {
     const auto key=std::make_tuple(int(std::floor(d.y/16)),int(std::floor(d.x/16)),d.item);
     auto& pile=piles.try_emplace(key,Pile{d.x,d.y,0}).first->second;
     pile.count+=d.count;
+    return pile;
+}
+// The first flight lasts 18 steps, then a short bounce. Pickup uses the stored landing tile.
+struct Pose { double x, height; };
+static Pose ThrowPose(double progress, double landingX) {
+    if (progress >= 1) return {landingX,0};
+    const bool bounce = progress >= .75;
+    const double t = bounce ? (progress-.75)*4 : progress/.75;
+    const double height = 4*t*(1-t)*(bounce ? 2.25 : 13);
+    return {bounce ? landingX : landingX-kThrowDistance*(1-t),height};
 }
 static Rect CountBox(double x,double y,size_t digits,const std::vector<Rect>& occupied) {
     const double half=std::max(5.,4.*digits+1);
@@ -236,21 +246,28 @@ void DrawWorld(yyc::CInstance* self) {
     const double x = yyc::GetBuiltinReal(self,yyc::va::YYVar_x), y = yyc::GetBuiltinReal(self,yyc::va::YYVar_y);
     Piles piles;
     std::vector<Rect> occupied;
+    const auto now = GetTickCount64();
     for (const auto& [id,d] : ground) {
         if (!rules::InReach(x,y,d.x,d.y,640)) continue;
-        gui::Fill({d.x-5,d.y-1,d.x+5,d.y+1},panel,.5);
-        const double lift = std::sin(GetTickCount64()*.004+id);
-        inventory::Icon(self,d.item,d.x,d.y-6+lift,13);
-        AddPile(piles,d);
-        occupied.push_back({d.x-7,d.y-14,d.x+7,d.y+2});
+        const auto pose = ThrowPose(ThrowProgress(id),d.x);
+        const double shadow = 5-pose.height*.15;
+        gui::Fill({pose.x-shadow,d.y-1,pose.x+shadow,d.y+1},panel,.5-pose.height*.018);
+        const double top = d.y-pose.height+std::sin(now*.004+id);
+        inventory::Icon(self,d.item,pose.x,top-6,13);
+        auto& pile = AddPile(piles,d);
+        if (pile.count == d.count) {
+            pile.x = pose.x;
+            pile.y = top;
+        }
+        occupied.push_back({pose.x-7,top-14,pose.x+7,top+2});
     }
     for (const auto& entry:piles) {
         const auto& pile=entry.second;
         if (pile.count<=1) continue;
-        const auto text=std::to_string(pile.count);
+        const auto text="x"+std::to_string(pile.count);
         const auto box=CountBox(pile.x,pile.y,text.size(),occupied);
         occupied.push_back(box);
-        gui::GameLabel(box,text,.36,localization::g_russian);
+        gui::ResourceCount(box,text,localization::g_russian);
     }
 }
 }  // namespace coop::party

@@ -9,6 +9,9 @@
 #include <vector>
 
 #include "MinHook.h"
+#include "cooprules.h"
+#include "voidzone.h"
+#include "interiors.h"
 #include "log.h"
 #include "puppet.h"
 #include "sync.h"
@@ -48,10 +51,14 @@ constexpr uint32_t kScriptWaterCollision = yyc::script::WaterCollision;
 yyc::ScriptFn g_origPlaceLandfill = nullptr;
 yyc::ScriptFn g_origRemoveLandfill = nullptr;
 
+#pragma pack(push, 1)
 struct LandfillMsg {
     double x, y;
     double remove;  // 1: RemoveLandfill
+    int32_t place;
 };
+#pragma pack(pop)
+static_assert(sizeof(LandfillMsg) == 28);
 // Dug (shovel) and watered (bottled water) ground is dirt: a sprite on a layer and an entry in the dirt list,
 // not an object, so the peer repeats CreateDirt (PLAYTEST3.md #5). Dirt read from the save is not news.
 constexpr uint32_t kScriptCreateDirt = 0x0077C0E0;  // CreateDirt(x, y, kind)
@@ -79,6 +86,10 @@ int g_applying = 0;
 constexpr unsigned kMapAfterSteps = 120;
 constexpr int kMapStart = 8, kMapStep = 16, kMapEnd = 1336;  // tile centres over rmGame (1344 x 1344)
 unsigned g_mapIn = 0;  // host: steps until the land map goes out (0: none due)
+std::vector<uint8_t> g_pendingMap;
+unsigned g_mapRetryIn = 0;
+constexpr int kMapColumns = (kMapEnd - kMapStart) / kMapStep + 1;
+constexpr size_t kMapSize = kMapColumns * kMapColumns;
 
 bool CalledFromPurchase() {
     const StackFrame* top = yyc::TopFrame();
@@ -158,11 +169,22 @@ void BuildAndShare(yyc::CInstance* localPlayer, LandMsg msg, const char* buyer) 
 
 }  // namespace
 
+static void UpdatePendingMap(const LandfillMsg& msg) {
+    if (g_pendingMap.empty() || msg.place != yyc::kRoomGame) return;
+    const int column = static_cast<int>(msg.x) / kMapStep;
+    const int row = static_cast<int>(msg.y) / kMapStep;
+    g_pendingMap[row * kMapColumns + column] = msg.remove == 1.0 ? '1' : '0';
+}
+
 yyc::RValue* ShareLandfill(yyc::ScriptFn original, bool remove, yyc::CInstance* self, yyc::CInstance* other,
                            yyc::RValue* result, int argc, yyc::RValue** args) {
+    const bool share = g_applying == 0 && argc >= 2 && self && net::IsConnected();
+    const LandfillMsg msg = share
+        ? LandfillMsg{yyc::ToReal(*args[0]), yyc::ToReal(*args[1]), remove ? 1.0 : 0.0, voidzone::Place(self)}
+        : LandfillMsg{};
     yyc::RValue* r = original(self, other, result, argc, args);
-    if (g_applying == 0 && argc >= 2 && net::IsConnected()) {
-        const LandfillMsg msg{yyc::ToReal(*args[0]), yyc::ToReal(*args[1]), remove ? 1.0 : 0.0};
+    if (share && rules::ValidTerrainTile(msg.x, msg.y, msg.remove)) {
+        UpdatePendingMap(msg);
         net::Send(kLandfill, &msg, sizeof(msg));
         Log("land: %s at (%.0f, %.0f) sent", remove ? "removed land" : "landfill", msg.x, msg.y);
     }
@@ -383,28 +405,35 @@ void ApplyLandfill(yyc::CInstance* localPlayer, net::PeerId from, const Landfill
 }
 
 
+bool InOverworld(yyc::CInstance* player) {
+    return player && !interiors::IsInside() && voidzone::Place(player) == yyc::kRoomGame;
+}
+
 // Land ('0') or water ('1') at every tile centre, row by row.
 std::string LandMap(yyc::CInstance* self) {
     std::string map;
+    map.reserve(kMapSize);
     for (int y = kMapStart; y <= kMapEnd; y += kMapStep) {
         for (int x = kMapStart; x <= kMapEnd; x += kMapStep) map += IsWater(self, x, y) ? '1' : '0';
     }
     return map;
 }
 
-void ApplyLandMap(yyc::CInstance* localPlayer, const std::vector<uint8_t>& payload) {
+bool ApplyLandMap(yyc::CInstance* localPlayer, const std::vector<uint8_t>& payload) {
     const std::string mine = LandMap(localPlayer);
-    if (payload.size() != mine.size()) return;
-    const int columns = (kMapEnd - kMapStart) / kMapStep + 1;
+    if (!rules::ValidLandMap(mine, kMapSize)) return false;
+    constexpr int columns = kMapColumns;
     int fixed = 0;
     for (size_t i = 0; i < mine.size(); ++i) {
         if (payload[i] == static_cast<uint8_t>(mine[i])) continue;
         const LandfillMsg msg{double(kMapStart + kMapStep * (int(i) % columns)),
-                              double(kMapStart + kMapStep * (int(i) / columns)), payload[i] == '1' ? 1.0 : 0.0};
+                              double(kMapStart + kMapStep * (int(i) / columns)), payload[i] == '1' ? 1.0 : 0.0,
+                              yyc::kRoomGame};
         ApplyLandfill(localPlayer, net::kHostPeer, msg);
         ++fixed;
     }
     Log("land: the host's land map - %d tiles put right", fixed);
+    return true;
 }
 
 // Testing aid: COOP_DEBUG_LANDFILL=1 fills the nearest water tile (16 px grid, up to 10 tiles away) ~5 s in.
@@ -496,9 +525,34 @@ bool InstallHooks(bool (*isHost)(), bool (*isGuest)()) {
 
 void HostSendMapSoon() { g_mapIn = kMapAfterSteps; }
 
+void Reset() {
+    g_mapIn = 0;
+    g_mapRetryIn = 0;
+    g_pendingMap.clear();
+}
+
 void Tick(yyc::CInstance* localPlayer) {
-    if (g_mapIn == 0 || --g_mapIn != 0 || !net::IsConnected()) return;
+    if (g_mapRetryIn > 0) --g_mapRetryIn;
+    if (g_mapRetryIn == 0 && !g_pendingMap.empty() && InOverworld(localPlayer)) {
+        if (!rules::ValidLandMap(g_pendingMap, kMapSize) || ApplyLandMap(localPlayer, g_pendingMap)) {
+            g_pendingMap.clear();
+        } else {
+            // The outdoor terrain can still be loading after the room changes.
+            g_mapRetryIn = 60;
+        }
+    }
+    if (g_mapIn == 0) return;
+    if (!g_isHost || !g_isHost() || !net::IsConnected()) {
+        g_mapIn = 0;
+        return;
+    }
+    if (!InOverworld(localPlayer) || --g_mapIn != 0) return;
     const std::string map = LandMap(localPlayer);
+    if (!rules::ValidLandMap(map, kMapSize)) {
+        Log("land: skipped empty or invalid overworld scan");
+        HostSendMapSoon();
+        return;
+    }
     net::Send(kLandMap, map.data(), map.size());
     Log("land: the land map sent (%zu tiles)", map.size());
 }
@@ -516,16 +570,28 @@ bool Handle(const net::Message& message, yyc::CInstance* localPlayer) {
         if (message.payload.size() == sizeof(LandfillMsg)) {
             LandfillMsg msg{};
             memcpy(&msg, message.payload.data(), sizeof(msg));
-            if (std::isfinite(msg.x) && std::isfinite(msg.y)) ApplyLandfill(localPlayer, message.from, msg);
+            if (localPlayer && rules::ValidTerrainChange(msg.place, voidzone::Place(localPlayer),
+                                                       msg.x, msg.y, msg.remove)) {
+                UpdatePendingMap(msg);
+                ApplyLandfill(localPlayer, message.from, msg);
+                // Only accepted operations may reach the other guests.
+                if (g_isHost && g_isHost()) net::SendExcept(message.from, kLandfill, &msg, sizeof(msg));
+            }
         }
         return true;
     }
     if (message.type == kLandMap) {
-        if (g_isGuest != nullptr && g_isGuest()) ApplyLandMap(localPlayer, message.payload);
+        if (message.from == net::kHostPeer && g_isGuest && g_isGuest() &&
+            rules::ValidLandMap(message.payload, kMapSize)) {
+            g_pendingMap = message.payload;
+            g_mapRetryIn = 0;
+        }
         return true;
     }
     if (message.type != kLand) return false;
     if (message.payload.size() != sizeof(LandMsg)) return true;
+    // The purchase is newer than the last snapshot. The host sends a fresh map after generating the island.
+    g_pendingMap.clear();
     LandMsg msg{};
     memcpy(&msg, message.payload.data(), sizeof(msg));
     // The sale sign may be off-screen, i.e. deactivated: wake the signs up first.

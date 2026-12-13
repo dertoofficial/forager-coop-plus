@@ -205,6 +205,34 @@ void GameLabel(Rect cell,const std::string& label,double scale,bool russian,doub
     yyc::Free(&arg[0]);
 }
 
+void ResourceCount(Rect cell, const std::string& label, bool russian) {
+    // parResource Draw_0 selects this font for the "xN" line, then restores GetFont().
+    constexpr int kResourceFont = 0x436;
+    const auto* font = yyc::GlobalVar(kResourceFont);
+    if (!font || !yyc::IsNumber(*font) || !(yyc::ToReal(*font) >= 0)) {
+        GameLabel(cell,label,.36,russian);
+        return;
+    }
+    Call("draw_set_font",{yyc::ToReal(*font)});
+    Call("draw_set_halign",{kAlignCenter});
+    Call("draw_set_valign",{1});
+    Call("draw_set_colour",{kWhite});
+    std::vector<yyc::RValue> text{yyc::String(label.c_str())};
+    const double width = CallWith("string_width",text);
+    const double height = CallWith("string_height",text);
+    const double scale = FitScale(1./3.5,width,height,cell.x2-cell.x1,cell.y2-cell.y1);
+    std::vector<yyc::RValue> args{
+        yyc::Real(std::round((cell.x1+cell.x2)*.5)),yyc::Real(std::round((cell.y1+cell.y2)*.5)),
+        text[0],yyc::Real(scale),yyc::Real(scale),yyc::Real(0)};
+    CallWith("draw_text_transformed",args);
+    yyc::Free(&text[0]);
+    yyc::RValue ui{};
+    CallScript(kScriptGetFont,&ui);
+    std::vector<yyc::RValue> restore{ui};
+    CallWith("draw_set_font",restore);
+    yyc::Free(&ui);
+}
+
 void End() {
     yyc::RValue result{};
     CallScript(kScriptDrawReset, &result);

@@ -9,8 +9,16 @@ double opacity=1;
 bool filtering=true;
 int switches=0;
 int outlined=0;
+bool resourceFont=false;
+int resourceDraws=0;
 }
 namespace yyc {
+RValue* GlobalVar(int slot) {
+    assert(slot==0x436);
+    static RValue font = Real(7);
+    return &font;
+}
+bool IsNumber(const RValue& v) { return v.kind==kReal; }
 bool GetBuiltinVar(CInstance*,uint32_t,RValue*) { return false; }
 void SetBuiltinVar(CInstance*,uint32_t,RValue*) {}
 std::string ToString(const RValue&) { return {}; }
@@ -41,6 +49,7 @@ template<> ScriptFn At<ScriptFn>(uint32_t va) {
     return &Font;
 }
 double CallReal(CInstance*,const char* name,std::initializer_list<double> args) {
+    if (!std::strcmp(name,"draw_set_font")) resourceFont = *args.begin()==7;
     if (!std::strcmp(name,"gpu_get_texfilter")) return filtering;
     if (!std::strcmp(name,"gpu_set_texfilter")) {
         filtering=*args.begin()!=0;
@@ -57,10 +66,16 @@ double CallReal(CInstance*,const char* name,std::initializer_list<double> args) 
     return 0;
 }
 bool CallBuiltin(const char* name,CInstance*,int n,RValue* args,RValue* out) {
-    if (!std::strcmp(name,"draw_set_font")) assert(args[0].real==17);
+    if (!std::strcmp(name,"draw_set_font")) { assert(args[0].real==17); resourceFont=false; }
     else if (!std::strcmp(name,"string_width")) *out=Real(520);
     else if (!std::strcmp(name,"string_height")) *out=Real(30);
     else if (!std::strcmp(name,"draw_text_transformed")) {
+        if (resourceFont) {
+            assert(!std::strcmp(static_cast<const char*>(args[2].ptr),"x123456789"));
+            assert(args[3].real*520<=84 && args[3].real==args[4].real);
+            ++resourceDraws;
+            return true;
+        }
         ++draws;
         assert(n==6 && args[2].kind==kString && args[0].real==110);
         if (static_cast<const unsigned char*>(args[2].ptr)[0]>=128) {
@@ -94,5 +109,7 @@ int main() {
     assert(sprites>0 && fontCalls==5);
     gui::GameLabel({0,0,340,52},u8"выбросить всё",1.2,true);
     assert(outlined==1 && fontCalls==6);
+    gui::ResourceCount({20,30,104,41},"x123456789",true);
+    assert(resourceDraws==1 && !resourceFont && fontCalls==7);
     std::puts("PASS native game font, fitting, notice alpha, separate lobby font");
 }

@@ -1,5 +1,6 @@
 // Link the production party logic against deterministic game and transport adapters.
 #include "party_internal.h"
+#include "cooprules.h"
 #include "inventory.h"
 #include "session.h"
 #include "character.h"
@@ -223,13 +224,19 @@ void TestTrade() {
           p.at("second").pending.size()==1 && p.at("second").pending.front().delta==3,"guest to guest request replay");
     Check(party::Offer(&host,-1,5,6) && host.items[5]==10 && party::ground.size()==1,"drop moves six into one stack");
     auto drop=party::ground.begin()->first;
+    Check(party::ThrowProgress(drop)==0,"fresh player throw starts at sender");
+    Steps(host,9);
+    Check(party::ThrowProgress(drop)==.375 && party::ground.at(drop).count==6,"flight preserves pickup data");
+    Steps(host,15);
+    Check(party::ThrowProgress(drop)==1,"throw comes to rest before pickup");
     Restart(); Join(1); Join(2); Steps(host,90);
-    Check(party::ground.count(drop)!=0,"ground stack survives restart");
+    Check(party::ground.count(drop)!=0 && party::ThrowProgress(drop)==1,"restored stack does not replay throw");
     Bag(1,3,5,1); Bag(2,3,5,1);
     const auto before=party::store.Get().serial;
     party::Handle(Msg(128,1,drop),&host); party::Handle(Msg(128,2,drop),&host);
     Check(party::ground.empty() && party::store.Get().serial==before+1,"two simultaneous pickups, exactly one winner");
     Check(party::PublicDrop(5,2,0,0),"shared resources enter same pickup path");
+    Check(party::ThrowProgress(party::ground.begin()->first)==1,"harvested drops skip the throw");
     Steps(host,30);
     Check(host.items[5]==12 && party::ground.empty(),"nearby player picks up resource once");
     Check(!party::PublicDrop(5,1,NAN,0),"invalid drop ignored");
@@ -334,6 +341,32 @@ void TestFiles(int argc,char** argv) {
 }
 int main(int argc,char** argv) {
     try {
+        constexpr size_t tiles = 84 * 84;
+        Check(rules::ValidTerrainChange(8,8,0,1336,1) && rules::ValidTerrainChange(1001,1001,8,8,0),
+              "accept same-zone land changes");
+        Check(!rules::ValidTerrainChange(8,1001,256,512,1) && !rules::ValidTerrainChange(1002,1001,256,512,0),
+              "discard delayed changes after a zone switch");
+        Check(!rules::ValidTerrainChange(8,8,1344,0,1) && !rules::ValidTerrainChange(8,8,NAN,8,1) &&
+              !rules::ValidTerrainChange(8,8,8,8,2), "reject invalid tile operations before relaying");
+        Check(rules::IsGuestMarker(rules::kGuestWorking) && rules::IsGuestMarker(rules::kGuestReceived) &&
+              !rules::IsGuestMarker("") && !rules::IsGuestMarker("coop_world.txt") &&
+              !rules::IsGuestMarker(std::string(rules::kGuestReceived) + "extra"),
+              "only known temporary world markers permit startup cleanup");
+        Check(rules::CheckedSlot(0)==0 && rules::CheckedSlot(15)==15, "preserve save slot numbers");
+        Check(rules::CheckedSlot(-1)<0 && rules::CheckedSlot(NAN)<0 && rules::CheckedSlot(2.5)<0 &&
+              rules::CheckedSlot(1e30)<0, "reject invalid slots before path construction");
+        Check(!rules::CanWriteGuestSlot(2,world::kGuestSlot,true) &&
+              !rules::CanWriteGuestSlot(world::kGuestSlot,world::kGuestSlot,false) &&
+              rules::CanWriteGuestSlot(world::kGuestSlot,world::kGuestSlot,true), "restrict guest saves to owned working slot");
+        std::vector<uint8_t> map(tiles, '1');
+        Check(!rules::ValidLandMap(map, tiles), "reject all-water snapshot");
+        map[42 * 84 + 42] = '0';
+        Check(rules::ValidLandMap(map, tiles), "accept a small island");
+        Check(rules::ValidLandMap(std::string(tiles, '0'), tiles), "accept fully filled world");
+        map.back() = 0;
+        Check(!rules::ValidLandMap(map, tiles), "reject non-ASCII tile at end of snapshot");
+        map.pop_back();
+        Check(!rules::ValidLandMap(map, tiles), "reject truncated snapshot");
         TestProgress(); TestWorld(); TestTrade(); TestGuestNames(); TestFiles(argc,argv);
         std::cout<<checks<<" checks passed\n";
     } catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<"\n";return 1;}

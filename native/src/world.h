@@ -19,6 +19,10 @@ bool HandleMessage(const net::Message& message);
 
 // Guest: the slot the host world is written to, and whether a complete world has arrived.
 constexpr int kGuestSlot = 99;
+// The final guest upload can arrive while the menu is already showing a different save.
+int CurrentSlot();
+bool BindHostSlot();
+int HostSlot();
 bool GuestWorldReady();
 bool GuestWorldFailed();
 

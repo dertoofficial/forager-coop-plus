@@ -28,6 +28,7 @@ int AddSprite(yyc::CInstance*, const unsigned char*, size_t, const char*, int, d
 }
 namespace party {
 std::map<uint32_t,book::Drop> ground;
+double ThrowProgress(uint32_t) { return 1; }
 bool Toggle(rules::Option) { std::abort(); }
 bool Offer(yyc::CInstance*,int recipient,int item,int count) {
     assert(recipient==-1 && item==2 && !sent);
@@ -59,6 +60,7 @@ namespace gui {
 bool MousePressed() { return click; }
 bool KeyPressed(int) { return false; }
 void GameLabel(Rect,const std::string&,double,bool,double) { std::abort(); }
+void ResourceCount(Rect,const std::string&,bool) { std::abort(); }
 void Begin(yyc::CInstance*) {}
 void End() {}
 double GuiWidth() { return width; }
@@ -102,6 +104,14 @@ void Text(double x,double y,const std::string& text,double scale,int color,int a
 int main(int argc, char**) {
     using namespace coop;
     party::Piles piles;
+    const auto firstFrame=party::ThrowPose(0,118);
+    const auto peak=party::ThrowPose(.375,118);
+    const auto landing=party::ThrowPose(.75,118);
+    const auto bounce=party::ThrowPose(.875,118);
+    const auto rest=party::ThrowPose(1,118);
+    assert(firstFrame.x==100 && firstFrame.height==0 && peak.x==109 && peak.height==13);
+    assert(landing.x==118 && landing.height==0 && bounce.x==118 && bounce.height<peak.height);
+    assert(rest.x==118 && rest.height==0);
     party::AddPile(piles,{4,1,18,96});
     party::AddPile(piles,{4,2,30,97});
     party::AddPile(piles,{5,2,18,96});
