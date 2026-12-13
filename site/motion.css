@@ -1,0 +1,85 @@
+/* Motion system v1: feedback, state changes, spatial transitions.
+   These values are design choices, not measured performance results. */
+:root {
+  --motion-nano: 90ms;
+  --motion-micro: 170ms;
+  --motion-state: 240ms;
+  --motion-big: 360ms;
+  --motion-out: cubic-bezier(.16,1,.3,1);
+  --motion-standard: cubic-bezier(.2,.65,.3,1);
+}
+.site-nav a, .hero-nav .download, .studio-trigger, .gallery-tabs button,
+.world-controls button, .screen-dialog button {
+  transition: transform var(--motion-micro) var(--motion-out),
+    opacity var(--motion-micro) var(--motion-out),
+    background-color var(--motion-nano) linear;
+}
+.site-nav a:active, .hero-nav .download:active, .studio-trigger:active,
+.gallery-tabs button:active, .world-controls button:active, .screen-dialog button:active {
+  transform:scale(.97);
+  transition-duration:var(--motion-nano);
+}
+.hero-nav .download:active { box-shadow:inset 0 1px 0 #fff8,inset 0 -2px 0 #b88933; }
+@media (hover:hover) and (pointer:fine) {
+  .hero-nav .download:hover { transform:translateY(-2px); }
+  .hero-nav .download:active { transform:translateY(0) scale(.98); }
+  .studio-trigger:hover, .world-controls button:hover { transform:translateY(-1px); }
+  .studio-trigger:active, .world-controls button:active { transform:scale(.97); }
+}
+:focus-visible { scroll-margin-block: 1.5rem; }
+.analysis-item summary::after { transition:transform var(--motion-micro) var(--motion-out); }
+.analysis-item[open] summary::after { content:"+"; transform:rotate(45deg); }
+.point-number { transition:transform var(--motion-micro) var(--motion-out),background-color var(--motion-nano) linear; }
+.analysis-item[open] .point-number { transform:scale(1.05); }
+.capture-region { display:block; opacity:0; transform:scale(.99); transition:opacity var(--motion-micro) var(--motion-standard),transform var(--motion-state) var(--motion-out); }
+.capture-region.is-active { opacity:1; transform:scale(1); }
+.capture-region > span { transition:transform var(--motion-state) var(--motion-out); transform:translate(-5%,-40%) scale(.8); }
+.capture-region.is-active > span { transform:translate(-5%,-40%) scale(1); }
+/* JS integrates pointer position over time. Do not stack a CSS ease on each frame. */
+[data-tilt].motion-driven, .motion-driven figure.studio-object,
+.motion-driven .studio-glow, .motion-driven .studio-shadow, .motion-driven .studio-sheen {
+  transition:none;
+}
+[data-tilt].motion-driven { will-change:transform; }
+.hero-visual.motion-driven { will-change:auto; }
+.motion-driven figure.studio-object { will-change:transform; }
+/* Native dialog remains instantly usable; entry/exit animation is progressive enhancement. */
+.screen-dialog[open] {
+  animation:screen-enter var(--motion-big) var(--motion-out) both;
+}
+.screen-dialog[open]::backdrop {
+  animation:veil-enter var(--motion-state) var(--motion-out) both;
+}
+@keyframes screen-enter {
+  from { opacity:0; transform:translateY(14px) scale(.975); }
+  to { opacity:1; transform:translateY(0) scale(1); }
+}
+@keyframes veil-enter { from { opacity:0; } to { opacity:1; } }
+/* Exit keeps the native modal semantics; never delays click, Escape or focus restoration. */
+@supports (transition-behavior: allow-discrete) {
+  .screen-dialog {
+    opacity:0; transform:translateY(8px) scale(.985);
+    transition:opacity var(--motion-micro) var(--motion-out),transform var(--motion-micro) var(--motion-out),
+      display var(--motion-micro) allow-discrete,overlay var(--motion-micro) allow-discrete;
+  }
+  .screen-dialog[open] { opacity:1;transform:none;animation:none;transition-duration:var(--motion-big); }
+  @starting-style { .screen-dialog[open] { opacity:0;transform:translateY(14px) scale(.975); } }
+  .screen-dialog::backdrop { opacity:0; transition:opacity var(--motion-micro) var(--motion-out),display var(--motion-micro) allow-discrete,overlay var(--motion-micro) allow-discrete; }
+  .screen-dialog[open]::backdrop { opacity:1; animation:none; }
+  @starting-style { .screen-dialog[open]::backdrop { opacity:0; } }
+}
+/* Decorative entrance only: no hiding the LCP image or critical content. */
+@media (prefers-reduced-motion:no-preference) {
+  .hero .studio-glow { animation:studio-light-in 620ms var(--motion-out) both; }
+}
+@keyframes studio-light-in { from { opacity:.15; } to { opacity:1; } }
+@media (prefers-reduced-motion:reduce) {
+  :root { scroll-behavior:auto; }
+  .site-nav a,.hero-nav .download,.studio-trigger,.gallery-tabs button,.world-controls button,.screen-dialog,
+  .screen-dialog::backdrop,.screen-dialog[open],.screen-dialog[open]::backdrop,
+  .analysis-item summary::after,.point-number,.capture-region,.capture-region > span {
+    animation:none!important; transition:none!important; transform:none!important;
+  }
+  .capture-region > span { transform:translate(-5%,-40%)!important; }
+  .hero .studio-glow { animation:none; }
+}
