@@ -3,9 +3,9 @@ name: Native build and offline tests
 on:
   push:
     branches: [main]
-    paths: ['native/**', 'tools/gametest/dev14.ps1', 'tools/telegram/**', '.github/workflows/native-checks.yml']
+    paths: ['native/**', 'tools/gametest/dev14.ps1', '.github/workflows/native-checks.yml']
   pull_request:
-    paths: ['native/**', 'tools/gametest/dev14.ps1', 'tools/telegram/**', '.github/workflows/native-checks.yml']
+    paths: ['native/**', 'tools/gametest/dev14.ps1', '.github/workflows/native-checks.yml']
   workflow_dispatch:
 
 permissions:
@@ -24,5 +24,3 @@ jobs:
         run: ./native/build.ps1 -Version ci
       - name: Test progression, inventory, network and UI
         run: ./tools/gametest/dev14.ps1
-      - name: Check beta access and support replies offline
-        run: python -B tools/telegram/test_bot.py

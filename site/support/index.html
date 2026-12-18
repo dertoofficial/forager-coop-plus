@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <title>Forager Co-op Plus · Support</title>
+  <style>
+    * { box-sizing:border-box }
+    :root { color-scheme:dark; font:16px/1.5 system-ui,sans-serif; background:#111221; color:#f7f7ff; --gold:#ffc344; --muted:#c5c9dc; --green:#88edbb }
+    body { margin:0; padding:clamp(16px,5vw,32px); padding-top:max(20px,env(safe-area-inset-top)); padding-bottom:max(24px,env(safe-area-inset-bottom)) }
+    main { margin:auto; max-width:520px }
+    header, nav, footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px }
+    header { color:var(--gold); font-weight:800; font-size:17px }
+    header span { display:flex; align-items:center; gap:10px }
+    h1 { margin:26px 0 14px; font-size:clamp(23px,6vw,30px); line-height:1.15 }
+    button, .action { cursor:pointer; border:1px solid #575779; background:#23253e; border-radius:9px; color:inherit; font:inherit; font-size:15px; font-weight:650; min-height:44px; padding:9px 13px; text-align:center; text-decoration:none }
+    :focus-visible { outline:3px solid var(--gold); outline-offset:3px }
+    button:hover { border-color:var(--green) }
+    nav button { flex:1 1 auto }
+    button[aria-pressed=true] { background:var(--green); color:#102a29; border-color:var(--green) }
+    article { margin:16px 0; padding:18px; background:#1d1e34; border:1px solid #383955; border-radius:13px }
+    p { font-size:15px; color:var(--muted); margin:0 0 14px }
+    pre { font:inherit; font-weight:550; white-space:pre-wrap; margin:0 0 16px; line-height:1.65; border-left:3px solid var(--gold); padding-left:14px; user-select:all }
+    #copy, .action { width:100%; display:block }
+    .action { background:var(--gold); border-color:var(--gold); color:#261e1d; margin-top:10px }
+    .action:hover { background:#ffd16b }
+    a { color:var(--green); text-underline-offset:4px }
+    footer { margin-top:24px; font-size:14px }
+  </style>
+</head>
+<body>
+<main>
+  <header><span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M8 0h8v8h8v8h-8v8H8v-8H0V8h8z"/></svg>Forager Co-op Plus</span><button id="locale">RU</button></header>
+  <h1>Contact the team</h1>
+  <nav aria-label="Topic">
+    <button data-topic="beta" aria-pressed="true">Beta</button>
+    <button data-topic="ask" aria-pressed="false">Question</button>
+    <button data-topic="bug" aria-pressed="false">Bug report</button>
+  </nav>
+  <article>
+    <p id="hint">Choose a topic and fill in the message in Telegram.</p>
+    <pre id="draft">[Beta] I would like to try the next build.
+Players:
+Host or guest:
+Steam or LAN:</pre>
+    <button id="copy">Copy template</button>
+    <a id="send" class="action" href="https://t.me/foragercoopbot">Open @foragercoopbot</a>
+  </article>
+  <p id="info">If this is your first visit, press Start, then paste the template into the chat. A team member will reply there.</p>
+  <footer><a id="guide" href="../#install">Installation</a><a id="news" href="https://github.com/dertoofficial/forager-coop-plus/blob/main/CHANGELOG.md">Changelog</a><a href="https://discord.gg/v2qHvSBtUx">Discord</a></footer>
+</main>
+<script>
+  const texts = {
+    en: {
+      title: 'Contact the team', topic: 'Topic', lang: 'Русский', copy: 'Copy template', done: 'Copied', manual: 'Select the text above to copy it',
+      send: 'Open @foragercoopbot', guide: 'Installation', news: 'Changelog',
+      info: 'If this is your first visit, press Start, then paste the template into the chat. A team member will reply there.',
+      beta: ['Beta', 'Try new builds before they reach GitHub Releases. Tell us who you can test with.', '[Beta] I would like to try the next build.\nPlayers: \nHost or guest: \nSteam or LAN: '],
+      ask: ['Question', 'Need help installing Plus or joining a friend? Send a question here.', '[Question] Forager Co-op Plus\nGame and Plus versions: \nMy question: '],
+      bug: ['Bug report', 'Add a screenshot if it helps. Remove personal details before sending.', '[Bug] Forager Co-op Plus\nGame and Plus versions: \nSolo, host or guest: \nSteps: \nExpected: \nWhat happened: ']
+    },
+    ru: {
+      title: 'Написать команде', topic: 'Тема', lang: 'English', copy: 'Скопировать шаблон', done: 'Скопировано', manual: 'Выделите текст выше и скопируйте',
+      send: 'Открыть @foragercoopbot', guide: 'Установка', news: 'Изменения',
+      info: 'Если вы впервые в чате, нажмите «Старт» и вставьте шаблон. Команда ответит в этом же чате.',
+      beta: ['Бета-тест', 'Попробуйте новую сборку до выхода на GitHub. Расскажите, с кем сможете её проверить.', '[Бета] Хочу проверить новую сборку.\nСколько игроков: \nХост или гость: \nSteam или локальная сеть: '],
+      ask: ['Вопрос', 'Поможем с установкой Plus, подключением и настройкой мира.', '[Вопрос] Forager Co-op Plus\nВерсии игры и Plus: \nМой вопрос: '],
+      bug: ['Ошибка', 'Если на скриншоте видна проблема, приложите его к сообщению. Скройте личные данные.', '[Ошибка] Forager Co-op Plus\nВерсии игры и Plus: \nОдиночная игра, хост или гость: \nШаги: \nЧто ожидалось: \nЧто произошло: ']
+    }
+  };
+  const byId = id => document.getElementById(id);
+  const tabs = document.querySelectorAll('[data-topic]');
+  const params = new URLSearchParams(location.search);
+  let lang = (params.get('lang') || navigator.language).startsWith('ru') ? 'ru' : 'en';
+  let topic = ['beta','ask','bug'].includes(params.get('topic')) ? params.get('topic') : 'beta';
+  function show() {
+    const t = texts[lang];
+    document.documentElement.lang = lang;
+    document.title = 'Forager Co-op Plus · ' + t.title;
+    document.querySelector('h1').textContent = t.title;
+    document.querySelector('nav').setAttribute('aria-label', t.topic);
+    byId('locale').textContent = lang === 'ru' ? 'EN' : 'RU';
+    byId('locale').setAttribute('aria-label', t.lang);
+    for (const tab of tabs) {
+      tab.textContent = t[tab.dataset.topic][0];
+      tab.setAttribute('aria-pressed', String(tab.dataset.topic === topic));
+    }
+    for (const key of ['copy','send','guide','news','info']) byId(key).textContent = t[key];
+    byId('guide').href = (lang === 'ru' ? '../ru/' : '../') + '#install';
+    byId('hint').textContent = t[topic][1];
+    byId('draft').textContent = t[topic][2];
+    byId('send').href = 'https://t.me/foragercoopbot?text=' + encodeURIComponent(t[topic][2]);
+  }
+  for (const tab of tabs) tab.onclick = () => { topic = tab.dataset.topic; show(); };
+  byId('locale').onclick = () => { lang = lang === 'ru' ? 'en' : 'ru'; show(); };
+  byId('copy').onclick = async () => {
+    const draft = byId('draft').textContent;
+    try {
+      await navigator.clipboard.writeText(draft);
+      if (draft === byId('draft').textContent) byId('copy').textContent = texts[lang].done;
+    } catch {
+      if (draft !== byId('draft').textContent) return;
+      window.getSelection().selectAllChildren(byId('draft'));
+      byId('copy').textContent = texts[lang].manual;
+    }
+  };
+  show();
+</script>
+</body>
+</html>

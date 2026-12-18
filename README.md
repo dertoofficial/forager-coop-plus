@@ -16,7 +16,7 @@ Invite friends into a Classic world over Steam or LAN. Build islands together, t
 | --- | --- | --- |
 | Choose shared or personal XP, skills, coins and resource drops before guests join. | Hand a friend part of a stack or leave supplies on the ground for pickup. | Catch up on shared levels and collect missed chest rewards when you rejoin. |
 
-[See the interface](https://dertoofficial.github.io/forager-coop-plus/#showcase) · [Explore the 3D island](https://dertoofficial.github.io/forager-coop-plus/#world) · [Join the beta team](https://t.me/foragercoopbot?start=beta)
+[See the interface](https://dertoofficial.github.io/forager-coop-plus/#showcase) · [Explore the 3D island](https://dertoofficial.github.io/forager-coop-plus/#world) · [Join the beta team](https://t.me/foragercoopbot?text=%5BBeta%5D%20I%20would%20like%20to%20test%20the%20next%20build.%0APlayers%3A%20%0ARole%3A%20%0ASteam%20or%20LAN%3A%20)
 
 ## Play together
 
@@ -44,9 +44,9 @@ To uninstall, close the game and remove the `version.dll` you added.
 
 ## Test the next alpha
 
-[**Apply on Telegram**](https://t.me/foragercoopbot?start=beta) · [Ask the maintainer](https://t.me/foragercoopbot?start=ask) · [Beta guide](https://dertoofficial.github.io/forager-coop-plus/#beta)
+[**Apply on Telegram**](https://t.me/foragercoopbot?text=%5BBeta%5D%20I%20would%20like%20to%20test%20the%20next%20build.%0APlayers%3A%20%0ARole%3A%20%0ASteam%20or%20LAN%3A%20) · [Ask the maintainer](https://t.me/foragercoopbot?text=%5BQuestion%5D%20Forager%20Co-op%20Plus%0A) · [Beta guide](https://dertoofficial.github.io/forager-coop-plus/#beta)
 
-Want to try new alphas before GitHub Releases? Open [@foragercoopbot](https://t.me/foragercoopbot?start=beta), press **Start** and send a short application. Include your group size, whether you can host or join and your connection type (Steam or LAN). Approved testers can request the current test DLL with `/build`. Use the same build on every PC and a separate copy of your world. [Discord](https://discord.gg/v2qHvSBtUx) is also open for applications and questions.
+Test upcoming alphas with friends. Send your group size, role and connection type (Steam or LAN). We’ll reply in the same chat. Use a copy of your world and the same build on every PC. [Report a bug or contact the team](https://dertoofficial.github.io/forager-coop-plus/support/?lang=en&topic=bug) · [Discord](https://discord.gg/v2qHvSBtUx)
 
 The [source preview](docs/multiplayer.md) uses protocol 26 and supports an experimental limit of seven guests. **Public alpha.6 uses protocol 25 and supports three guests.** The two builds cannot join the same session.
 
@@ -59,7 +59,7 @@ The [source preview](docs/multiplayer.md) uses protocol 26 and supports an exper
 
 ## Development
 
-[Build the DLL](native/README.md) · [Architecture](docs/multiplayer.md) · [Website](docs/site.md) · [Telegram bot](tools/telegram/README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Build the DLL](native/README.md) · [Architecture](docs/multiplayer.md) · [Website](docs/site.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 [Changelog](CHANGELOG.md) · [Build history](https://github.com/dertoofficial/forager-coop-plus/actions) · [Telegram news](https://t.me/foragercoop)
 
@@ -85,7 +85,7 @@ Maintained by [dertoofficial](https://github.com/dertoofficial). Based on [Forag
 | --- | --- | --- |
 | Хост выбирает, как делить опыт, навыки, монеты и ресурсы. | Передайте часть стопки напарнику рядом или оставьте предметы на земле. | Получите пропущенные очки за общие уровни и награды из сундуков при входе. |
 
-[Интерфейс](https://dertoofficial.github.io/forager-coop-plus/ru/#showcase) · [Остров в 3D](https://dertoofficial.github.io/forager-coop-plus/ru/#world) · [Стать тестировщиком](https://t.me/foragercoopbot?start=beta)
+[Интерфейс](https://dertoofficial.github.io/forager-coop-plus/ru/#showcase) · [Остров в 3D](https://dertoofficial.github.io/forager-coop-plus/ru/#world) · [Стать тестировщиком](https://t.me/foragercoopbot?text=%5B%D0%91%D0%B5%D1%82%D0%B0%5D%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%B8%D1%82%D1%8C%20%D0%BD%D0%BE%D0%B2%D1%83%D1%8E%20%D1%81%D0%B1%D0%BE%D1%80%D0%BA%D1%83.%0A%D0%98%D0%B3%D1%80%D0%BE%D0%BA%D0%BE%D0%B2%3A%20%0A%D0%A0%D0%BE%D0%BB%D1%8C%3A%20%0ASteam%20%D0%B8%D0%BB%D0%B8%20LAN%3A%20)
 
 ## Установка и подключение
 
@@ -111,9 +111,9 @@ Maintained by [dertoofficial](https://github.com/dertoofficial). Based on [Forag
 
 ## Тестирование следующей альфы
 
-[**Подать заявку в Telegram**](https://t.me/foragercoopbot?start=beta) · [Задать вопрос автору](https://t.me/foragercoopbot?start=ask) · [Условия теста](https://dertoofficial.github.io/forager-coop-plus/ru/#beta)
+[**Подать заявку в Telegram**](https://t.me/foragercoopbot?text=%5B%D0%91%D0%B5%D1%82%D0%B0%5D%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%B8%D1%82%D1%8C%20%D0%BD%D0%BE%D0%B2%D1%83%D1%8E%20%D1%81%D0%B1%D0%BE%D1%80%D0%BA%D1%83.%0A%D0%98%D0%B3%D1%80%D0%BE%D0%BA%D0%BE%D0%B2%3A%20%0A%D0%A0%D0%BE%D0%BB%D1%8C%3A%20%0ASteam%20%D0%B8%D0%BB%D0%B8%20LAN%3A%20) · [Задать вопрос автору](https://t.me/foragercoopbot?text=%5B%D0%92%D0%BE%D0%BF%D1%80%D0%BE%D1%81%5D%20Forager%20Co-op%20Plus%0A) · [Условия теста](https://dertoofficial.github.io/forager-coop-plus/ru/#beta)
 
-Хотите попробовать новые альфы до публикации в GitHub Releases? Откройте [@foragercoopbot](https://t.me/foragercoopbot?start=beta), нажмите **Start** и отправьте короткую заявку. Укажите число игроков, роль хоста или гостя и способ подключения (Steam или локальная сеть). После одобрения получить тестовую DLL можно командой `/build`. Используйте одну сборку на всех компьютерах и отдельную копию мира. Заявки и вопросы также принимаем в [Discord](https://discord.gg/v2qHvSBtUx).
+Попробуйте новую альфу с друзьями до выхода на GitHub. Напишите, сколько вас, кто будет хостом и как вы подключаетесь. Ответим в том же чате. Для теста возьмите копию мира и одну сборку на всех. [Сообщить об ошибке или связаться с командой](https://dertoofficial.github.io/forager-coop-plus/support/?lang=ru&topic=bug) · [Discord](https://discord.gg/v2qHvSBtUx)
 
 В [тестовой сборке из исходников](docs/multiplayer.md#русский) действует протокол 26. Хост может увеличить лимит до семи гостей. **В публичной alpha.6 действует протокол 25 и лимит в три гостя.** Эти сборки несовместимы в одной сессии.
 
@@ -126,7 +126,7 @@ Maintained by [dertoofficial](https://github.com/dertoofficial). Based on [Forag
 
 ## Для разработчиков
 
-[Сборка DLL](native/README.md#русский) · [Архитектура](docs/multiplayer.md#русский) · [Сайт](docs/site.md#русский) · [Бот Telegram](tools/telegram/README.md#русский) · [Участие в разработке](CONTRIBUTING.md#русский) · [Безопасность](SECURITY.md#русский)
+[Сборка DLL](native/README.md#русский) · [Архитектура](docs/multiplayer.md#русский) · [Сайт](docs/site.md#русский) · [Участие в разработке](CONTRIBUTING.md#русский) · [Безопасность](SECURITY.md#русский)
 
 ## Помощь и обновления
 

@@ -14,7 +14,6 @@ saves/
 # Local development notes
 /docs/coop/
 /tools/gametest/SCENARIOS.md
-# Local preview assets and the support bot's private database
+# Local preview assets and private tools
 /site/assets/
-/tools/telegram/*.sqlite3*
-/tools/telegram/.env*
+/tools/telegram/

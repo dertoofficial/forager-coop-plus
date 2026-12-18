@@ -70,6 +70,9 @@ jobs:
           done
           curl --fail --silent --show-error --retry 5 --max-time 25 "$site/script.js?v=$GITHUB_SHA" -o "$RUNNER_TEMP/site.js"
           node --check "$RUNNER_TEMP/site.js"
+          curl --fail --silent --show-error --retry 5 --max-time 25 "$site/support/index.html?v=$GITHUB_SHA" -o "$RUNNER_TEMP/support.html"
+          grep -q 'id="draft"' "$RUNNER_TEMP/support.html"
+          grep -q 'foragercoopbot?text=' "$RUNNER_TEMP/support.html"
           for file in style.css studio.css motion.css assets/menu-en.png assets/menu-ru.png assets/cover.png; do
             curl --fail --silent --show-error --retry 3 --max-time 25 "$site/$file" -o /dev/null
           done
