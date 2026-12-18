@@ -20,7 +20,7 @@ Invite friends into a Classic world over Steam or LAN. Build islands together, t
 
 ## Play together
 
-Each player needs Forager 4.1.9 on Steam for Windows and the same Plus build. **Back up your world before upgrading.** This release is an alpha.
+Each player needs Forager 4.1.9 on Steam for Windows and the same Plus build. The current public build is alpha.6. **Back up your world before upgrading.**
 
 1. Close Forager. Download `version.dll` from **Assets** on the [dev.14-alpha.6 release page](https://github.com/dertoofficial/forager-coop-plus/releases/tag/v0.1.0-plus-dev.14-alpha.6).
 2. In Steam, open **Forager → Manage → Browse local files**. Place the DLL next to `Forager.exe`.
@@ -48,7 +48,7 @@ To uninstall, close the game and remove the `version.dll` you added.
 
 Test upcoming alphas with friends. Send your group size, role and connection type (Steam or LAN). We’ll reply in the same chat. Use a copy of your world and the same build on every PC. [Report a bug or contact the team](https://dertoofficial.github.io/forager-coop-plus/support/?lang=en&topic=bug) · [Discord](https://discord.gg/v2qHvSBtUx)
 
-The [source preview](docs/multiplayer.md) uses protocol 26 and supports an experimental limit of seven guests. **Public alpha.6 uses protocol 25 and supports three guests.** The two builds cannot join the same session.
+The alpha.8 preview offers early access to sessions of up to eight players. The standard alpha.6 release supports groups of up to four. Alpha.6 and alpha.8 require separate sessions. [Version and connection guide](docs/multiplayer.md).
 
 <details>
 <summary>Alpha.8 preview · See the in-game changelog</summary>
@@ -65,7 +65,7 @@ Open the book in the upper right of the main menu to browse previous versions. C
 
 [Build the DLL](native/README.md) · [Architecture](docs/multiplayer.md) · [Website](docs/site.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-[Changelog](CHANGELOG.md) · [Build history](https://github.com/dertoofficial/forager-coop-plus/actions) · [Telegram news](https://t.me/foragercoop)
+[Changelog](CHANGELOG.md) · [Telegram news](https://t.me/foragercoop)
 
 Maintained by [dertoofficial](https://github.com/dertoofficial). Based on [Forager Co-op by melogo5](https://github.com/melogo5/forager-coop).
 
@@ -93,7 +93,7 @@ Maintained by [dertoofficial](https://github.com/dertoofficial). Based on [Forag
 
 ## Установка и подключение
 
-Каждому игроку нужны Forager 4.1.9 из Steam для Windows и одинаковая версия Plus. Это альфа. **Перед обновлением сделайте резервную копию мира.**
+Каждому игроку нужны Forager 4.1.9 из Steam для Windows и одинаковая версия Plus. Текущая публичная версия — alpha.6. **Перед обновлением сделайте резервную копию мира.**
 
 1. Закройте Forager. Скачайте `version.dll` из раздела **Assets** на [странице dev.14-alpha.6](https://github.com/dertoofficial/forager-coop-plus/releases/tag/v0.1.0-plus-dev.14-alpha.6).
 2. В библиотеке Steam нажмите правой кнопкой на Forager и выберите **Управление → Просмотреть локальные файлы**. Поместите DLL рядом с `Forager.exe`.
@@ -119,7 +119,7 @@ Maintained by [dertoofficial](https://github.com/dertoofficial). Based on [Forag
 
 Попробуйте новую альфу с друзьями до выхода на GitHub. Напишите, сколько вас, кто будет хостом и как вы подключаетесь. Ответим в том же чате. Для теста возьмите копию мира и одну сборку на всех. [Сообщить об ошибке или связаться с командой](https://dertoofficial.github.io/forager-coop-plus/support/?lang=ru&topic=bug) · [Discord](https://discord.gg/v2qHvSBtUx)
 
-В [тестовой сборке из исходников](docs/multiplayer.md#русский) действует протокол 26. Хост может увеличить лимит до семи гостей. **В публичной alpha.6 действует протокол 25 и лимит в три гостя.** Эти сборки несовместимы в одной сессии.
+В alpha.8 раннего доступа можно опробовать совместную игру в группе до восьми человек. Публичная alpha.6 рассчитана на группы до четырёх игроков. Для alpha.6 и alpha.8 нужны отдельные сессии. [Совместимость версий и подключение](docs/multiplayer.md#русский).
 
 <details>
 <summary>Тестовая alpha.8 · Журнал изменений в игре</summary>

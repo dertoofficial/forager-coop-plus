@@ -18,7 +18,7 @@ Use Forager 4.1.9 on Steam for Windows and a copy of a Classic world. Check [net
 
 ## Update card
 
-Keep the three short lines in `DrawChanges` in [menu.cpp](src/menu.cpp) in sync with the [changelog](../CHANGELOG.md). A fully displayed card leaves a per-version receipt in `%LOCALAPPDATA%\ForagerCoopPlus\updates`. It is independent of the selected world.
+The main-menu update card and release history follow the [changelog](../CHANGELOG.md). Update the corresponding entries in the menu and release history before publishing a new build.
 
 ## Русский
 
@@ -42,4 +42,4 @@ powershell -File tools\gametest\dev14.ps1
 
 ### Карточка обновления
 
-Перед выпуском обновите три короткие строки в `DrawChanges` в [menu.cpp](src/menu.cpp) по [истории изменений](../CHANGELOG.md). После показа карточки мод сохраняет отметку для текущей версии в `%LOCALAPPDATA%\ForagerCoopPlus\updates`. Выбранный мир на эту отметку не влияет.
+Карточка обновления и журнал версий в главном меню отражают [историю изменений](../CHANGELOG.md). Перед выпуском обновите соответствующие записи в меню и журнале.

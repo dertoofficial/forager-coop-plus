@@ -10,25 +10,25 @@ Player-facing changes in Forager Co-op Plus. Earlier entries describe the origin
 
 #### RC 3 · Inventory and guest progress
 
-- Using an item keeps the remaining stack selected, even after a delayed inventory refresh. This works in solo play, as host and as a guest.
-- A first-time guest starts with the four root skills when skills are personal. Personal levels start at 1. Returning guests still get points for missed shared levels. Saved progress is checked before the guest joins.
-- Pile counts stay steady as items move. The Russian skill tree label no longer has stray pixels under the first letter.
+- Inventory selection stays on the remaining stack after using an item in solo and co-op sessions.
+- A first-time guest starts with the four root skills when skills are personal. Personal levels start at 1. Returning guests still get points for missed shared levels. Improved restoration of saved guest progress.
+- Improved ground item counters and Russian interface typography.
 - A short update card appears once per version. In **RC 3 + UI 1**, the book in the upper right of the main menu opens the Plus history. Select a version, scroll or use the arrow keys. Press Esc to close it. Protocol 26 is unchanged.
 
 #### RC 2 · Save slots and thrown items
 
-- The host stays bound to the selected world. A guest may write only to its own temporary slot. Existing saves are protected when temporary files are cleaned up.
+- Improved save isolation between worlds and guest sessions.
 - Dropped items fly in a short arc and bounce on landing. Counts use the Forager resource font. Identical items in one tile share a number, and single items have no label.
-- Use the same build for everyone. The throw event changed between RC 1 and RC 2, even though both identify as protocol 26.
+- Updated multiplayer item transfers. Use the same build on every PC, including the same RC revision.
 
 #### RC 1 · Islands
 
-- The host supplies the land map. Invalid and all-water scans are rejected. Terrain changes are checked against the current zone, and pending map updates are cleared when the session ends.
+- Improved island synchronization, terrain validation and transitions between areas, including protection against invalid world maps.
 - Protocol 26 replaces protocol 25. RC builds cannot connect to the original Preview or alpha.7.
 
 #### Preview · Larger groups
 
-- The host can test up to seven guests, eight players including the host. The default stays at three guests. Steam and LAN use the same limit. The original Preview used protocol 25.
+- Early access to groups of up to eight players over Steam and LAN. Standard sessions support up to four. Protocol 25.
 
 ### Альфа 8
 
@@ -36,25 +36,25 @@ Player-facing changes in Forager Co-op Plus. Earlier entries describe the origin
 
 #### RC 3 · Инвентарь и прогресс гостей
 
-- После использования предмета оставшаяся стопка остаётся выбранной, даже если карточка обновилась с задержкой. Исправление работает в одиночной игре, у хоста и у гостей.
-- При личном дереве новому гостю доступны четыре начальных навыка. Личный уровень начинается с первого. При общем уровне вернувшийся игрок получает очки за пропущенные уровни. Сохранённый прогресс проверяется до входа в игру.
-- Счётчики стопок больше не дрожат при движении предметов. Из подписи «Дерево навыков» убраны лишние точки под «Д».
+- После использования предмета оставшаяся стопка сохраняет выделение в одиночной и совместной игре.
+- При личном дереве новому гостю доступны четыре начальных навыка. Личный уровень начинается с первого. При общем уровне вернувшийся игрок получает очки за пропущенные уровни. Улучшено восстановление сохранённого прогресса гостей.
+- Улучшены счётчики предметов на земле и оформление русских подписей интерфейса.
 - Краткие новости появляются один раз для каждой версии. В **RC 3 + UI 1** нажмите на книгу справа сверху в главном меню, чтобы открыть историю Plus. Версии можно выбирать мышью, колёсиком или стрелками. Esc закрывает журнал. Протокол остался прежним, 26.
 
 #### RC 2 · Сохранения и выброс предметов
 
-- Хост сохраняет мир в выбранном слоте. Гость может писать только в свой временный слот. При очистке временных файлов проверяется, принадлежит ли слот гостевой копии.
+- Улучшено раздельное хранение данных миров и гостевых сессий.
 - Предмет летит по дуге и слегка подпрыгивает при падении. Число над одинаковыми предметами в клетке рисуется шрифтом добычи Forager. Над одиночным предметом цифры нет.
-- Всем игрокам нужна одна сборка. Между RC 1 и RC 2 изменились данные о выбросе предметов, хотя обе версии используют протокол 26.
+- Обновлена сетевая передача предметов. Для совместной игры всем нужна одна и та же сборка, включая номер RC.
 
 #### RC 1 · Острова
 
-- Карту суши передаёт хост. Повреждённые карты и карты целиком из воды отклоняются. Изменения земли сверяются с текущей зоной, а отложенные обновления сбрасываются в конце сеанса.
+- Улучшена синхронизация островов, проверка карты и переходы между областями. Добавлена защита от некорректных данных карты.
 - Протокол 26 сменил 25. Сборки RC несовместимы с первой Preview и alpha.7.
 
 #### Preview · Больше игроков
 
-- Хост может увеличить лимит до семи гостей. Вместе с хостом получится восемь игроков. По умолчанию гостевых мест три. Ограничение одинаковое для Steam и локальной сети. Первая Preview работала на протоколе 25.
+- Ранний доступ к игре группами до восьми человек через Steam и локальную сеть. Стандартная сессия рассчитана на четырёх игроков. Протокол 25.
 
 ### Alpha.7 · Item labels
 
@@ -86,18 +86,18 @@ Network protocol 25 is unchanged.
 
 ### Stability
 
-- Keep separate character files when guests choose the same long name.
-- Send crafting updates to other guests after the host accepts the station owner.
-- Verify and capture the complete world before sending it to guests. A failed capture leaves the host's saves intact.
-- Limit network work per game step and stop co-op startup if required game hooks cannot be installed.
+- Improved identification and save handling for guests with similar names.
+- Improved synchronization of shared crafting stations.
+- Improved validation and protection of world saves during transfers.
+- Improved network processing and startup checks for multiplayer.
 - Keep the same network protocol, 25.
 
 ### Стабильность
 
-- У гостей с одинаковыми длинными именами отдельные файлы персонажей.
-- Остальные гости получают изменения крафта после подтверждения хостом, кто работает на станке.
-- Перед отправкой проверяется полная копия мира. При ошибке чтения сохранения хоста остаются на месте.
-- Обработка сетевых данных ограничена на каждом шаге. При сбое подключения обязательных функций игры кооператив не запускается.
+- Улучшена идентификация и сохранение персонажей гостей с похожими именами.
+- Улучшена синхронизация общих станков.
+- Улучшены проверка и защита сохранений при передаче мира.
+- Обновлена обработка сетевых данных и проверка готовности совместной игры.
 - Сетевой протокол остался прежним, 25.
 
 ## v0.1.0-plus-dev.14-alpha.4
@@ -108,7 +108,7 @@ Requires Forager 4.1.9 on Steam for Windows.
 
 - Choose shared or personal progression, skills, coins and resource drops before guests join. Returning players can catch up on shared levels and missed chest rewards.
 - Click a nearby player to give items. Select an amount or the entire stack and choose Drop to leave items on the ground. Delete requires a second click during the three-second countdown.
-- In-world controls use Forager's language font. Notices fade on a small translucent background. The drop controls capture clicks through release, including when the stack disappears.
+- In-world controls use Forager's language font. Notices fade on a small translucent background. Improved input handling during item drops.
 - Hold Tab to check latency or enable overhead ping in settings. Keep the selected stack after using food while items remain.
 - Use the same Plus version on every PC and back up your world before upgrading.
 
@@ -118,7 +118,7 @@ Requires Forager 4.1.9 on Steam for Windows.
 
 - До входа гостей можно выбрать личный или общий прогресс, навыки, монеты и добычу. При возвращении игрок получает очки за пропущенные общие уровни и награды из сундуков.
 - Нажмите на игрока рядом, чтобы передать предметы. При выбросе можно выбрать количество или всю стопку. Для удаления подтвердите действие в течение трёх секунд.
-- Интерфейс использует шрифт игры. Уведомления плавно исчезают. Кнопки выброса перехватывают нажатие до отпускания, даже когда стопка закончилась.
+- Интерфейс использует шрифт игры. Уведомления плавно исчезают. Улучшена отзывчивость управления при выбросе предметов.
 - Удерживайте Tab для просмотра пинга или включите его над игроками. После еды сохраняется выбор непустой стопки.
 - Установите одну версию на всех компьютерах и заранее сделайте копию мира.
 

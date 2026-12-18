@@ -11,7 +11,7 @@ This document explains how to identify the Plus project and its releases.
 - Canonical source repository: [dertoofficial/forager-coop-plus](https://github.com/dertoofficial/forager-coop-plus)
 - Upstream project: [Forager Co-op by melogo5](https://github.com/melogo5/forager-coop)
 
-Forager Co-op Plus is an unofficial community fork. The project name and repository links identify this fork. Contributions are recorded in the repository history. The original co-op code remains attributed and licensed as stated in [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md).
+Forager Co-op Plus is a community-developed multiplayer project based on Forager Co-op. The project name and repository links identify the releases maintained by dertoofficial. Contributions are recorded in the repository history. The original co-op code remains attributed and licensed as stated in [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md).
 
 ## Use of the name and artwork
 

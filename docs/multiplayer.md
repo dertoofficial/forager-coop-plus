@@ -7,10 +7,10 @@
 | Build | Guests | Total players |
 | --- | ---: | ---: |
 | Published alpha.6 | 3 | 4 |
-| Source preview, default | 3 | 4 |
-| Source preview, experimental | 4–7 | 5–8 |
+| Alpha.8 preview, default | 3 | 4 |
+| Alpha.8 preview, extended capacity | 4–7 | 5–8 |
 
-Use the same preview build on every PC and a copy of a Classic world. Set the host process environment variable `COOP_MAX_GUESTS` before launching Forager. Values 1–7 select the number of guests. Other values fall back to three. Leave it unset for regular sessions. The older debug variable remains a fallback. The preview uses protocol 26 for zone-aware terrain updates and item throw events. Public alpha.6 uses 25. Peers with different protocols cannot connect.
+Use the same preview build on every PC and a copy of a Classic world. Set the host process environment variable `COOP_MAX_GUESTS` before launching Forager. Values 1–7 select the number of guests. Other values fall back to three. Leave it unset for regular sessions. The current alpha.8 RC builds use protocol 26. Published alpha.6 uses protocol 25. Each group needs the exact same build, including the RC revision.
 
 ## Where capacity is enforced
 
@@ -18,25 +18,25 @@ Use the same preview build on every PC and a copy of a Classic world. Set the ho
 | --- | --- |
 | [Session](../native/src/session.cpp) | Reads the host limit once and adds the host to advertised capacity. |
 | [Steam](../native/src/steam.cpp) and [LAN](../native/src/lan.cpp) | Create the friends lobby and announce occupancy. |
-| [Transport](../native/src/net.cpp) | Reserves a shared slot under a lock before the handshake. Pending connections count towards the limit. Peer zero is the host. |
+| [Transport](../native/src/net.cpp) | Manages connections, capacity and message delivery. |
 | [Character](../native/src/character.cpp) and [party](../native/src/party.cpp) | Track guest characters, inventories, rewards and pending transfers. |
-| [World](../native/src/world.cpp) and [puppets](../native/src/puppet.cpp) | Replicate the host world and display remote players. |
+| [World](../native/src/world.cpp) and [puppets](../native/src/puppet.cpp) | Synchronize the shared world and display other players. |
 
-## Scaling beyond four
+## Performance and validation
 
-At 20 position updates per second, forwarding each guest update to every other guest costs up to 120 deliveries per second for three guests and 840 for seven. This estimate excludes host updates, world data and transport overhead. Seven 96 MiB outbound queue limits add up to 672 MiB of queue accounting. Broadcast frames can share storage. The DLL runs inside a 32-bit process.
+Larger groups increase network traffic and host resource usage. The extended player limit is available in preview builds. It is covered by local connection and interface tests. Extended capacity remains in early access pending validation across separate PCs over Steam and LAN.
 
-Before raising the default, measure host frame times, queued bytes per peer, memory during simultaneous joins and time to save on shutdown. If motion packets accumulate, coalesce superseded positions per sender and recipient. Preserve ordering for inventory transfers, rewards, world changes and saves. Stagger world snapshot sends when several players join together.
+Run the automated checks from the repository root:
 
-## Validation
+```powershell
+./tools/gametest/dev14.ps1
+```
 
-Run `./tools/gametest/dev14.ps1` from the repository root. [The TCP test](../native/tests/network14.cpp) opens three and seven simultaneous loopback connections, checks unique peer IDs, refuses a further slot, reconnects and verifies broadcast delivery. [UI tests](../native/tests/typography.cpp) exercise the eight-player roster in both languages. Steam framing is simulated.
-
-Live acceptance requires a Steam session and a mixed LAN/Steam session. Check simultaneous joins, roster, reconnects, chest rewards, item transfers, transitions and a host restart. Compare all eight characters and inventories after rejoining.
+[Network tests](../native/tests/network14.cpp) · [Interface tests](../native/tests/typography.cpp)
 
 ## Save boundaries
 
-The host pins the world slot for a session. Guest characters, skills and world settings use that slot. A slot switch ends the session. A guest can save only to the temporary slot owned by Plus. An overworld map must contain 84 × 84 land or water cells and at least one land tile. Guests defer reconciliation while inside or while the local map is unavailable.
+Each host world has its own co-op character data, skills and settings. Guest sessions use a separate working save. Switching worlds ends the current session. Plus checks map data and synchronizes terrain when players are in the appropriate area.
 
 ## Finding a world
 
@@ -46,7 +46,7 @@ Use a 4.1.9 save. A 5.0.0 world with a separate `Players` folder has a different
 
 ## A guest’s first visit
 
-Level and tree sharing are independent. In Classic, a new personal tree has four available roots and no purchases. Personal XP starts at level 1. Sharing levels grants a point for each level above 1. A returning guest restores their stored progress. An unreadable skills file blocks the join to preserve the file. Enabling the shared tree allows learned skills from returning players in that world to join the host’s tree.
+Level and tree sharing are independent. In Classic, a new personal tree has four available roots and no purchases. Personal XP starts at level 1. Sharing levels grants a point for each level above 1. A returning guest restores their stored progress. Invalid saved skill data prevents the guest from joining until restored. Enabling the shared tree allows learned skills from returning players in that world to join the host’s tree.
 
 ## Русский
 
@@ -57,12 +57,12 @@ Level and tree sharing are independent. In Classic, a new personal tree has four
 | Версия | Гостей | Всего игроков |
 | --- | ---: | ---: |
 | Публичная alpha.6 | 3 | 4 |
-| Тестовая по умолчанию | 3 | 4 |
-| Тестовая с повышенным лимитом | 4–7 | 5–8 |
+| Alpha.8 по умолчанию | 3 | 4 |
+| Alpha.8 с повышенным лимитом | 4–7 | 5–8 |
 
-Используйте одинаковую сборку на всех компьютерах и копию классического мира. Перед запуском игры у хоста задайте переменную окружения `COOP_MAX_GUESTS`. Допустимы значения от 1 до 7. При неверном значении доступны три места. Если переменная отсутствует, учитывается старая отладочная настройка.
+Используйте одинаковую сборку на всех компьютерах и копию классического мира. Перед запуском игры у хоста задайте переменную окружения `COOP_MAX_GUESTS`. Допустимы значения от 1 до 7. При неверном значении доступны три места.
 
-Тестовая сборка использует протокол 26. Он передаёт зону изменения земли и отличает выброс предмета от обычной добычи. В публичной alpha.6 действует протокол 25. Подключение между разными протоколами невозможно.
+В актуальных RC-сборках alpha.8 используется протокол 26. В публичной alpha.6 действует протокол 25. У всех участников группы должна быть одинаковая сборка, включая номер RC.
 
 ### Как устроена сессия
 
@@ -70,25 +70,25 @@ Level and tree sharing are independent. In Classic, a new personal tree has four
 | --- | --- |
 | [Сессия](../native/src/session.cpp) | Считывает лимит при запуске и добавляет хоста к размеру группы. |
 | [Steam](../native/src/steam.cpp) и [LAN](../native/src/lan.cpp) | Создают лобби и сообщают о свободных местах. |
-| [Сеть](../native/src/net.cpp) | Резервирует место под блокировкой до завершения подключения. Хосту принадлежит номер 0. |
+| [Сеть](../native/src/net.cpp) | Управляет подключениями, вместимостью и передачей данных. |
 | [Персонаж](../native/src/character.cpp) и [группа](../native/src/party.cpp) | Хранят данные гостей, инвентари, награды и незавершённые передачи предметов. |
 | [Мир](../native/src/world.cpp) и [игроки](../native/src/puppet.cpp) | Передают мир хоста и отображают других персонажей. |
 
-### Нагрузка
+### Производительность и проверка
 
-Если отправлять координаты 20 раз в секунду, пересылка между тремя гостями даёт до 120 доставок в секунду, между семью — до 840. Расчёт исключает хоста, данные мира и служебный трафик. Сумма лимитов семи исходящих очередей по 96 МиБ составляет 672 МиБ. Рассылки могут использовать общую память. Игра работает в 32-битном процессе.
+При увеличении группы растёт нагрузка на сеть и компьютер хоста. Повышенный лимит доступен в предварительных сборках. Сценарии подключения нескольких клиентов и интерфейс охвачены локальными проверками. Повышенный лимит остаётся в раннем доступе до завершения проверок на отдельных ПК через Steam и локальную сеть.
 
-Перед увеличением стандартного лимита измерьте время кадра хоста, очереди, расход памяти при одновременном входе и время сохранения. При задержках можно объединять устаревшие координаты по отправителю и получателю и отправлять снимки мира по очереди. Важно сохранять порядок передач предметов, наград, изменений мира и сохранений.
+Запустите автоматические проверки из корня репозитория.
 
-### Проверка
+```powershell
+./tools/gametest/dev14.ps1
+```
 
-Запустите `./tools/gametest/dev14.ps1` из корня репозитория. [Тест TCP](../native/tests/network14.cpp) подключает три и семь локальных клиентов, проверяет уникальность номеров, отказ при заполнении, повторное подключение и рассылку. [Проверки интерфейса](../native/tests/typography.cpp) охватывают список восьми игроков на двух языках. Обмен через Steam имитируется.
-
-При проверке на нескольких ПК используйте Steam и смешанную группу Steam/LAN. Сверьте одновременный вход, список игроков, переподключение, сундуки, обмен, переходы и перезапуск хоста. После входа сравните персонажей и инвентари всех восьми игроков.
+[Сетевые проверки](../native/tests/network14.cpp) · [Проверки интерфейса](../native/tests/typography.cpp)
 
 ### Сохранения и карта
 
-Сессия хоста закрепляется за одним слотом. К нему привязаны персонажи гостей, навыки и настройки мира. При смене слота сессия завершается. Гость может записывать игру только во временный слот под управлением Plus. Карта должна содержать 84 × 84 клетки и хотя бы один участок суши. В помещении или во время загрузки локальной карты гость откладывает сверку поверхности.
+У каждого мира хоста отдельные данные персонажей, навыков и настроек кооператива. Для гостевой сессии используется отдельная рабочая копия. Смена мира завершает текущую сессию. Plus проверяет данные карты и синхронизирует изменения земли в соответствующей игровой области.
 
 ### Где найти мир
 
@@ -98,4 +98,4 @@ Level and tree sharing are independent. In Classic, a new personal tree has four
 
 ### Первый вход гостя
 
-Общие уровни и общее дерево настраиваются независимо. В классическом мире у нового гостя с личным деревом открыты четыре начальных навыка для покупки. Изученных навыков ещё нет. Личный уровень начинается с первого. При общем уровне начисляется по очку за каждый уровень выше первого. Вернувшийся гость получает сохранённый прогресс. Если файл навыков не читается, подключение прерывается для сохранности данных. При включении общего дерева ранее изученные навыки вернувшегося игрока в этом мире могут добавиться к дереву хоста.
+Общие уровни и общее дерево настраиваются независимо. В классическом мире у нового гостя с личным деревом открыты четыре начальных навыка для покупки. Изученных навыков ещё нет. Личный уровень начинается с первого. При общем уровне начисляется по очку за каждый уровень выше первого. Вернувшийся гость получает сохранённый прогресс. При повреждении данных навыков вход гостя возможен после их восстановления. При включении общего дерева ранее изученные навыки вернувшегося игрока в этом мире могут добавиться к дереву хоста.
