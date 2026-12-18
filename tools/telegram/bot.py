@@ -244,6 +244,12 @@ class Desk:
                 self.owner = uid
                 self.code = None
                 self.home(uid, True)
+            elif not callback and text in ("/start beta", "/start ask", "/beta", "/ask", "/build"):
+                # Public links may already be live while the owner is still pairing.
+                # Collect no tickets or personal details before a private owner is linked.
+                self.send(uid, ("Заявки и вопросы пока принимаем в Discord. Попробуйте снова позже."
+                                if lang(user) else "Please use Discord for applications and questions until the bot is ready."),
+                          [{"text": "Discord", "url": "https://discord.gg/v2qHvSBtUx"}])
             return
         if callback:
             try:
@@ -253,8 +259,8 @@ class Desk:
             action = callback.get("data", "home")
         else:
             action = text.split()[0][1:].split("@")[0] if text.startswith("/") else ""
-            if text == "/start beta":
-                action = "beta"
+            if text in ("/start beta", "/start ask"):
+                action = text.split()[1]
         pending = self.db.execute("SELECT action FROM prompts WHERE uid=?", (uid,)).fetchone()
         pending = pending[0] if pending else ""
         if uid == self.owner:

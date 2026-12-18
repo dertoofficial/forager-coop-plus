@@ -82,6 +82,36 @@ class BotTest(unittest.TestCase):
         self.invoke(1,tap="decline:1")
         self.assertEqual(self.bot.ticket(1)["state"],"closed")
 
+    def test_public_beta_link(self):
+        self.invoke(3, "/start beta")
+        self.assertIn("host or guest", self.events[-1][1]["text"])
+        self.invoke(3, "Two players on LAN")
+        self.assertEqual(self.bot.ticket(1)["kind"], "beta")
+        self.assertEqual(self.events[-2][1]["chat_id"], 1)
+        self.invoke(3, "/start beta")
+        self.assertIn("pending", self.events[-1][1]["text"])
+
+    def test_public_question_link(self):
+        self.invoke(4, "/start ask")
+        self.assertIn("Write your question", self.events[-1][1]["text"])
+        self.invoke(4, "Can I play via LAN?")
+        self.assertEqual(self.bot.ticket(1)["kind"], "ask")
+        self.assertEqual(self.events[-2][1]["chat_id"], 1)
+
+    def test_link_before_owner_setup(self):
+        self.db.execute("DELETE FROM settings")
+        self.db.commit()
+        self.bot = Desk(self.api, self.db)
+        for link in ("/start beta", "/start ask"):
+            self.invoke(4, link)
+            self.assertIn("Discord", self.events[-1][1]["text"])
+            self.assertNotIn(self.bot.code, str(self.events[-1]))
+        self.invoke(4, "a message")
+        self.assertIsNone(self.bot.ticket(1))
+        self.assertEqual(self.bot.owner, 0)
+        self.invoke(1, "/start " + self.bot.code)
+        self.assertEqual(self.bot.owner, 1)
+
     def test_missing_token(self):
         with self.assertRaises(ValueError):
             Telegram("")

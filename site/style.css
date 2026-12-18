@@ -554,3 +554,26 @@ footer { font-size:var(--font-caption); }
 .world-controls button { min-width:44px; }
 .world-fallback { aspect-ratio:640/420; }
 @media(max-width:580px){.world-stage-label{padding:.65rem .65rem 0;font-size:.63rem;}.world-controls{gap:.3rem;}.world-controls button{padding:.4rem .55rem;}}
+
+.beta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem 1.25rem;
+  align-items: center;
+  margin: 1.25rem 0;
+}
+.beta-actions a { display: inline-flex; align-items: center; min-height: 44px; }
+.beta-actions .beta-link {
+  background: #f5ce70;
+  color: #231d10;
+  padding: .65rem 1.25rem;
+  border-radius: .5rem;
+  font-weight: 750;
+  text-align: center;
+  text-decoration: none;
+  box-shadow: inset 0 -3px 0 #b88933;
+}
+.beta-actions .beta-link:hover { background: #ffde8d; }
+@media (max-width: 35rem) {
+  .beta-actions a { justify-content: center; width: 100%; }
+}
