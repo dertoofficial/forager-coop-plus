@@ -22,6 +22,7 @@
 #include "log.h"
 #include "mutant.h"
 #include "release_notes.h"
+#include "changelog.h"
 #include "session.h"
 #include "steam.h"
 #include "world.h"
@@ -100,6 +101,8 @@ int g_coopButtonId = 0;
 int g_coopSprite = -1;  // the COOP button's sprite (sprite_add); -1 not loaded yet, -2 could not be loaded
 int g_uiSprite = -1;    // the COOP screen's button bodies; the same
 bool g_open = false;
+notes::Journal g_journal;
+notes::Announcement g_noticeCard;
 bool g_ipFocused = false;
 std::string g_ipText;
 bool g_nameFocused = false;
@@ -638,6 +641,31 @@ void DumpSprites(yyc::CInstance* control) {
     Log("menu: debug sprites saved");
 }
 
+bool JournalAvailable() {
+    if (g_open || g_loadingWorld || !g_coopButtonId || session::CurrentRole()!=session::Role::kNone)
+        return false;
+    return gui::Call("instance_exists",{double(g_coopButtonId)}) != 0;
+}
+
+void JournalInput() {
+    if (!JournalAvailable()) {
+        g_journal = {};
+        return;
+    }
+    const bool click = gui::MousePressed();
+    if (!g_journal.Captures() && !click) return;
+    const notes::JournalLayout layout(gui::GuiWidth(),gui::GuiHeight());
+    const bool wasOpen=g_journal.open;
+    int move=0;
+    if (wasOpen) {
+        if (gui::KeyPressed(VK_UP) || gui::KeyPressed(VK_LEFT) || gui::Call("mouse_wheel_up",{})) move=-1;
+        if (gui::KeyPressed(VK_DOWN) || gui::KeyPressed(VK_RIGHT) || gui::Call("mouse_wheel_down",{})) move=1;
+    }
+    g_journal.Input(layout,gui::MouseX(),gui::MouseY(),click,gui::Call("mouse_check_button",{1})!=0,
+                    gui::KeyPressed(VK_ESCAPE),move);
+    if (!wasOpen && g_journal.open) g_noticeCard.Dismiss();
+}
+
 void Step(yyc::CInstance* control) {
     gui::Begin(control);
     steam::Init(GetCommandLineA());
@@ -703,50 +731,114 @@ void Step(yyc::CInstance* control) {
         }
         if (replied) g_status = "Receiving the host's world...";
     }
+    JournalInput();
     if (!g_open) return;
     g_servers = lan::Servers();
     HandleInput(control);
 }
 
 void __cdecl ControlStepHook(yyc::CInstance* self, yyc::CInstance* other) {
-    g_origControlStep(self, other);
+    if (!g_journal.Captures()) g_origControlStep(self, other);
     debugport::Tick(self);  // the query port answers in the menus too (`self` is the menu, not a player)
     __try {
         Step(self);
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         Log("menu: step crashed (code 0x%08lX)", GetExceptionCode());
         g_open = false;
+        g_journal = {};
     }
 }
 
-// A non-interactive card in the corner occupied by the version label.
+// The compact note and the history button share a scale and a corner.
+constexpr int kMint = gui::Rgb(129,230,173);
+
+void DrawBook(const gui::Rect& box, bool hover) {
+    const double s = (box.x2-box.x1)/28;
+    auto px = [&](int x, int y, int w, int h, int tint) {
+        gui::Fill({box.x1+x*s,box.y1+y*s,box.x1+(x+w)*s,box.y1+(y+h)*s},tint);
+    };
+    px(1,2,27,27,color::kButtonShadow);
+    gui::Fill(box,hover ? color::kRowHover : color::kPanelFloor);
+    gui::Frame(box,hover ? color::kText : color::kBorder);
+    // A bound journal, a line on its cover and a ribbon in the page block.
+    px(6,5,16,18,color::kButtonShadow);
+    px(7,6,14,16,color::kText);
+    px(6,5,15,14,color::kBorder);
+    px(6,5,3,15,gui::Rgb(198,107,38));
+    px(11,8,8,2,color::kPanelFloor);
+    px(11,12,5,1,color::kPanelFloor);
+    px(15,17,3,7,gui::Rgb(232,76,97));
+}
+
+void DrawHistory(const notes::JournalLayout& l, int page, bool ru, double mx, double my) {
+    auto label = [&](gui::Rect r,const char* text,double scale,int tint,int align=gui::kAlignLeft) {
+        gui::GameTextBox(r,text,scale*l.s*(ru ? 1.0 : 1.58),tint,align,ru);
+    };
+    gui::Fill({0,0,2*l.x+504*l.s,2*l.y+278*l.s},color::kShade,.6);
+    gui::Fill(l.Box(3,4,507,282),color::kButtonShadow,.8);
+    gui::Fill(l.panel,color::kPanelFloor);
+    gui::Fill(l.Box(0,0,504,39),color::kPanel);
+    gui::Frame(l.panel,color::kBorder);
+    DrawBook(l.Box(8,6,36,34),false);
+    label(l.Box(45,5,293,34),ru?u8"Журнал изменений":"Changelog",1.82,color::kBorder);
+    label(l.Box(300,6,454,33),"Forager Co-op Plus",1.24,color::kText,gui::kAlignRight);
+    const bool over = l.Close().Contains(mx,my);
+    gui::Fill(l.Close(),over?color::kPurple:color::kRow);
+    for (int i=0;i<7;++i) {
+        const int x=476+i*2;
+        gui::Fill(l.Box(x,13+2*i,x+2,15+2*i),color::kText);
+        gui::Fill(l.Box(x,25-2*i,x+2,27-2*i),color::kText);
+    }
+    gui::Fill(l.Box(141,49,142,266),color::kRow);
+    for (int i=0;i<notes::pageCount;++i) {
+        const auto row = l.Row(i);
+        const bool selected = page==i;
+        if (selected || row.Contains(mx,my)) gui::Fill(row,selected?color::kRow:color::kPanel);
+        if (selected) gui::Fill({row.x1,row.y1,row.x1+3*l.s,row.y2},kMint);
+        label({row.x1+9*l.s,row.y1,row.x2-5*l.s,row.y2},notes::history[i].name,1.17,
+              selected?kMint:color::kText);
+    }
+    const auto& release = notes::history[page];
+    label(l.Box(158,47,490,77),release.title.Get(ru),1.65,kMint);
+    gui::Fill(l.Box(158,80,488,81),color::kRow);
+    int y=88;
+    for (const auto& line : release.changes) {
+        if (!line.en) break;
+        gui::Fill(l.Box(159,y+10,162,y+13),color::kBorder);
+        label(l.Box(169,y,490,y+23),line.Get(ru),1.17,color::kText);
+        y+=25;
+    }
+    gui::Fill(l.Box(158,244,488,245),color::kRow);
+    label(l.Box(158,247,378,271),ru?u8"Колёсико или стрелки":"Scroll or use arrow keys",1.02,color::kDim);
+    label(l.Box(384,247,488,271),ru?u8"Esc   Закрыть":"Esc   Close",1.02,color::kDim,gui::kAlignRight);
+}
+
 void DrawChanges(double w, double h, const std::string& version, double alpha, bool ru) {
-    const double s = (std::min)(w/630., h/338.);
-    const double x = w-234*s, y = 10*s;
+    const double s = notes::JournalLayout(w,h).s;
+    const double x = w-268*s, y = 10*s;
     auto box = [=](double a,double b,double c,double d) -> gui::Rect {
         return {x+a*s,y+b*s,x+c*s,y+d*s};
     };
     const char* en[] = {"Drops bounce and show counts","Use keeps your stack selected","New guests get personal skills"};
     const char* russian[] = {u8"Полёт и счётчик предметов",u8"После еды выбор сохраняется",u8"Свои навыки у новых гостей"};
-    const auto mint = gui::Rgb(127,230,161);
+
     gui::Fill(box(0,0,224,84),color::kPanelFloor,.94*alpha);
     gui::Frame(box(0,0,224,84),color::kBorder,alpha);
     gui::Fill(box(0,0,3,84),color::kBorder,alpha);
-    gui::GameTextBox(box(11,4,133,22),ru?u8"Что нового":"What is new",
-                     1.4*s,color::kBorder,gui::kAlignLeft,ru,alpha);
-    gui::GameTextBox(box(136,4,214,22),version,1.05*s,mint,gui::kAlignRight,ru,alpha);
+    gui::GameTextBox(box(11,4,111,22),ru?u8"Что нового":"What is new",
+                     (ru?1.4:1.75)*s,color::kBorder,gui::kAlignLeft,ru,alpha);
+    gui::GameTextBox(box(114,4,214,22),version,(ru?1.05:1.4)*s,kMint,gui::kAlignRight,ru,alpha);
     gui::Fill(box(11,24,214,24.5),color::kRow,alpha);
     for (int i=0;i<3;++i) {
         const double top=28+i*17;
-        gui::Fill(box(12,top+6,15,top+9),mint,alpha);
+        gui::Fill(box(12,top+6,15,top+9),kMint,alpha);
         gui::GameTextBox(box(21,top,215,top+16),ru?russian[i]:en[i],
-                         1.12*s,color::kText,gui::kAlignLeft,ru,alpha);
+                         (ru?1.12:1.42)*s,color::kText,gui::kAlignLeft,ru,alpha);
     }
 }
 
-bool ShowChanges(yyc::CInstance* self, double w, double h) {
-    if (w<=0 || h<=0 || !g_coopButtonId || session::CurrentRole()!=session::Role::kNone) return false;
-    static notes::Announcement notice;
+bool ShowChanges(double w, double h) {
+    auto& notice = g_noticeCard;
     static const std::string version = notes::Version(COOP_VERSION);
     const auto now=GetTickCount64();
     if (!notice.Started()) {
@@ -757,8 +849,7 @@ bool ShowChanges(yyc::CInstance* self, double w, double h) {
     }
     const double alpha=notice.Opacity(now);
     if (alpha<=0) return false;
-    localization::Refresh(self);
-    static const std::string badge = version.rfind("dev.14-",0)==0 ? version.substr(7) : version;
+    static const auto badge = version.rfind("dev.14-",0)==0 ? version.substr(7) : version;
     DrawChanges(w,h,badge,alpha,localization::g_russian);
     if (alpha==1 && !notice.Displayed()) Log("menu: could not save the release notice receipt");
     return true;
@@ -769,12 +860,24 @@ void DrawVersionLabel(yyc::CInstance* self) {
     gui::Begin(self);
     gui::Call("draw_set_alpha", {1});
     const double w = gui::GuiWidth(), h = gui::GuiHeight();
-    if (ShowChanges(self,w,h)) {
-        gui::End();
-        return;
+    const notes::JournalLayout l(w,h);
+    if (w>0 && h>0 && JournalAvailable()) {
+        localization::Refresh(self);
+        const auto ru=localization::g_russian;
+        const double mx=gui::MouseX(), my=gui::MouseY();
+        if (g_journal.open) {
+            DrawHistory(l,g_journal.page,ru,mx,my);
+        } else {
+            const bool hover=l.icon.Contains(mx,my);
+            if (!ShowChanges(w,h)) {
+                const double size=(std::min)(3.0,.82*l.s);
+                gui::TextBox({8*l.s,13*l.s,w-46*l.s,35*l.s},hover ?
+                             (ru?u8"Журнал изменений":"Changelog") : kMultiplayerVersionLabel,
+                             size,color::kText,gui::kAlignRight,hover && ru);
+            }
+            DrawBook(l.icon,hover);
+        }
     }
-    const double size = std::clamp(h / 480, 1., 4.);
-    gui::TextBox({7,80-7*size,w-7,80+7*size},kMultiplayerVersionLabel,size,color::kText,gui::kAlignRight,false);
     gui::End();
 }
 
@@ -790,12 +893,13 @@ void __cdecl ControlDrawGuiHook(yyc::CInstance* self, yyc::CInstance* other) {
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         Log("menu: draw crashed (code 0x%08lX)", GetExceptionCode());
         g_open = false;
+        g_journal = {};
     }
 }
 
 // While the Coop screen is open the main menu buttons must not react.
 void __cdecl ButtonStepHook(yyc::CInstance* self, yyc::CInstance* other) {
-    if (!g_open) g_origButtonStep(self, other);
+    if (!g_open && !g_journal.Captures()) g_origButtonStep(self, other);
 }
 
 // Without its sprite (it could not be loaded) the COOP button is drawn here instead: the menu buttons' words are
@@ -833,6 +937,7 @@ void __cdecl ButtonDrawHook(yyc::CInstance* self, yyc::CInstance* other) {
 }
 
 void __cdecl ButtonUser0Hook(yyc::CInstance* self, yyc::CInstance* other) {
+    if (g_journal.Captures()) return;
     if (!IsCoopButton(self)) {
         g_origButtonUser0(self, other);
         return;

@@ -3,6 +3,7 @@
 #include "cooprules.h"
 #include "skill_progress.h"
 #include "release_notes.h"
+#include "changelog.h"
 #include "inventory.h"
 #include "session.h"
 #include "character.h"
@@ -128,7 +129,49 @@ void Notice(const std::string& text) {notice=text;}
 void MissedChest() {notice="missed chest";}
 }
 }
+void TestJournal() {
+    for (auto wh : {std::pair<double,double>{640,360},{800,600},{1366,768},{2560,1080},{3840,2160}}) {
+        const auto [w,h] = wh;
+        const notes::JournalLayout layout(w,h);
+        notes::Journal log;
+        auto click = [&](gui::Rect r) {
+            log.Input(layout,(r.x1+r.x2)/2,(r.y1+r.y2)/2,true,true,false,0);
+        };
+        auto verify = [](bool ok) { if (!ok) throw std::runtime_error("journal bounds or input"); };
+        verify(layout.icon.x2<w && layout.icon.y1>0 && layout.panel.x1>0 && layout.panel.y2<h);
+        click(layout.icon);
+        verify(log.open && log.Captures() && log.page==0);
+        for (int i=0;i<notes::pageCount;++i) {
+            const auto row=layout.Row(i);
+            verify(row.y2<layout.panel.y2 && row.y1>layout.Close().y2 && row.x2<layout.Close().x1);
+            click(row);
+            verify(log.page==i && notes::history[i].changes[0].ru && notes::history[i].changes[0].en);
+            for (auto line : notes::history[i].changes) verify(bool(line.en)==bool(line.ru));
+        }
+        log.Input(layout,0,0,false,false,false,1);
+        verify(log.page==notes::pageCount-1);
+        log.Input(layout,0,0,false,false,false,-1);
+        verify(log.page==notes::pageCount-2);
+        click(layout.Close());
+        verify(!log.open && log.Captures());
+        log.Input(layout,0,0,false,true,false,0);
+        verify(log.Captures());
+        log.Input(layout,0,0,false,false,false,0);
+        verify(!log.Captures());
+        click(layout.icon);
+        verify(log.open && log.page==0);
+        log.Input(layout,0,0,false,false,true,0);
+        verify(!log.open && log.Captures());
+        log.Input(layout,0,0,false,false,false,0);
+        click(layout.icon);
+        click({0,0,1,1});
+        verify(!log.open && log.Captures());
+    }
+    Check(true,"journal opens, paginates and blocks click-through until release at 5 resolutions");
+}
+
 void TestAnnouncement() {
+    TestJournal();
     const auto build=notes::Version("0.1.0-plus-dev.14-alpha.8-rc.3");
     Check(build==notes::Version("dev.14-alpha.8-rc.3") && notes::Version("../bad").empty(),
           "versioned receipt uses a safe canonical release name");
@@ -146,6 +189,8 @@ void TestAnnouncement() {
     updated.Begin(notes::Receipt("profile","dev.14-alpha.9"),10);
     Check(again.Opacity(900)==0 && updated.Opacity(900)==1 && updated.Displayed(),
           "same version stays silent and next version appears once");
+    updated.Dismiss();
+    Check(updated.Opacity(1000)==0,"opening the history dismisses the first-run notice");
     notes::Announcement rollback;
     rollback.Begin(path,20);
     Check(rollback.Opacity(900)==0,"switching back to an already seen version stays silent");

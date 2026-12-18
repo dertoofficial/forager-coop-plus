@@ -51,7 +51,11 @@ Test upcoming alphas with friends. Send your group size, role and connection typ
 The [source preview](docs/multiplayer.md) uses protocol 26 and supports an experimental limit of seven guests. **Public alpha.6 uses protocol 25 and supports three guests.** The two builds cannot join the same session.
 
 <details>
-<summary>Preview the in-game update card in alpha.8</summary>
+<summary>Alpha.8 preview · See the in-game changelog</summary>
+
+Open the book in the upper right of the main menu to browse previous versions. Choose a release with the mouse, scroll wheel or arrow keys. Press Esc to return.
+
+![In-game release history in English](assets/screenshots/changelog-en.png)
 
 ![A short update summary shown once in the main menu](assets/screenshots/updates-en.png)
 
@@ -118,7 +122,11 @@ Maintained by [dertoofficial](https://github.com/dertoofficial). Based on [Forag
 В [тестовой сборке из исходников](docs/multiplayer.md#русский) действует протокол 26. Хост может увеличить лимит до семи гостей. **В публичной alpha.6 действует протокол 25 и лимит в три гостя.** Эти сборки несовместимы в одной сессии.
 
 <details>
-<summary>Как выглядит список изменений в alpha.8</summary>
+<summary>Тестовая alpha.8 · Журнал изменений в игре</summary>
+
+Книга справа сверху в главном меню открывает историю версий. Выбирайте сборку мышью, колёсиком или стрелками. Нажмите Esc, чтобы вернуться.
+
+![Журнал изменений Plus на русском языке](assets/screenshots/changelog-ru.png)
 
 ![Краткая карточка изменений при первом запуске версии](assets/screenshots/updates-ru.png)
 

@@ -4,25 +4,65 @@ Player-facing changes in Forager Co-op Plus. Earlier entries describe the origin
 
 ## Unreleased
 
-### Alpha.8 preview · RC 3
+### Alpha.8
 
-- Using an item keeps the remaining stack selected even if the inventory refreshes late. This applies to solo play, hosts and guests.
-- A short update card appears once per Plus version in the main menu. It fades automatically.
-- New guests with personal skills start with the four available roots. A personal level starts at 1. Shared levels still grant missed points.
-- The Russian skill tree label keeps its full name without the stray pixels. Counts over nearby piles stay in place as the sprites move.
-- World saves stay tied to the host slot. A guest can save only in its temporary working slot. Invalid or all-water terrain snapshots are ignored.
-- Thrown items follow a short arc and bounce on landing. Nearby stacks of the same item share a count in each tile, using Forager's resource font. Single items keep a clear view.
-- The host can test up to seven guests. The default stays at three. The preview uses **protocol 26**. Use the same preview build on every PC and a copy of your world.
+**RC** means release candidate. These builds are available to testers before a public release. Use the same DLL on every PC, and test with a copy of a Classic world.
 
-### Тестовая alpha.8 · RC 3
+#### RC 3 · Inventory and guest progress
 
-- После еды инвентарь сохраняет выбор стопки, даже если карточка обновилась с задержкой. Исправление действует в одиночной игре, у хоста и у гостей.
-- Краткий список изменений появляется в главном меню один раз для каждой версии Plus и плавно исчезает.
-- При личном дереве у нового гостя доступны четыре начальных навыка. Личный уровень начинается с первого. При общем уровне игроку по-прежнему начисляются пропущенные очки.
-- Подпись «Дерево навыков» снова полная. Лишние точки под «Д» убраны. Счётчики соседних стопок остаются на месте при движении предметов.
-- Сохранения закреплены за слотом хоста. Гость сохраняет игру только в своём временном слоте. Повреждённые карты и карты целиком из воды отклоняются.
-- Предмет летит по дуге и слегка подпрыгивает при падении. Число над одинаковыми предметами в одной клетке суммируется и рисуется шрифтом добычи Forager. У одиночного предмета цифры нет.
-- Хост может увеличить лимит с трёх до семи гостей. В сборке действует **протокол 26**. Для теста используйте копию мира и одинаковые сборки.
+- Using an item keeps the remaining stack selected, even after a delayed inventory refresh. This works in solo play, as host and as a guest.
+- A first-time guest starts with the four root skills when skills are personal. Personal levels start at 1. Returning guests still get points for missed shared levels. Saved progress is checked before the guest joins.
+- Pile counts stay steady as items move. The Russian skill tree label no longer has stray pixels under the first letter.
+- A short update card appears once per version. In **RC 3 + UI 1**, the book in the upper right of the main menu opens the Plus history. Select a version, scroll or use the arrow keys. Press Esc to close it. Protocol 26 is unchanged.
+
+#### RC 2 · Save slots and thrown items
+
+- The host stays bound to the selected world. A guest may write only to its own temporary slot. Existing saves are protected when temporary files are cleaned up.
+- Dropped items fly in a short arc and bounce on landing. Counts use the Forager resource font. Identical items in one tile share a number, and single items have no label.
+- Use the same build for everyone. The throw event changed between RC 1 and RC 2, even though both identify as protocol 26.
+
+#### RC 1 · Islands
+
+- The host supplies the land map. Invalid and all-water scans are rejected. Terrain changes are checked against the current zone, and pending map updates are cleared when the session ends.
+- Protocol 26 replaces protocol 25. RC builds cannot connect to the original Preview or alpha.7.
+
+#### Preview · Larger groups
+
+- The host can test up to seven guests, eight players including the host. The default stays at three guests. Steam and LAN use the same limit. The original Preview used protocol 25.
+
+### Альфа 8
+
+**RC** означает «кандидат на выпуск». Эти сборки выходят для тестировщиков до публичного релиза. У всех игроков должна быть одинаковая DLL. Для теста используйте копию классического мира.
+
+#### RC 3 · Инвентарь и прогресс гостей
+
+- После использования предмета оставшаяся стопка остаётся выбранной, даже если карточка обновилась с задержкой. Исправление работает в одиночной игре, у хоста и у гостей.
+- При личном дереве новому гостю доступны четыре начальных навыка. Личный уровень начинается с первого. При общем уровне вернувшийся игрок получает очки за пропущенные уровни. Сохранённый прогресс проверяется до входа в игру.
+- Счётчики стопок больше не дрожат при движении предметов. Из подписи «Дерево навыков» убраны лишние точки под «Д».
+- Краткие новости появляются один раз для каждой версии. В **RC 3 + UI 1** нажмите на книгу справа сверху в главном меню, чтобы открыть историю Plus. Версии можно выбирать мышью, колёсиком или стрелками. Esc закрывает журнал. Протокол остался прежним, 26.
+
+#### RC 2 · Сохранения и выброс предметов
+
+- Хост сохраняет мир в выбранном слоте. Гость может писать только в свой временный слот. При очистке временных файлов проверяется, принадлежит ли слот гостевой копии.
+- Предмет летит по дуге и слегка подпрыгивает при падении. Число над одинаковыми предметами в клетке рисуется шрифтом добычи Forager. Над одиночным предметом цифры нет.
+- Всем игрокам нужна одна сборка. Между RC 1 и RC 2 изменились данные о выбросе предметов, хотя обе версии используют протокол 26.
+
+#### RC 1 · Острова
+
+- Карту суши передаёт хост. Повреждённые карты и карты целиком из воды отклоняются. Изменения земли сверяются с текущей зоной, а отложенные обновления сбрасываются в конце сеанса.
+- Протокол 26 сменил 25. Сборки RC несовместимы с первой Preview и alpha.7.
+
+#### Preview · Больше игроков
+
+- Хост может увеличить лимит до семи гостей. Вместе с хостом получится восемь игроков. По умолчанию гостевых мест три. Ограничение одинаковое для Steam и локальной сети. Первая Preview работала на протоколе 25.
+
+### Alpha.7 · Item labels
+
+- Drop uses Forager's outlined font. Delete shows a countdown. Identical items in one tile share a count. Nearby numbers are spaced apart where possible. Protocol 25.
+
+### Альфа 7 · Подписи предметов
+
+- У кнопки «Выбросить» игровой шрифт с контуром. На кнопке «Удалить» виден обратный отсчёт. Одинаковые предметы в клетке получают общий счётчик. Числа над соседними стопками по возможности разнесены. Протокол 25.
 
 ## v0.1.0-plus-dev.14-alpha.6
 

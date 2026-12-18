@@ -56,6 +56,11 @@ public:
         return files::WriteAtomic(file_, seen, sizeof(seen));
     }
 
+    void Dismiss() {
+        if (started_) Displayed();
+        finished_ = started_ = true;
+    }
+
     bool Started() const { return started_; }
 
 private:
