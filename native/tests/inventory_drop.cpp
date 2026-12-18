@@ -13,18 +13,27 @@ template<> ScriptFn At<ScriptFn>(uint32_t);
 namespace {
 using namespace coop;
 using namespace coop::inventory;
-yyc::CInstance menu{10}, player{20}, card{30}, buttons[]{{40},{41},{42},{43}};
+yyc::CInstance menu{10}, player{20}, card{30}, grid{50}, buttons[]{{40},{41},{42},{43}};
 std::map<std::pair<int,int>,double> fields;
 bool open=true, pressed=false, shift=false, accepted=true;
 int sent=0, count=7, countdown=0;
 double mouseY=0;
+session::Role role=session::Role::kHost;
+double selectedCell[2]{}, cells[2][2]{{24,1},{9,2}};
 }
 
 MH_STATUS WINAPI MH_CreateHook(LPVOID,LPVOID,LPVOID*) { std::abort(); }
 namespace yyc {
 uintptr_t g_imageDelta=0;
-RValue ArrayElement(RValue*,int) { std::abort(); }
-void SetVarAt(int,int,int,RValue*) { std::abort(); }
+RValue Array(double* pair) { RValue v{}; v.kind=kArray; v.ptr=pair; return v; }
+RValue ArrayElement(RValue* v,int i) {
+    assert(v->kind==kArray && i>=0 && i<2);
+    return Real(static_cast<double*>(v->ptr)[i]);
+}
+void SetVarAt(int id,int key,int i,RValue* v) {
+    assert(id==50 && key==kSlotSelected && i>=0 && i<2);
+    selectedCell[i]=v->real;
+}
 bool GetVarAt(int,int,int,RValue*) { std::abort(); }
 RValue Real(double n) { RValue r{}; r.real=n; return r; }
 bool IsNumber(const RValue& v) { return v.kind==kReal; }
@@ -36,12 +45,14 @@ CInstance* FindInstance(int id) {
     if (id==10) return &menu;
     if (id==20) return &player;
     if (id==30) return &card;
+    if (id==50) return &grid;
     return id>=40 && id<=43 ? &buttons[id-40] : nullptr;
 }
 bool IsDeactivated(const CInstance*) { return false; }
 double GetBuiltinReal(CInstance* self,uint32_t) { return self->id; }
 bool GetVar(int id,int key,RValue* out) {
-    *out=key==0x825 ? String(open ? "itemMenuOpen" : "itemMenuClose") : Real(fields.at({id,key}));
+    if (id==50 && key==kSlotSelected) { *out=Array(selectedCell); return true; }
+    *out=(key==0x825 || key==kEvent) ? String(open ? "itemMenuOpen" : "itemMenuClose") : Real(fields.at({id,key}));
     return true;
 }
 void SetVar(int id,int key,RValue* v) { fields.at({id,key})=v->real; }
@@ -54,8 +65,14 @@ double CallReal(CInstance*,const char* name,std::initializer_list<double>) {
     return n=="ds_exists" || n=="ds_grid_width";
 }
 bool CallBuiltin(const char* name,CInstance*,int n,RValue* args,RValue* out) {
+    if (std::string(name)=="array_length_1d") {
+        assert(n==1 && args->kind==kArray);
+        *out=Real(2);
+        return true;
+    }
     assert(std::string(name)=="ds_grid_get" && n==3);
-    *out=Real(args[2].real ? count : 9);
+    if (args[0].real==2) *out=Array(cells[int(args[2].real)]);
+    else *out=Real(args[2].real ? count : 9);
     return true;
 }
 template<> ScriptFn At<ScriptFn>(uint32_t va) {
@@ -87,7 +104,7 @@ namespace voidzone { int Place(yyc::CInstance*) { return yyc::kRoomGame; } }
 namespace interiors { bool IsInside() { return false; } }
 namespace session {
 bool PlayedWorld() { return true; }
-Role CurrentRole() { return Role::kHost; }
+Role CurrentRole() { return role; }
 }
 namespace itempreview { bool IsOpen() { return false; } }
 namespace party {
@@ -121,6 +138,48 @@ void GameLabel(Rect r,const std::string& label,double scale,bool,double alpha) {
 }
 }
 }
+void TestUse(session::Role mode) {
+    Reset();
+    role=mode;
+    open=true;
+    shift=false;
+    pressed=false;
+    count=2;
+    fields[{10,kSelected}]=9;
+    fields[{10,kItemGrid}]=50;
+    fields[{50,kGridData}]=2;
+    selectedCell[1]=0;
+    g_action=[](yyc::CInstance*,yyc::CInstance*) {
+        assert(g_canDrop==(role!=session::Role::kNone));
+        g_used=9;  // result of a successful vanilla UseItem
+        --count;
+    };
+    g_refresh=[](yyc::CInstance*,yyc::CInstance*) {
+        fields[{10,kSelected}]=open ? cells[int(selectedCell[1])][0] : -1;
+    };
+    g_step=[](yyc::CInstance*,yyc::CInstance*) {};
+    pressed=true;
+    Action(&menu,&menu);
+    Step(&menu,&menu); // the same press can still be visible
+    pressed=false;
+    for (int i=0;i<12;++i) Step(&menu,&menu);
+    assert(count==1 && selectedCell[1]==1);
+    selectedCell[1]=0; // a delayed hover would switch the card to the other stack
+    Refresh(&menu,&menu);
+    assert(selectedCell[1]==1 && fields.at({10,kSelected})==9);
+    pressed=true;
+    selectedCell[1]=0; // a deliberate click must win
+    Refresh(&menu,&menu);
+    assert(selectedCell[1]==0 && fields.at({10,kSelected})==24 && focus.menu==-1);
+    pressed=false;
+    fields[{10,kSelected}]=9;
+    Action(&menu,&menu);
+    assert(!count && focus.menu==-1 && g_exhausted==10);
+    open=false;
+    Refresh(&menu,&menu);
+    assert(fields.at({10,kSelected})==-1);
+}
+
 int main() {
     fields={{{10,kItemMenu},30},{{10,kSelected},9},{{20,kInventory},1},{{20,kSize},1},
         {{41,kTrueX},510},{{41,kTrueY},450},{{41,kTrueWidth},160},{{41,kTrueHeight},52},
@@ -172,4 +231,6 @@ int main() {
     assert(sent==3 && count==0 && !open && BlocksPointer(&menu));
     assert(fields==initial);
     std::puts("PASS inventory card, single drop, Shift, rejected offer and empty stack");
+    for (auto mode : {session::Role::kNone,session::Role::kHost,session::Role::kGuest}) TestUse(mode);
+    std::puts("PASS inventory Use survives delayed refresh, releases on click and empty stack in solo, host and guest");
 }

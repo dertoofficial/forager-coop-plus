@@ -6,6 +6,7 @@
 #include <string>
 
 #include "net.h"
+#include "skill_progress.h"
 #include "yyc.h"
 
 namespace coop::skills {
@@ -16,8 +17,9 @@ bool InstallHooks();
 // From the objSkill Step_0 hook: a skill bought now is bought in a coop session; record what it does.
 void RecordPurchases(bool on);
 
-// Host, game thread: guest `peer` has introduced itself as `name`; sends it what is stored for it.
-void HostOnGuest(const std::string& name, net::PeerId peer, yyc::CInstance* localPlayer);
+// Validate existing progress before party membership, then send the same validated data.
+bool PrepareGuest(const std::string& name, yyc::CInstance* localPlayer, State* state);
+bool HostOnGuest(const std::string& name, net::PeerId peer, yyc::CInstance* localPlayer, const State& state);
 
 // Game thread, every local player step while connected (both sides).
 void Tick(yyc::CInstance* localPlayer, bool host);

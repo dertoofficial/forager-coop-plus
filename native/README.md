@@ -16,6 +16,10 @@ Close Forager and place the DLL next to `Forager.exe` or build with `-Install` t
 
 Use Forager 4.1.9 on Steam for Windows and a copy of a Classic world. Check [network compatibility](../docs/multiplayer.md) before inviting guests.
 
+## Update card
+
+Keep the three short lines in `DrawChanges` in [menu.cpp](src/menu.cpp) in sync with the [changelog](../CHANGELOG.md). A fully displayed card leaves a per-version receipt in `%LOCALAPPDATA%\ForagerCoopPlus\updates`. It is independent of the selected world.
+
 ## Русский
 
 Нужны Git, Visual Studio Build Tools с компилятором C++ x86 и подмодуль MinHook.
@@ -35,3 +39,7 @@ powershell -File tools\gametest\dev14.ps1
 Поддерживается Steam-версия Forager 4.1.9 для Windows. [Готовая DLL](https://github.com/dertoofficial/forager-coop-plus/releases) · [Установка и возможности](../README.ru.md)
 
 Проверяйте сборку на копии классического мира. Перед подключением сверьте [сетевые протоколы](../docs/multiplayer.md#русский).
+
+### Карточка обновления
+
+Перед выпуском обновите три короткие строки в `DrawChanges` в [menu.cpp](src/menu.cpp) по [истории изменений](../CHANGELOG.md). После показа карточки мод сохраняет отметку для текущей версии в `%LOCALAPPDATA%\ForagerCoopPlus\updates`. Выбранный мир на эту отметку не влияет.

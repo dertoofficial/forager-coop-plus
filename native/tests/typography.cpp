@@ -15,6 +15,8 @@ int sent=0;
 gui::Rect bounds;
 std::vector<gui::Rect> occupied;
 int screens, lines;
+int dropIcons=0;
+std::map<std::string,gui::Rect> counts;
 void Record(char kind, const gui::Rect& r, int color, int u=0, int v=0, int w=0, int h=0) {
     if (trace) std::printf("%c %g %g %g %g %d %d %d %d %d\n",kind,r.x1,r.y1,r.x2,r.y2,color,u,v,w,h);
 }
@@ -50,7 +52,7 @@ namespace character { std::string OwnName() { return "Test"; } }
 namespace inventory {
 std::vector<Entry> Read(yyc::CInstance*) { return itempreview::g_entries; }
 bool Change(yyc::CInstance*,int,int) { std::abort(); }
-void Icon(yyc::CInstance*,int,double,double,double) {}
+void Icon(yyc::CInstance*,int,double,double,double) { ++dropIcons; }
 std::string Name(yyc::CInstance*,int item) {
     static const char* samples[] = {u8"Ягоды",u8"Железный слиток",u8"Большой волшебный свиток",u8"Пицца",u8"Ёж",u8"Уголь"};
     return localization::g_russian ? samples[item] : "Iron ingot";
@@ -60,7 +62,7 @@ namespace gui {
 bool MousePressed() { return click; }
 bool KeyPressed(int) { return false; }
 void GameLabel(Rect,const std::string&,double,bool,double) { std::abort(); }
-void ResourceCount(Rect,const std::string&,bool) { std::abort(); }
+void ResourceCount(Rect box,const std::string& text,bool) { assert(counts.emplace(text,box).second); }
 void Begin(yyc::CInstance*) {}
 void End() {}
 double GuiWidth() { return width; }
@@ -121,6 +123,16 @@ int main(int argc, char**) {
     const auto next=party::CountBox(18,96,2,{first});
     assert(next.y2<first.y1 && next.x1+next.x2==36);
     assert(party::CountBox(67,96,2,{first}).y1==first.y1);
+    party::ground={{1,{1,1,32,96}},{2,{1,13,48,96}},{3,{1,10,49,96}},{4,{2,14,64,96}}};
+    party::DrawDrops(nullptr,48,96,0);
+    assert(party::ground.size()==4 && dropIcons==3 && counts.size()==2);
+    const auto left=counts.at("x23"), right=counts.at("x14");
+    assert(left.x2<right.x1 && left.y1==right.y1);
+    counts.clear();
+    party::DrawDrops(nullptr,48,96,920);
+    assert(counts.at("x23").y1==left.y1 && counts.at("x14").y1==right.y1);
+    party::ground.clear();
+    counts.clear();
     std::vector<gui::Rect> crowded;
     for (int i=0;i<10;++i) {
         auto box=party::CountBox(100,180,3,crowded);

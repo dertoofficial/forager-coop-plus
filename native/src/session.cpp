@@ -420,7 +420,6 @@ void HandleMessages(yyc::CInstance* localPlayer) {
         if (g_role == Role::kHost && character::HostHandle(message, localPlayer, &guestIntroduced)) {
             // The guest's character answer is out; now the world, so it arrives after it.
             if (guestIntroduced) {
-                skills::HostOnGuest(character::HostGuestName(message.from), message.from, localPlayer);
                 familiars::HostOnGuest(character::HostGuestName(message.from), message.from);
                 world::HostRequestSnapshot(localPlayer, message.from);
             }

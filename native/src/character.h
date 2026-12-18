@@ -20,6 +20,9 @@ std::string SavedGuestName();
 std::string OwnName();
 void SetGuestName(const std::string& name);
 
+// Only a guest with a successful introduction can upload progress.
+bool HasGuest(net::PeerId peer);
+
 // Host: the name guest `peer` introduced itself with ("guest" if it has not yet). Kept after the guest leaves:
 // its last upload may still be in the inbox.
 std::string HostGuestName(net::PeerId peer);

@@ -19,6 +19,7 @@
 #include "log.h"
 #include "puppet.h"
 #include "party.h"
+#include "skills.h"
 #include "world.h"
 
 namespace coop::character {
@@ -231,6 +232,8 @@ bool InstallHooks(bool (*isGuest)()) {
     if (status != MH_OK) Log("character: hook failed: %s", MH_StatusToString(status));
     return status == MH_OK;
 }
+
+bool HasGuest(net::PeerId peer) { return g_guestNames.count(peer) != 0; }
 
 std::string HostGuestName(net::PeerId peer) {
     const auto found = g_guestNames.find(peer);
@@ -476,8 +479,10 @@ bool HostHandle(const net::Message& message, yyc::CInstance* localPlayer, bool* 
         std::error_code ec;
         const bool present = fs::exists(path,ec);
         const auto stored = ReadFile(path);
+        skills::State progress;
         if (path.empty() || ec || (present && !files::HasCharacter(stored.data(),stored.size())) ||
-            !party::OnGuest(message.from,stored)) {
+            !skills::PrepareGuest(name,localPlayer,&progress) || !party::OnGuest(message.from,stored) ||
+            !skills::HostOnGuest(name,message.from,localPlayer,progress)) {
             Log("character: cannot safely load '%s'; refusing the join",name.c_str());
             const uint8_t failed = 2;
             net::SendTo(message.from,kCharacter,&failed,sizeof(failed));

@@ -38,6 +38,16 @@ Live acceptance requires a Steam session and a mixed LAN/Steam session. Check si
 
 The host pins the world slot for a session. Guest characters, skills and world settings use that slot. A slot switch ends the session. A guest can save only to the temporary slot owned by Plus. An overworld map must contain 84 × 84 land or water cells and at least one land tile. Guests defer reconciliation while inside or while the local map is unavailable.
 
+## Finding a world
+
+The host keeps each Classic world under `%LOCALAPPDATA%\Forager\saveDataN`. Back up the entire folder, including `Zones` and `coop_guests`. A launch with a different `LOCALAPPDATA` has its own save list. If the same slot number already exists, restore a copy to a free slot and leave slot 99 for the guest. Keep every player's original co-op name.
+
+Use a 4.1.9 save. A 5.0.0 world with a separate `Players` folder has a different character layout. Keep the original together with that folder and use its matching game version. Renaming the files does not convert the save.
+
+## A guest’s first visit
+
+Level and tree sharing are independent. In Classic, a new personal tree has four available roots and no purchases. Personal XP starts at level 1. Sharing levels grants a point for each level above 1. A returning guest restores their stored progress. An unreadable skills file blocks the join to preserve the file. Enabling the shared tree allows learned skills from returning players in that world to join the host’s tree.
+
 ## Русский
 
 [Руководство игрока](https://dertoofficial.github.io/forager-coop-plus/ru/) · [Сборка](../native/README.md#русский)
@@ -79,3 +89,13 @@ The host pins the world slot for a session. Guest characters, skills and world s
 ### Сохранения и карта
 
 Сессия хоста закрепляется за одним слотом. К нему привязаны персонажи гостей, навыки и настройки мира. При смене слота сессия завершается. Гость может записывать игру только во временный слот под управлением Plus. Карта должна содержать 84 × 84 клетки и хотя бы один участок суши. В помещении или во время загрузки локальной карты гость откладывает сверку поверхности.
+
+### Где найти мир
+
+У хоста каждый классический мир находится в папке `%LOCALAPPDATA%\Forager\saveDataN`. Копируйте её целиком, включая `Zones` и `coop_guests`. При запуске с другим значением `LOCALAPPDATA` игра покажет другой список миров. Если номер занят, восстановите копию в свободный слот. Оставьте слот 99 для гостя. При повторном входе каждому игроку нужен прежний ник.
+
+Для игры нужна версия сохранения 4.1.9. В мире из 5.0.0 персонаж хранится отдельно в папке `Players`. Сохраните оригинал вместе с этой папкой и открывайте его в совместимой версии игры. Переименование файлов не меняет формат сохранения.
+
+### Первый вход гостя
+
+Общие уровни и общее дерево настраиваются независимо. В классическом мире у нового гостя с личным деревом открыты четыре начальных навыка для покупки. Изученных навыков ещё нет. Личный уровень начинается с первого. При общем уровне начисляется по очку за каждый уровень выше первого. Вернувшийся гость получает сохранённый прогресс. Если файл навыков не читается, подключение прерывается для сохранности данных. При включении общего дерева ранее изученные навыки вернувшегося игрока в этом мире могут добавиться к дереву хоста.

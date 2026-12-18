@@ -1,6 +1,8 @@
 // Link the production party logic against deterministic game and transport adapters.
 #include "party_internal.h"
 #include "cooprules.h"
+#include "skill_progress.h"
+#include "release_notes.h"
 #include "inventory.h"
 #include "session.h"
 #include "character.h"
@@ -126,7 +128,81 @@ void Notice(const std::string& text) {notice=text;}
 void MissedChest() {notice="missed chest";}
 }
 }
+void TestAnnouncement() {
+    const auto build=notes::Version("0.1.0-plus-dev.14-alpha.8-rc.3");
+    Check(build==notes::Version("dev.14-alpha.8-rc.3") && notes::Version("../bad").empty(),
+          "versioned receipt uses a safe canonical release name");
+    const auto path=notes::Receipt("profile",build);
+    notes::Announcement first;
+    first.Begin(path,500);
+    Check(first.Opacity(500)==0 && first.Opacity(600)>0 && first.Opacity(600)<1 &&
+          first.Opacity(1000)==1 && !fs::exists(path),"release notes fade in before recording a receipt");
+    Check(first.Displayed() && fs::is_regular_file(path) &&
+          path.parent_path()==fs::path("profile/ForagerCoopPlus/updates"),"receipt is separate from saved worlds");
+    Check(first.Opacity(10800)<1 && first.Opacity(10800)>0 && first.Opacity(11000)==0,
+          "release notes fade out on time");
+    notes::Announcement again, updated;
+    again.Begin(path,10);
+    updated.Begin(notes::Receipt("profile","dev.14-alpha.9"),10);
+    Check(again.Opacity(900)==0 && updated.Opacity(900)==1 && updated.Displayed(),
+          "same version stays silent and next version appears once");
+    notes::Announcement rollback;
+    rollback.Begin(path,20);
+    Check(rollback.Opacity(900)==0,"switching back to an already seen version stays silent");
+}
+
 void TestProgress() {
+    const auto personal = skills::FirstVisit(27,false,false);
+    Check(personal.personal.Valid() && personal.personal.level==1 && personal.personal.cap==80 &&
+          personal.earned==0 && personal.learned==0,"new personal guest does not inherit host level 27");
+    Check(personal.skills.size()==64 && skills::ValidTree(personal.skills) &&
+          std::count(personal.skills.begin(),personal.skills.end(),1)==4 &&
+          std::count(personal.skills.begin(),personal.skills.end(),-1)==60 &&
+          personal.skills[0]==1 && personal.skills[16]==1 && personal.skills[32]==1 && personal.skills[48]==1,
+          "personal tree starts with four available roots and no purchases");
+    const auto levelOnly = skills::FirstVisit(27,true,false);
+    Check(levelOnly.earned==26 && !levelOnly.personal.Valid() && levelOnly.skills==personal.skills,
+          "shared level grants catch-up points without copying the host tree");
+    const auto treeOnly = skills::FirstVisit(27,false,true);
+    Check(treeOnly.skills.empty() && treeOnly.personal.level==1 && treeOnly.earned==0,
+          "shared tree does not grant personal XP");
+    const auto shared = skills::FirstVisit(27,true,true);
+    Check(shared.earned==26 && shared.skills.empty() && !shared.personal.Valid(),
+          "shared tree and level keep the original catch-up behavior");
+    Check(!skills::ValidTree({}) && !skills::ValidTree({1,2,3}) && skills::ValidTree({-1,1,2}),
+          "malformed skill states rejected");
+    // File fixtures live under the isolated directory created by the test runner.
+    const fs::path sp = "progress/guest.skills", xp = "progress/guest.xp";
+    fs::create_directories(sp.parent_path());
+    skills::State stored;
+    auto load = [&](bool shared=false, size_t count=64) {
+        return skills::ReadProgress(sp,xp,shared,count,&stored);
+    };
+    Check(load() && stored.skills.empty(),"no progress files means first visit");
+    const skills::PersonalXp xp27{27, 14, 1234, 0};
+    std::ofstream(xp,std::ios::binary).write(reinterpret_cast<const char*>(&xp27),sizeof(xp27));
+    Check(!load() && !load(true),"orphan guest XP never starts a new character");
+    std::vector<uint8_t> bytes(10);
+    bytes[0]=26;
+    bytes[8]=64;
+    bytes.insert(bytes.end(),personal.skills.begin(),personal.skills.end());
+    for (size_t n=0;n<bytes.size();++n) {
+        std::ofstream(sp,std::ios::binary).write(reinterpret_cast<const char*>(bytes.data()),n);
+        if (load()) throw std::runtime_error("accepted truncated skills");
+    }
+    std::ofstream(sp,std::ios::binary).write(reinterpret_cast<const char*>(bytes.data()),bytes.size());
+    Check(load() && stored.personal==xp27 && stored.earned==26 && stored.skills==personal.skills,
+          "all truncated skill files rejected, complete file restores level 27");
+    Check(!load(false,63) && stored.personal==xp27 && Bytes(sp)==bytes,
+          "wrong tree length leaves current progress intact");
+    std::ofstream(xp,std::ios::binary).write("bad",3);
+    Check(!load() && stored.personal==xp27 && Bytes(xp)==std::vector<uint8_t>({'b','a','d'}),
+          "corrupt personal XP fails without replacing the last valid progress");
+    Check(load(true) && !stored.personal.Valid() && stored.earned==26,
+          "shared levels ignore inactive personal XP");
+    const fs::path oldXp = "progress/old.xp";
+    Check(skills::ReadProgress(sp,oldXp,false,64,&stored) && stored.earned==26 && !stored.personal.Valid(),
+          "pre-XP guest file is still readable");
     Check(rules::FreePoints(rules::PointsEarned(10),3)==6,"three personal purchases at level 10");
     for(int i=0;i<2;++i) Check(rules::FreePoints(rules::PointsEarned(13),3)==9,"offline catch-up and repeated join at 13");
     Check(rules::FreePoints(rules::PointsEarned(1),9)==0,"points never negative");
@@ -367,7 +443,7 @@ int main(int argc,char** argv) {
         Check(!rules::ValidLandMap(map, tiles), "reject non-ASCII tile at end of snapshot");
         map.pop_back();
         Check(!rules::ValidLandMap(map, tiles), "reject truncated snapshot");
-        TestProgress(); TestWorld(); TestTrade(); TestGuestNames(); TestFiles(argc,argv);
+        TestAnnouncement(); TestProgress(); TestWorld(); TestTrade(); TestGuestNames(); TestFiles(argc,argv);
         std::cout<<checks<<" checks passed\n";
     } catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<"\n";return 1;}
 }

@@ -34,7 +34,13 @@ constexpr int kItemGrid = 0x5C2, kGridData = 0x23, kSlotSelected = 0x2B, kEvent 
 constexpr double kDsTypeGrid = 5;
 yyc::ScriptFn g_use = nullptr, g_localize = nullptr;
 yyc::EventFn g_action = nullptr, g_step = nullptr, g_refresh = nullptr, g_nodeStep = nullptr;
-struct Focus { int menu=-1, player=-1, item=-1, frames=0; };
+// Drop settles over the next few steps. Use additionally follows the open card:
+// Forager can replay itemMenuOpen from a stale hover long after the Step refresh.
+constexpr int kSettleSteps = 3;
+struct Focus {
+    int menu=-1, player=-1, item=-1, frames=0;
+    bool afterUse=false;
+};
 Focus focus;
 bool g_canDrop = false;
 int deleteMenu = -1, deleteItem = -1;
@@ -175,7 +181,7 @@ void DropStep(yyc::CInstance* self) {
             focus={};
             ClearDrop();
             CloseEmptyCard(self,menu);
-        } else focus={menu,Id(player),item,3};
+        } else focus={menu,Id(player),item,kSettleSteps};
     } else party::Notice(localization::g_russian ? u8"Не удалось выбросить предмет" : "Could not drop item");
 }
 
@@ -214,6 +220,9 @@ bool SelectCell(yyc::CInstance* self, int menu, int item) {
     return false;
 }
 bool FreshInput(yyc::CInstance* self) {
+    // The Step after Other_13 may still see the press that consumed the item.
+    // A deliberate new grid action also clears focus directly in Action.
+    if (focus.afterUse && focus.frames==kSettleSteps) return false;
     return yyc::CallReal(self,"mouse_check_button_pressed",{1}) ||
            yyc::CallReal(self,"mouse_check_button_pressed",{2}) ||
            yyc::CallReal(self,"keyboard_check_pressed",{1});
@@ -227,7 +236,12 @@ void __cdecl Refresh(yyc::CInstance* self, yyc::CInstance* other) {
         const auto name = yyc::ToString(event);
         yyc::Free(&event);
         if (name == "itemMenuClose") { focus = {}; deleteMenu=-1; }
-        else if (name == "itemMenuOpen" && focus.menu==menu) SelectCell(self,menu,focus.item);
+        else if (name == "itemMenuOpen" && focus.menu==menu) {
+            // Fix the selection before the game builds the label, sprite and actions.
+            // Resolve the item again in case the inventory was sorted or emptied.
+            auto player = yyc::FindInstance(focus.player);
+            if (!player || Count(player,focus.item)<=0 || !SelectCell(self,menu,focus.item)) focus={};
+        }
     }
     g_refresh(self,other);
 }
@@ -252,12 +266,12 @@ std::string DeleteLabel(int seconds) {
     return label;
 }
 void __cdecl Step(yyc::CInstance* self, yyc::CInstance* other) {
-    if (focus.frames && (Id(self)!=focus.menu || FreshInput(self))) focus={};
+    if (focus.menu>=0 && (Id(self)!=focus.menu || !ItemOpen(focus.menu) || FreshInput(self))) focus={};
     DropStep(self);
     g_step(self,other);
     if (focus.frames) {
         Restore(self,other);
-        if (focus.frames && --focus.frames==0) focus={};
+        if (focus.frames && --focus.frames==0 && !focus.afterUse) focus={};
     }
     if (deleteMenu>=0 && GetTickCount64()>=deleteUntil) deleteMenu=-1;
 }
@@ -269,6 +283,7 @@ void __cdecl Action(yyc::CInstance* self, yyc::CInstance* other) {
     if (!player) { g_action(self, other); return; }
     g_player = Id(player);
     g_menu = Id(self);
+    // Only the extra Drop/Delete controls are co-op specific. Use runs in any room or mode.
     g_canDrop = World(self);
     focus = {};
     const int previous = Field(g_menu,kSelected,rules::kMaxItems-1);
@@ -276,7 +291,7 @@ void __cdecl Action(yyc::CInstance* self, yyc::CInstance* other) {
     g_action(self, other);
     if (g_used >= 0 && yyc::FindInstance(g_menu) == self && yyc::FindInstance(g_player) == player) {
         if (Count(player, g_used) > 0) {
-            focus={g_menu,g_player,g_used,3};
+            focus={g_menu,g_player,g_used,kSettleSteps,true};
             Restore(self,other);
             g_exhausted = -1;
         } else {
@@ -307,7 +322,7 @@ yyc::RValue* __cdecl Use(yyc::CInstance* self, yyc::CInstance* other, yyc::RValu
             if (left < before) {
                 g_used = item;
                 if (left > 0) {
-                    focus={g_menu,g_player,item,3};
+                    focus={g_menu,g_player,item,kSettleSteps,true};
                     SelectCell(yyc::FindInstance(g_menu),g_menu,item);
                 }
             }

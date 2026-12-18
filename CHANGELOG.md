@@ -4,14 +4,22 @@ Player-facing changes in Forager Co-op Plus. Earlier entries describe the origin
 
 ## Unreleased
 
-### Alpha.8 preview
+### Alpha.8 preview · RC 3
 
+- Using an item keeps the remaining stack selected even if the inventory refreshes late. This applies to solo play, hosts and guests.
+- A short update card appears once per Plus version in the main menu. It fades automatically.
+- New guests with personal skills start with the four available roots. A personal level starts at 1. Shared levels still grant missed points.
+- The Russian skill tree label keeps its full name without the stray pixels. Counts over nearby piles stay in place as the sprites move.
 - World saves stay tied to the host slot. A guest can save only in its temporary working slot. Invalid or all-water terrain snapshots are ignored.
 - Thrown items follow a short arc and bounce on landing. Nearby stacks of the same item share a count in each tile, using Forager's resource font. Single items keep a clear view.
 - The host can test up to seven guests. The default stays at three. The preview uses **protocol 26**. Use the same preview build on every PC and a copy of your world.
 
-### Тестовая alpha.8
+### Тестовая alpha.8 · RC 3
 
+- После еды инвентарь сохраняет выбор стопки, даже если карточка обновилась с задержкой. Исправление действует в одиночной игре, у хоста и у гостей.
+- Краткий список изменений появляется в главном меню один раз для каждой версии Plus и плавно исчезает.
+- При личном дереве у нового гостя доступны четыре начальных навыка. Личный уровень начинается с первого. При общем уровне игроку по-прежнему начисляются пропущенные очки.
+- Подпись «Дерево навыков» снова полная. Лишние точки под «Д» убраны. Счётчики соседних стопок остаются на месте при движении предметов.
 - Сохранения закреплены за слотом хоста. Гость сохраняет игру только в своём временном слоте. Повреждённые карты и карты целиком из воды отклоняются.
 - Предмет летит по дуге и слегка подпрыгивает при падении. Число над одинаковыми предметами в одной клетке суммируется и рисуется шрифтом добычи Forager. У одиночного предмета цифры нет.
 - Хост может увеличить лимит с трёх до семи гостей. В сборке действует **протокол 26**. Для теста используйте копию мира и одинаковые сборки.

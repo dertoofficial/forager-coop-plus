@@ -65,12 +65,23 @@ void Gear(const Layout& l) {
     if (Over(r)) Label({r.x1-130*l.s,r.y1,r.x1,r.y2},T("Co-op settings",u8"Настройки коопа"),l.s,gold);
 }
 constexpr rules::Option order[] = {rules::Level,rules::Tree,rules::Money,rules::Loot};
+void RuleLabel(const Rect& cell, const char* label, double scale, bool tree) {
+    Label(cell,label,scale,gui::kWhite,gui::kAlignLeft);
+    if (!tree || !localization::g_russian) return;
+    // The Russian capital Д has two stray pixels at the bottom of its 26 px font cell.
+    // Clip only the first glyph's bottom padding against the opaque row background.
+    // The actual feet end at +9 font pixels. The unwanted marks start at +13.
+    const double unit = 11 * 1.15 * scale / 26;
+    const double x = std::round(cell.x1 + 5 * scale);
+    const double y = std::round((cell.y1 + cell.y2) * .5);
+    gui::Fill({x, y + std::round(11 * unit), x + std::ceil(17 * unit), y + std::ceil(15 * unit)},tile);
+}
 void DrawMenu(const Layout& l) {
     const auto box = l.Box(0,0,334,284);
     gui::Fill(box,panel,.98);
     gui::Frame(box,gold);
     Label(l.Box(12,5,310,26),T("World rules",u8"Правила мира"),l.s,gold,gui::kAlignCenter,1.5);
-    const char* labels[] = {T("Level and XP",u8"Уровень и опыт"),T("Skills",u8"Навыки"),
+    const char* labels[] = {T("Level and XP",u8"Уровень и опыт"),T("Skill tree",u8"Дерево навыков"),
         T("Coins",u8"Монеты"),T("Resource drops",u8"Ресурсы")};
     const char* tips[] = {T("Missed points are granted on return",u8"Пропущенные очки получишь при входе"),
         T("Share new skills or learn separately",u8"Новые навыки для всех или для себя"),
@@ -89,7 +100,7 @@ void DrawMenu(const Layout& l) {
             gui::Fill({x,y,x+5*l.s,y+5*l.s},on?mint:soft);
             gui::Fill({x-l.s,y+6*l.s,x+6*l.s,y+13*l.s},on?mint:soft);
         }
-        Label({row.x1+24*l.s,row.y1,row.x2-98*l.s,row.y2},labels[i],l.s,gui::kWhite,gui::kAlignLeft);
+        RuleLabel({row.x1+24*l.s,row.y1,row.x2-98*l.s,row.y2},labels[i],l.s,order[i]==rules::Tree);
         Label({row.x2-98*l.s,row.y1,row.x2,row.y2},on?T("Shared",u8"Общее"):T("Personal",u8"Личное"),
               l.s,on?mint:soft,gui::kAlignRight);
     }
@@ -206,6 +217,7 @@ void DrawPing(net::PeerId peer, double x, double y) {
 struct Pile {
     double x,y;
     int64_t count;
+    bool landed = false;
 };
 using Piles=std::map<std::tuple<int,int,int>,Pile>;
 static Pile& AddPile(Piles& piles,const book::Drop& d) {
@@ -224,42 +236,49 @@ static Pose ThrowPose(double progress, double landingX) {
     return {bounce ? landingX : landingX-kThrowDistance*(1-t),height};
 }
 static Rect CountBox(double x,double y,size_t digits,const std::vector<Rect>& occupied) {
-    const double half=std::max(5.,4.*digits+1);
+    // At the game's 1/3.5 scale a three-character label fits in one 16px tile.
+    const double half=std::max(5.,2.25*digits+1);
     // Keep the centre directly over the item. Prefer the lowest free row.
-    Rect box{x-half,y-25,x+half,y-14};
+    constexpr double pitch = 8;
+    Rect box{x-half,y-21,x+half,y-14};
     // Mark every row crossed by an icon or an earlier label in one pass.
-    const int rows=std::max(1,1+int(box.y1/12));
+    const int rows=std::max(1,1+int(box.y1/pitch));
     std::vector<bool> busy(rows);
     for (const auto& other:occupied) {
         if (other.x1>=box.x2 || other.x2<=box.x1 || other.y1>=box.y2) continue;
-        const int first=std::max(0,1+int(std::floor((box.y1-other.y2)/12)));
-        for (int row=first;row<rows && box.y2-row*12>other.y1;++row) busy[row]=true;
+        const int first=std::max(0,1+int(std::floor((box.y1-other.y2)/pitch)));
+        for (int row=first;row<rows && box.y2-row*pitch>other.y1;++row) busy[row]=true;
     }
     const auto free=std::find(busy.begin(),busy.end(),false);
-    const double offset=free==busy.end() ? 0 : 12.*(free-busy.begin());
+    const double offset=free==busy.end() ? 0 : pitch*(free-busy.begin());
     box.y1-=offset;
     box.y2-=offset;
     return box;
 }
-void DrawWorld(yyc::CInstance* self) {
-    if (!inField || ground.empty()) return;
-    const double x = yyc::GetBuiltinReal(self,yyc::va::YYVar_x), y = yyc::GetBuiltinReal(self,yyc::va::YYVar_y);
+static void DrawDrops(yyc::CInstance* self, double x, double y, ULONGLONG now) {
     Piles piles;
     std::vector<Rect> occupied;
-    const auto now = GetTickCount64();
     for (const auto& [id,d] : ground) {
         if (!rules::InReach(x,y,d.x,d.y,640)) continue;
-        const auto pose = ThrowPose(ThrowProgress(id),d.x);
-        const double shadow = 5-pose.height*.15;
-        gui::Fill({pose.x-shadow,d.y-1,pose.x+shadow,d.y+1},panel,.5-pose.height*.018);
-        const double top = d.y-pose.height+std::sin(now*.004+id);
-        inventory::Icon(self,d.item,pose.x,top-6,13);
+        const double progress = ThrowProgress(id);
+        const auto pose = ThrowPose(progress,d.x);
         auto& pile = AddPile(piles,d);
-        if (pile.count == d.count) {
+        // Keep every pickup ID, but render overlapping copies of the same settled stack once.
+        if (progress >= 1 && pile.landed) continue;
+        if (progress >= 1) pile.landed = true;
+        const double shadow = 5-pose.height*.15;
+        const double shade = .43-pose.height*.016;
+        gui::Fill({pose.x-shadow+1,d.y-1,pose.x+shadow-1,d.y+1},panel,shade);
+        gui::Fill({pose.x-shadow,d.y-.5,pose.x-shadow+1,d.y+.5},panel,shade);
+        gui::Fill({pose.x+shadow-1,d.y-.5,pose.x+shadow,d.y+.5},panel,shade);
+        const double top = d.y-pose.height;
+        inventory::Icon(self,d.item,pose.x,top-6+std::sin(now*.004+id),13);
+        if (pile.count == d.count || progress >= 1) {
             pile.x = pose.x;
-            pile.y = top;
+            pile.y = top-1;
         }
-        occupied.push_back({pose.x-7,top-14,pose.x+7,top+2});
+        // Reserve the full bobbing range so adjacent rows stay still while icons move.
+        occupied.push_back({pose.x-7,top-15,pose.x+7,top+3});
     }
     for (const auto& entry:piles) {
         const auto& pile=entry.second;
@@ -269,5 +288,10 @@ void DrawWorld(yyc::CInstance* self) {
         occupied.push_back(box);
         gui::ResourceCount(box,text,localization::g_russian);
     }
+}
+void DrawWorld(yyc::CInstance* self) {
+    if (!inField || ground.empty()) return;
+    DrawDrops(self, yyc::GetBuiltinReal(self,yyc::va::YYVar_x),
+              yyc::GetBuiltinReal(self,yyc::va::YYVar_y), GetTickCount64());
 }
 }  // namespace coop::party
