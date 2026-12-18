@@ -48,7 +48,6 @@ To uninstall, close the game and remove the `version.dll` you added.
 
 Be among the first to explore upcoming updates with friends. Join the beta team and help shape the next release. Send your group size, role and connection type (Steam or LAN). We’ll reply in the same chat. Use a copy of your world and the same build on every PC. [Report a bug or contact the team](https://dertoofficial.github.io/forager-coop-plus/support/?lang=en&topic=bug) · [Discord](https://discord.gg/v2qHvSBtUx)
 
-The public release supports four players. Beta testers can request access to upcoming multiplayer features. [Connection guide](docs/multiplayer.md).
 
 <details>
 <summary>In-game changelog</summary>
@@ -117,7 +116,6 @@ Maintained by [dertoofficial](https://github.com/dertoofficial). Based on [Forag
 
 Открывайте новые возможности раньше остальных. Вступайте в бета-команду, играйте с друзьями и помогайте формировать следующий релиз. Напишите, сколько вас, кто будет хостом и как вы подключаетесь. Ответим в том же чате. Для теста возьмите копию мира и одну сборку на всех. [Сообщить об ошибке или связаться с командой](https://dertoofficial.github.io/forager-coop-plus/support/?lang=ru&topic=bug) · [Discord](https://discord.gg/v2qHvSBtUx)
 
-Публичный релиз рассчитан на четырёх игроков. Бета-тестеры могут запросить доступ к новым возможностям. [Руководство по подключению](docs/multiplayer.md#русский).
 
 <details>
 <summary>Журнал изменений в игре</summary>

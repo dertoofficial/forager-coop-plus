@@ -8,7 +8,7 @@
 | --- | ---: | ---: |
 | Published alpha.6 | 3 | 4 |
 
-Use the same build on every PC and a copy of a Classic world. Set the host process environment variable `COOP_MAX_GUESTS` before launching Forager. Values 1–7 select the number of guests. Other values fall back to three. Leave it unset for regular sessions. Beta access may include expanded groups. All players must use the same build.
+Use the same build on every PC and a copy of a Classic world.
 
 ## Where capacity is enforced
 
@@ -22,7 +22,7 @@ Use the same build on every PC and a copy of a Classic world. Set the host proce
 
 ## Performance and validation
 
-Larger groups increase network traffic and host resource usage. Expanded sessions are available to beta testers. It is covered by local connection and interface tests. Extended capacity remains in early access pending validation across separate PCs over Steam and LAN.
+Expanded groups are available for beta testing. Run the network and interface checks before testing multiplayer.
 
 Run the automated checks from the repository root:
 
@@ -56,9 +56,8 @@ Level and tree sharing are independent. In Classic, a new personal tree has four
 | --- | ---: | ---: |
 | Публичная alpha.6 | 3 | 4 |
 
-Используйте одинаковую сборку на всех компьютерах и копию классического мира. Перед запуском игры у хоста задайте переменную окружения `COOP_MAX_GUESTS`. Допустимы значения от 1 до 7. При неверном значении доступны три места.
+Используйте одинаковую сборку на всех компьютерах и копию классического мира.
 
-Бета-доступ может включать расширенный состав группы. Всем игрокам нужна одинаковая сборка.
 
 ### Как устроена сессия
 
@@ -72,7 +71,7 @@ Level and tree sharing are independent. In Classic, a new personal tree has four
 
 ### Производительность и проверка
 
-При увеличении группы растёт нагрузка на сеть и компьютер хоста. Расширенные сессии доступны бета-тестерам. Сценарии подключения нескольких клиентов и интерфейс охвачены локальными проверками. Повышенный лимит остаётся в раннем доступе до завершения проверок на отдельных ПК через Steam и локальную сеть.
+Расширенные группы доступны для бета-теста. Перед проверкой кооператива выполните сетевые проверки и проверки интерфейса.
 
 Запустите автоматические проверки из корня репозитория.
 
