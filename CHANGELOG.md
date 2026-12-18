@@ -2,68 +2,6 @@
 
 Player-facing changes in Forager Co-op Plus. Earlier entries describe the original Forager Co-op releases.
 
-## Unreleased
-
-### Alpha.8
-
-**RC** means release candidate. These builds are available to testers before a public release. Use the same DLL on every PC, and test with a copy of a Classic world.
-
-#### RC 3 · Inventory and guest progress
-
-- Inventory selection stays on the remaining stack after using an item in solo and co-op sessions.
-- A first-time guest starts with the four root skills when skills are personal. Personal levels start at 1. Returning guests still get points for missed shared levels. Improved restoration of saved guest progress.
-- Improved ground item counters and Russian interface typography.
-- A short update card appears once per version. In **RC 3 + UI 1**, the book in the upper right of the main menu opens the Plus history. Select a version, scroll or use the arrow keys. Press Esc to close it. Protocol 26 is unchanged.
-
-#### RC 2 · Save slots and thrown items
-
-- Improved save isolation between worlds and guest sessions.
-- Dropped items fly in a short arc and bounce on landing. Counts use the Forager resource font. Identical items in one tile share a number, and single items have no label.
-- Updated multiplayer item transfers. Use the same build on every PC, including the same RC revision.
-
-#### RC 1 · Islands
-
-- Improved island synchronization, terrain validation and transitions between areas, including protection against invalid world maps.
-- Protocol 26 replaces protocol 25. RC builds cannot connect to the original Preview or alpha.7.
-
-#### Preview · Larger groups
-
-- Early access to groups of up to eight players over Steam and LAN. Standard sessions support up to four. Protocol 25.
-
-### Альфа 8
-
-**RC** означает «кандидат на выпуск». Эти сборки выходят для тестировщиков до публичного релиза. У всех игроков должна быть одинаковая DLL. Для теста используйте копию классического мира.
-
-#### RC 3 · Инвентарь и прогресс гостей
-
-- После использования предмета оставшаяся стопка сохраняет выделение в одиночной и совместной игре.
-- При личном дереве новому гостю доступны четыре начальных навыка. Личный уровень начинается с первого. При общем уровне вернувшийся игрок получает очки за пропущенные уровни. Улучшено восстановление сохранённого прогресса гостей.
-- Улучшены счётчики предметов на земле и оформление русских подписей интерфейса.
-- Краткие новости появляются один раз для каждой версии. В **RC 3 + UI 1** нажмите на книгу справа сверху в главном меню, чтобы открыть историю Plus. Версии можно выбирать мышью, колёсиком или стрелками. Esc закрывает журнал. Протокол остался прежним, 26.
-
-#### RC 2 · Сохранения и выброс предметов
-
-- Улучшено раздельное хранение данных миров и гостевых сессий.
-- Предмет летит по дуге и слегка подпрыгивает при падении. Число над одинаковыми предметами в клетке рисуется шрифтом добычи Forager. Над одиночным предметом цифры нет.
-- Обновлена сетевая передача предметов. Для совместной игры всем нужна одна и та же сборка, включая номер RC.
-
-#### RC 1 · Острова
-
-- Улучшена синхронизация островов, проверка карты и переходы между областями. Добавлена защита от некорректных данных карты.
-- Протокол 26 сменил 25. Сборки RC несовместимы с первой Preview и alpha.7.
-
-#### Preview · Больше игроков
-
-- Ранний доступ к игре группами до восьми человек через Steam и локальную сеть. Стандартная сессия рассчитана на четырёх игроков. Протокол 25.
-
-### Alpha.7 · Item labels
-
-- Drop uses Forager's outlined font. Delete shows a countdown. Identical items in one tile share a count. Nearby numbers are spaced apart where possible. Protocol 25.
-
-### Альфа 7 · Подписи предметов
-
-- У кнопки «Выбросить» игровой шрифт с контуром. На кнопке «Удалить» виден обратный отсчёт. Одинаковые предметы в клетке получают общий счётчик. Числа над соседними стопками по возможности разнесены. Протокол 25.
-
 ## v0.1.0-plus-dev.14-alpha.6
 
 ### Inventory

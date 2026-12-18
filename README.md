@@ -42,22 +42,20 @@ To uninstall, close the game and remove the `version.dll` you added.
 | Check ping | Hold **Tab** for the roster or enable overhead ping in settings. |
 | Change world rules | Open the gear in the top right as host before guests join. |
 
-## Test the next alpha
+## Join the beta team
 
 [**Apply on Telegram**](https://t.me/foragercoopbot?text=%5BBeta%5D%20I%20would%20like%20to%20test%20the%20next%20build.%0APlayers%3A%20%0ARole%3A%20%0ASteam%20or%20LAN%3A%20) · [Ask the maintainer](https://t.me/foragercoopbot?text=%5BQuestion%5D%20Forager%20Co-op%20Plus%0A) · [Beta guide](https://dertoofficial.github.io/forager-coop-plus/#beta)
 
-Test upcoming alphas with friends. Send your group size, role and connection type (Steam or LAN). We’ll reply in the same chat. Use a copy of your world and the same build on every PC. [Report a bug or contact the team](https://dertoofficial.github.io/forager-coop-plus/support/?lang=en&topic=bug) · [Discord](https://discord.gg/v2qHvSBtUx)
+Be among the first to explore upcoming updates with friends. Join the beta team and help shape the next release. Send your group size, role and connection type (Steam or LAN). We’ll reply in the same chat. Use a copy of your world and the same build on every PC. [Report a bug or contact the team](https://dertoofficial.github.io/forager-coop-plus/support/?lang=en&topic=bug) · [Discord](https://discord.gg/v2qHvSBtUx)
 
-The alpha.8 preview offers early access to sessions of up to eight players. The standard alpha.6 release supports groups of up to four. Alpha.6 and alpha.8 require separate sessions. [Version and connection guide](docs/multiplayer.md).
+The public release supports four players. Beta testers can request access to upcoming multiplayer features. [Connection guide](docs/multiplayer.md).
 
 <details>
-<summary>Alpha.8 preview · See the in-game changelog</summary>
+<summary>In-game changelog</summary>
 
 Open the book in the upper right of the main menu to browse previous versions. Choose a release with the mouse, scroll wheel or arrow keys. Press Esc to return.
 
-![In-game release history in English](assets/screenshots/changelog-en.png)
 
-![A short update summary shown once in the main menu](assets/screenshots/updates-en.png)
 
 </details>
 
@@ -113,22 +111,20 @@ Maintained by [dertoofficial](https://github.com/dertoofficial). Based on [Forag
 | Посмотреть пинг | Удерживайте **Tab**. В настройках можно включить пинг над игроками. |
 | Изменить правила мира | До входа гостей хост открывает шестерёнку справа сверху и настраивает опыт, навыки, монеты и ресурсы. |
 
-## Тестирование следующей альфы
+## Вступить в бета-команду
 
 [**Подать заявку в Telegram**](https://t.me/foragercoopbot?text=%5B%D0%91%D0%B5%D1%82%D0%B0%5D%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%B8%D1%82%D1%8C%20%D0%BD%D0%BE%D0%B2%D1%83%D1%8E%20%D1%81%D0%B1%D0%BE%D1%80%D0%BA%D1%83.%0A%D0%98%D0%B3%D1%80%D0%BE%D0%BA%D0%BE%D0%B2%3A%20%0A%D0%A0%D0%BE%D0%BB%D1%8C%3A%20%0ASteam%20%D0%B8%D0%BB%D0%B8%20LAN%3A%20) · [Задать вопрос автору](https://t.me/foragercoopbot?text=%5B%D0%92%D0%BE%D0%BF%D1%80%D0%BE%D1%81%5D%20Forager%20Co-op%20Plus%0A) · [Условия теста](https://dertoofficial.github.io/forager-coop-plus/ru/#beta)
 
-Попробуйте новую альфу с друзьями до выхода на GitHub. Напишите, сколько вас, кто будет хостом и как вы подключаетесь. Ответим в том же чате. Для теста возьмите копию мира и одну сборку на всех. [Сообщить об ошибке или связаться с командой](https://dertoofficial.github.io/forager-coop-plus/support/?lang=ru&topic=bug) · [Discord](https://discord.gg/v2qHvSBtUx)
+Открывайте новые возможности раньше остальных. Вступайте в бета-команду, играйте с друзьями и помогайте формировать следующий релиз. Напишите, сколько вас, кто будет хостом и как вы подключаетесь. Ответим в том же чате. Для теста возьмите копию мира и одну сборку на всех. [Сообщить об ошибке или связаться с командой](https://dertoofficial.github.io/forager-coop-plus/support/?lang=ru&topic=bug) · [Discord](https://discord.gg/v2qHvSBtUx)
 
-В alpha.8 раннего доступа можно опробовать совместную игру в группе до восьми человек. Публичная alpha.6 рассчитана на группы до четырёх игроков. Для alpha.6 и alpha.8 нужны отдельные сессии. [Совместимость версий и подключение](docs/multiplayer.md#русский).
+Публичный релиз рассчитан на четырёх игроков. Бета-тестеры могут запросить доступ к новым возможностям. [Руководство по подключению](docs/multiplayer.md#русский).
 
 <details>
-<summary>Тестовая alpha.8 · Журнал изменений в игре</summary>
+<summary>Журнал изменений в игре</summary>
 
 Книга справа сверху в главном меню открывает историю версий. Выбирайте сборку мышью, колёсиком или стрелками. Нажмите Esc, чтобы вернуться.
 
-![Журнал изменений Plus на русском языке](assets/screenshots/changelog-ru.png)
 
-![Краткая карточка изменений при первом запуске версии](assets/screenshots/updates-ru.png)
 
 </details>
 

@@ -7,10 +7,8 @@
 | Build | Guests | Total players |
 | --- | ---: | ---: |
 | Published alpha.6 | 3 | 4 |
-| Alpha.8 preview, default | 3 | 4 |
-| Alpha.8 preview, extended capacity | 4–7 | 5–8 |
 
-Use the same preview build on every PC and a copy of a Classic world. Set the host process environment variable `COOP_MAX_GUESTS` before launching Forager. Values 1–7 select the number of guests. Other values fall back to three. Leave it unset for regular sessions. The current alpha.8 RC builds use protocol 26. Published alpha.6 uses protocol 25. Each group needs the exact same build, including the RC revision.
+Use the same build on every PC and a copy of a Classic world. Set the host process environment variable `COOP_MAX_GUESTS` before launching Forager. Values 1–7 select the number of guests. Other values fall back to three. Leave it unset for regular sessions. Beta access may include expanded groups. All players must use the same build.
 
 ## Where capacity is enforced
 
@@ -24,7 +22,7 @@ Use the same preview build on every PC and a copy of a Classic world. Set the ho
 
 ## Performance and validation
 
-Larger groups increase network traffic and host resource usage. The extended player limit is available in preview builds. It is covered by local connection and interface tests. Extended capacity remains in early access pending validation across separate PCs over Steam and LAN.
+Larger groups increase network traffic and host resource usage. Expanded sessions are available to beta testers. It is covered by local connection and interface tests. Extended capacity remains in early access pending validation across separate PCs over Steam and LAN.
 
 Run the automated checks from the repository root:
 
@@ -57,12 +55,10 @@ Level and tree sharing are independent. In Classic, a new personal tree has four
 | Версия | Гостей | Всего игроков |
 | --- | ---: | ---: |
 | Публичная alpha.6 | 3 | 4 |
-| Alpha.8 по умолчанию | 3 | 4 |
-| Alpha.8 с повышенным лимитом | 4–7 | 5–8 |
 
 Используйте одинаковую сборку на всех компьютерах и копию классического мира. Перед запуском игры у хоста задайте переменную окружения `COOP_MAX_GUESTS`. Допустимы значения от 1 до 7. При неверном значении доступны три места.
 
-В актуальных RC-сборках alpha.8 используется протокол 26. В публичной alpha.6 действует протокол 25. У всех участников группы должна быть одинаковая сборка, включая номер RC.
+Бета-доступ может включать расширенный состав группы. Всем игрокам нужна одинаковая сборка.
 
 ### Как устроена сессия
 
@@ -76,7 +72,7 @@ Level and tree sharing are independent. In Classic, a new personal tree has four
 
 ### Производительность и проверка
 
-При увеличении группы растёт нагрузка на сеть и компьютер хоста. Повышенный лимит доступен в предварительных сборках. Сценарии подключения нескольких клиентов и интерфейс охвачены локальными проверками. Повышенный лимит остаётся в раннем доступе до завершения проверок на отдельных ПК через Steam и локальную сеть.
+При увеличении группы растёт нагрузка на сеть и компьютер хоста. Расширенные сессии доступны бета-тестерам. Сценарии подключения нескольких клиентов и интерфейс охвачены локальными проверками. Повышенный лимит остаётся в раннем доступе до завершения проверок на отдельных ПК через Steam и локальную сеть.
 
 Запустите автоматические проверки из корня репозитория.
 
